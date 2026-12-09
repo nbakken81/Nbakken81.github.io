@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -563,3 +561,611 @@ const TGC = (() => {
         rows.push({ j, cells, label, text: L[j].text });
       }
       if (rows.length) tables.push({ i, toks, groups, rows, above, header: L[i].text });
+    }
+    return tables;
+  }
+
+  const avgIdx = hdr => hdr.findIndex(h => /^(ave(rage)?|mean|avg)\b/i.test(h));
+  // ---------- main analysis ----------
+  function analyze(doc, profile) {
+    const F = [];
+    const add = (sec, o) => F.push(Object.assign({ sec, src: 'rules', include: true }, o));
+    const ti = tierIx(profile);
+    const allText = doc.units.map(u => u.lines.map(l => l.text).join('\n')).join('\n');
+    const lines = flatLines(doc);
+
+    // report type and period
+    let type = profile.type;
+    if (!type || type === 'auto') {
+      const a = (doc.name + ' ' + allText.slice(0, 4000)).match(/annual/gi) || [], m = (doc.name + ' ' + allText.slice(0, 4000)).match(/monthly/gi) || [];
+      type = a.length > m.length ? 'annual' : (m.length ? 'monthly' : (doc.units.length > 25 ? 'annual' : 'monthly'));
+    }
+    const allDates = [];
+    lines.forEach(L => datesIn(L.text).forEach(d => allDates.push(Object.assign({ L }, d))));
+    let period = profile.period ? { y: +profile.period.slice(0, 4), m: +profile.period.slice(5, 7) } : null;
+    if (!period) period = monthYearIn(doc.name) || monthYearIn(allText.slice(0, 3000));
+    if (!period && allDates.length) {
+      const cnt = {}; allDates.forEach(x => { if (/calibrat|ADCL|baseline|base profile/i.test(x.L.text)) return; const k = x.d.getFullYear() * 100 + x.d.getMonth() + 1; cnt[k] = (cnt[k] || 0) + 1; });
+      const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]; if (best) period = { y: Math.floor(best[0] / 100), m: best[0] % 100 };
+    }
+    const pStart = period ? new Date(period.y, period.m - 1, 1) : null;
+    const pEnd = period ? new Date(period.y, period.m, 0) : null;
+
+    // ----- 1. explicit failures / warnings in the source -----
+    const seen = new Set();
+    lines.forEach(L => {
+      const t = L.text;
+      if (L.u.kind === 'sheet' && /^(data|lookup|constants?|settings|lists?|ref(erence)?s?|tables?)$/i.test(L.u.title || '')) return;
+      if (/pass\s*\/\s*fail|pass or fail|\(0 failed\)|failing peaks:\s*0(\.0)?%|fail(ing)? peaks? *\(%\)|failed:\s*$|leaves that failed:\s*$|Status\s*$/i.test(t) && !/\bfail(ed)?\b[^/]*\(fail\)/i.test(t)) {
+        if (!/\((fail|warning)\)|some tests (failed|generated)/i.test(t)) return;
+      }
+      let status = null, why = '';
+      if (/some tests failed/i.test(t)) { status = 'Fail'; why = 'The embedded analysis report says some tests failed.'; }
+      else if (/some tests generated a warning/i.test(t)) { status = 'Warning open'; why = 'The embedded analysis report raised a warning.'; }
+      else if (/\(fail\)/i.test(t)) { status = 'Fail'; why = 'Value flagged Fail by the analysis software.'; }
+      else if (/\(warning\)/i.test(t)) { status = 'Warning open'; why = 'Value flagged Warning by the analysis software.'; }
+      else if (/\bfail(ed|ure)?\b/i.test(t) && !/pass\s*\/\s*fail|fail(ing)? peaks|leaves that failed|tests failed|failed:\s*$/i.test(t)) { status = 'Fail'; why = 'The report records a Fail.'; }
+      else if (/out of tol(erance)?|exceed(s|ed)? (the )?tol/i.test(t)) { status = 'Fail'; why = 'The report states a result out of tolerance.'; }
+      if (!status) return;
+      const key = L.ui + '|' + clip(t, 60);
+      if (seen.has(key)) return; seen.add(key);
+      const isSum = /^\s*summary\b|some tests/i.test(t);
+      const gt = isSum ? null : guessTest(L, type);
+      add('fail', { test: gt ? gt.name : isSum ? 'Analysis software summary' : 'Result flagged in the report', loc: locOf(L.u, L.ln), req: gt ? `${J('Table ' + gt.table)} (${gt.page}): ${gt.tol[tierIx(profile)]} (test inferred from nearby text)` : 'The report’s own tolerance', finding: why + ' Check whether it was investigated and documented.', status, excerpt: clip(t) });
+    });
+
+    // ----- 2. coverage (missing tests) -----
+    const tests = CAT.filter(t => t.freq === type);
+    const na = [];
+    const found = {};
+    tests.forEach(t => {
+      if (!t.req(profile)) { na.push(t); return; }
+      const hits = findTest(doc, t);
+      found[t.id] = hits;
+      if (!hits.length) {
+        const cond = /pwedge|comp|tray|latch|lguard|backupd|^m_g|^a_g(?!an)|tbi|wedgepl|m_drout|a_dr$|m_mvcbct/.test(t.id);
+        add('missing', { test: t.name, loc: '—', req: `${J(`Table ${t.table}`)} (${t.page}): ${t.tol[ti]}`,
+          finding: cond ? 'Not found. Required only if this equipment or technique is used clinically; confirm, or turn the feature off in the machine settings.' : 'No text matching this test was found. Confirm it was performed; if it was done elsewhere, ask for the record.',
+          status: cond ? 'Verify' : 'Missing', tid: t.id });
+        return;
+      }
+      // per-beam coverage
+      if (t.perBeam) {
+        const beams = [];
+        if (t.perBeam === 'photon' || t.perBeam === 'all') profile.photons.forEach(b => beams.push({ b, k: 'photon' }));
+        if ((t.perBeam === 'electron' || t.perBeam === 'all') && profile.f.electrons) profile.electrons.forEach(b => beams.push({ b, k: 'electron' }));
+        if (beams.length) {
+          const uis = new Set(); hits.forEach(h => { uis.add(h.ui); if (h.u.kind === 'page') { uis.add(h.ui - 1); uis.add(h.ui + 1); } });
+          const win = [...uis].filter(i => i >= 0 && i < doc.units.length).map(i => doc.units[i].lines.map(l => l.text).join('\n') + '\n' + (doc.units[i].title || '')).join('\n');
+          const alias = b => { const m = String(b).match(/^(\d+)\s*(x|mv)?\s*fff$/i); return m && !profile.photons.some(p => new RegExp('^' + m[1] + '\\s*(x|mv)?$', 'i').test(p)) ? beamRx(m[1] + 'X', 'photon') : null; };
+          const miss = beams.filter(x => !beamRx(x.b, x.k).test(win) && !(x.k === 'photon' && alias(x.b) && alias(x.b).test(win)));
+          const present = beams.length - miss.length;
+          if (miss.length && present > 0) {
+            add('missing', { test: t.name, loc: [...new Set(hits.map(h => locOf(h.u)))].slice(0, 4).join('; '), req: `${J(`Table ${t.table}`)} (${t.page}): every beam in clinical use`,
+              finding: `No result found for: ${miss.map(x => x.k === 'electron' ? x.b + ' MeV' : x.b).join(', ')}. The other enabled beams appear in this section.`, status: 'Incomplete', tid: t.id });
+          } else if (miss.length && present === 0 && beams.length > 0) {
+            add('missing', { test: t.name, loc: [...new Set(hits.map(h => locOf(h.u)))].slice(0, 4).join('; '), req: `${J(`Table ${t.table}`)} (${t.page}): every beam in clinical use`,
+              finding: `The section was found, but none of the enabled beam labels (${beams.map(x => x.b).join(', ')}) appear near it. Check which beams were tested.`, status: 'Verify', tid: t.id });
+          }
+        }
+      }
+    });
+
+    // monthly picket fence angles
+    if (type === 'monthly' && found.m_pf && found.m_pf.length) {
+      const angLines = []; const angles = new Set();
+      found.m_pf.forEach(h => h.u.lines.forEach(l => { const m = l.text.match(/gantry(?: angle)?\s*[:=]?\s*(\d{1,3})\s*°/i); if (m) { angles.add(+m[1] % 360); angLines.push({ h, l }); } }));
+      if (angles.size) {
+        const card = [0, 90, 180, 270].filter(a => !angles.has(a));
+        if (card.length) add('missing', { test: 'Leaf position accuracy, four cardinal gantry angles', loc: [...new Set(angLines.map(x => locOf(x.h.u)))].slice(0, 6).join('; '),
+          req: `${J('Table V')} (p. 4202): 1 mm at all four cardinal angles`, finding: `Analyses found at gantry ${[...angles].sort((a, b) => a - b).join('°, ')}° only. Missing: ${card.join('°, ')}°.`, status: 'Incomplete' });
+      }
+    }
+
+    // ----- 3. tolerances looser than TG-142 -----
+    const tolRx = /(?:tol(?:erance)?s?|criteria|limit|action level)\b[^0-9±<≤\n]{0,30}(±|\+\/-|<=|≤|<|within)?\s*(\d+(?:\.\d+)?)\s*(%|mm|cm|°|deg(?:rees?)?)/gi;
+    const looserSeen = new Set();
+    function checkTol(t, val, unit, L, ctxText) {
+      const ref = t.num[ti]; if (!ref) return;
+      let v = val, u = unit;
+      if (u === 'cm') { v = val * 10; u = 'mm'; }
+      if (/deg/.test(u)) u = '°';
+      if (u !== ref.u) return;
+      let tgv = ref.v, tgText = t.tol[ti];
+      if (t.id === 'a_of') {
+        const fs = [...ctxText.matchAll(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/g)].map(m => Math.min(+m[1], +m[2]));
+        if (fs.length && fs.every(s => s < 4)) tgv = 2;
+      }
+      if (t.id === 'a_mulin') {
+        const mus = numsIn(ctxText).filter(x => x >= 2 && x <= 4);
+        if (/\b[234]\s?MU\b/.test(ctxText) && !/\b(5|[1-9]\d+)\s?MU\b/.test(ctxText)) tgv = 5;
+      }
+      if (v > tgv * 1.0001) {
+        const key = t.id + '|' + v + '|' + L.u.label;
+        if (looserSeen.has(key)) return; looserSeen.add(key);
+        add('looser', { test: t.name, loc: locOf(L.u, L.ln), req: `${J(`Table ${t.table}`)} (${t.page}): ${tgText}`, rep: `${val}${unit === '°' ? '°' : ' ' + unit}`.replace(' %', '%'),
+          finding: `Report tolerance ${val}${unit === '%' ? '%' : ' ' + unit} is looser than TG-142 (${tgText}${tierIx(profile) ? ', ' + tierName(profile) : ''}).`, status: 'Looser', excerpt: clip(L.text), tid: t.id });
+      }
+    }
+    lines.forEach((L, k) => {
+      const t0 = L.text; let m; tolRx.lastIndex = 0;
+      while ((m = tolRx.exec(t0))) {
+        if (/TG-?\s?142/i.test(t0.slice(Math.max(0, m.index - 30), m.index + m[0].length))) continue;
+        const ctxLines = lines.slice(Math.max(0, k - 6), k + 1).filter(x => x.ui === L.ui);
+        const ctxText = ctxLines.map(x => x.text).join(' \n ');
+        const t = bestTest(ctxLines.reverse(), type, profile, true);
+        if (t) checkTol(t, +m[2], m[3].toLowerCase(), L, ctxText + ' ' + lines.slice(k, k + 4).filter(x => x.ui === L.ui).map(x => x.text).join(' '));
+      }
+    });
+
+    // ----- 3b. tolerance columns in tables (Tol / Tolerance header) -----
+    doc.units.forEach(u => {
+      const Ls = u.lines;
+      Ls.forEach((ln, i) => {
+        const toks = splitHeader(ln.toks || []);
+        const tc = toks.findIndex(t => /^(tol(erance)?s?|tg-?142 tol\w*)\b/i.test(t.t.trim()) && !/[:]|\bset\b/i.test(t.t));
+        if (tc < 0 || toks.length < 3 || toks.filter(t => num(t.t) !== null).length > 1 || /:\s/.test(ln.text)) return;
+        const hu = (toks[tc].t.match(/%|mm|cm|°|deg/i) || [''])[0].toLowerCase();
+        const hc = centers(toks);
+        const pre = Ls.slice(Math.max(0, i - 6), i).map(x => x.text).reverse().join(' ') + ' ' + (u.title || '');
+        const pageTxt = Ls.map(x => x.text).join(' ');
+        const elT = /electron|\bMeV\b/i.test(pre) || (/electron|\bMeV\b/i.test(pageTxt) && !/\b\d{1,2}\s?MV\b/i.test(pageTxt));
+        const rowNo = l => { const m = /row (\d+)/.exec(l.ref || ''); return m ? +m[1] : null; };
+        for (let j = i + 1; j < Math.min(Ls.length, i + 30); j++) {
+          const rt = Ls[j].toks || []; if (!rt.length) continue;
+          if (rt.some(t => /^(tol(erance)?)\b/i.test(t.t))) break;
+          if (u.kind === 'sheet' && rowNo(Ls[j]) !== null && rowNo(Ls[j - 1]) !== null && rowNo(Ls[j]) - rowNo(Ls[j - 1]) > 2) break;
+          const rc = centers(rt); const cells = assign(rt, hc);
+          const tcell = (cells[tc] || []).join(' ');
+          const m = tcell.match(/(±|<=|≤|<)?\s*(\d+(?:\.\d+)?)\s*(%|mm|cm|°|o\b|deg(?:rees?)?)?/i);
+          if (!m || /^\s*[-−]/.test(tcell)) continue;
+          let unit = (m[3] || hu || '').toLowerCase(); if (unit === 'o' || unit.startsWith('deg')) unit = '°';
+          if (!unit) continue;
+          const v0 = +m[2]; if ((unit === 'cm' && v0 > 1) || (unit !== 'cm' && v0 > 10)) continue;
+          const label = rt.filter((t, k) => rc[k] < hc[tc] - 4).map(t => t.t).join(' ');
+          const U = unit === 'cm' ? 'mm' : unit;
+          const cands = [bestTestText(label, type, { p: profile }, elT, true), bestTestText(label + ' ' + toks.map(x => x.t).join(' '), type, { p: profile }, elT, true), bestTestText(pre, type, { p: profile }, elT, true)].filter(Boolean);
+          const t = cands.find(c => c.num[ti] && c.num[ti].u === U) || cands[0];
+          if (t) checkTol(t, +m[2], unit, { u, ln: Ls[j], text: Ls[j].text }, label + ' ' + Ls[j].text + ' ' + pre);
+        }
+      });
+    });
+
+    // ----- 4. table checks: arithmetic + TG-142 thresholds + per-row tolerance -----
+    doc.units.forEach(u => {
+      parseTables(u).forEach(tb => {
+        tb.groups.forEach(g => {
+          const vh = tb.toks[g.val].t, dh = tb.toks[g.diff].t;
+          const ctx = [tb.above, tb.header, vh].join(' ');
+          const gctx = vh + ' ' + (tb.toks[g.val].up || '');
+          const pre = u.lines.slice(Math.max(0, tb.i - 12), tb.i).map(x => x.text).join(' ') + ' ' + (u.title || '');
+          const elT = /electron|\bMeV\b/i.test(pre + ' ' + tb.header) || /^energy/i.test(tb.toks[0].t) && /electron|MeV|applicator/i.test(u.lines.slice(0, 40).map(x => x.text).join(' '));
+          let t = bestTestText(gctx, type, profile, elT);
+          const isDmax = /d\s?max|\bdmax\b/i.test(gctx);
+          if (!t && !isDmax) t = bestTestText(tb.above + ' ' + u.lines.slice(Math.max(0, tb.i - 12), tb.i).map(x => x.text).reverse().join(' '), type, profile, elT);
+          if (isDmax) t = null;
+          const mmGroup = /\(mm\)|\[mm\]|\bmm\b/i.test(gctx + ' ' + dh);
+          const isPctHdr = /%/.test(dh);
+          if (t && t.id === 'a_of') {
+            const hdrT = tb.toks.map(x => x.t);
+            const avI = hdrT.findIndex(h => /^(ave(rage)?|avg|mean)\b/i.test(h));
+            const rdI = hdrT.map((h, k) => /^(r(ea)?d(in)?g?\s?\d|read\s?\d)/i.test(h) ? k : -1).filter(k => k >= 0);
+            const avgOf = r => { const rs = rdI.map(k => num((r.cells[k] || [])[0])).filter(v => v !== null); const shown = num((r.cells[avI] || [])[0]);
+              const m = rs.length >= 2 ? rs.reduce((a, b) => a + b, 0) / rs.length : null; return m !== null && (shown === null || Math.abs(m / shown - 1) < 0.006) ? m : shown; };
+            const r10 = tb.rows.find(r => /^10\s?[x×]\s?10$/.test(r.label.trim()));
+            if (avI >= 0 && r10 && avgOf(r10)) tb.rows.forEach(r => {
+              if (r === r10) return; const Rf = num((r.cells[g.ref] || [])[0]), a = avgOf(r); if (!Rf || !a) return;
+              const ratio = a / avgOf(r10), dU = (ratio / Rf - 1) * 100;
+              const small = /(^|\D)([123](\.\d)?)\s?[x×]\s?\2(\D|$)/.test(r.label); const lim = small ? 2 : 1;
+              const Dd = num((r.cells[g.diff] || [])[0]);
+              if (Math.abs(dU) > lim + 0.05 && (Dd === null || Math.abs(Dd) <= lim)) add('fail', { test: `${t.name} – ${r.label}`, loc: locOf(u, u.lines[r.j]), req: `${J('Table III')} (p. 4201): ${t.tol[ti]}`,
+                finding: `From the unrounded readings, ${a.toFixed(3)} / ${avgOf(r10).toFixed(3)} = ${ratio.toFixed(4)} vs. reference ${Rf}: ${dU.toFixed(2)}%, beyond ${lim}%. The report shows ${Dd}%. Ask for the unrounded reference value.`, status: 'Possible fail', excerpt: clip(r.text) });
+            });
+          }
+          tb.rows.forEach(r => {
+            const V = num((r.cells[g.val] || [])[0]), R = num((r.cells[g.ref] || [])[0]);
+            let D = (r.cells[g.diff] || [])[0]; const Dpct = /%/.test(D || '');
+            D = num(D);
+            if (V === null || R === null || D === null || R === 0) return;
+            const abs = V - R, rel = (V / R - 1) * 100;
+            const dec = x => ((String(x).split('.')[1] || '').length);
+            const sv = String((r.cells[g.val] || [])[0]), sr = String((r.cells[g.ref] || [])[0]), sd = String((r.cells[g.diff] || [])[0]).replace(/[%]/g, '');
+            const dA = 0.5 * Math.pow(10, -dec(sv)) + 0.5 * Math.pow(10, -dec(sr)), dD = 0.5 * Math.pow(10, -dec(sd)) + 1e-9;
+            const okA = c => Math.abs(c - D) <= dA * 1.5 + dD, okR = c => Math.abs(c - D) <= (dA / Math.abs(R)) * 150 + dD;
+            const ok = okA(abs) || okA(-abs) || okR(rel) || okR(-rel) || Math.abs(rel / 100 - D) < 0.002 || okA(abs * 100);
+            const Ln = u.lines[r.j];
+            if (!ok) add('math', { test: (t ? t.name : clip(vh, 40)) + ` – ${r.label}`, loc: locOf(u, Ln), req: 'Arithmetic',
+              finding: `Reported difference ${D}${Dpct || isPctHdr ? '%' : ''} doesn’t follow from ${V} vs. ${R}: absolute ${abs.toFixed(2)}, relative ${rel.toFixed(2)}%.`, status: 'Error', excerpt: clip(r.text) });
+            // TG-142 threshold
+            if (t && t.num[ti] && t.num[ti].u === '%' && !mmGroup) {
+              const pts = /flat|sym/i.test(t.name) ? Math.abs(abs) : /transmission/i.test(t.name) ? Math.abs(abs) * (Math.max(Math.abs(V), Math.abs(R)) < 0.2 ? 100 : 1) : null;
+              const dev = pts !== null ? pts : Math.min(Math.abs(D), Math.abs(rel));
+              let lim = t.num[ti].v;
+              if (t.id === 'a_of' && /(^|\D)([123])\s?[x×]\s?\2(\D|$)/.test(r.label)) lim = 2;
+              const nonRef = t.id === 'a_xq' && /\d\s?[x×]\s?\d/.test(r.label) && !/^10\s?[x×]\s?10$/.test(r.label.trim());
+              if (dev > lim + 1e-9) add('fail', { test: `${t.name} – ${r.label}`, loc: locOf(u, Ln), req: `${J(`Table ${t.table}`)} (${t.page}): ${t.tol[ti]}`,
+                finding: `${clip(vh, 30)} ${V} vs. reference ${R}: change ${dev.toFixed(2)}${pts !== null ? ' percentage points' : '%'} exceeds TG-142 ${lim}%.` + (/\b(y|ok|pass)\b/i.test(r.text) ? ' Marked as passing in the report.' : '') +
+                  (nonRef ? ' TG-142 specifies the reference field (10×10); this is a non-reference field, so treat it as a question about energy drift.' : ''),
+                status: nonRef ? 'Note' : 'Possible fail', excerpt: clip(r.text) });
+            } else if (t && t.num[ti] && t.num[ti].u === 'mm' && mmGroup) {
+              if (Math.abs(D) > t.num[ti].v + 1e-9) add('fail', { test: `${t.name} – ${r.label}`, loc: locOf(u, Ln), req: `${J(`Table ${t.table}`)} (${t.page}): ${t.tol[ti]}`,
+                finding: `${V} vs. ${R}: ${Math.abs(D).toFixed(2)} mm exceeds TG-142 ${t.num[ti].v} mm.` + (/\b(y|ok|pass)\b/i.test(r.text) ? ' Marked as passing in the report.' : ''), status: 'Possible fail', excerpt: clip(r.text) });
+            }
+            // per-row tolerance column
+            if (g.tol >= 0 && t) {
+              const tc = (r.cells[g.tol] || []).join(' ');
+              const tv = num(tc.replace(/[±<≤]/g, ''));
+              if (tv !== null) {
+                let unit = /%/.test(tc) || /%/.test(tb.toks[g.tol].t) ? '%' : /mm/.test(tc) ? 'mm' : /cm/.test(tc) ? 'cm' : (t.num[ti] && t.num[ti].u);
+                checkTol(t, tv, unit, { u, ln: Ln, text: r.text }, r.label + ' ' + ctx);
+              }
+            }
+          });
+        });
+      });
+    });
+
+    // ----- 5. specialised tables: MU linearity and output vs gantry -----
+    let linPrev = null;
+    doc.units.forEach(u => {
+      const Ls = u.lines;
+      Ls.forEach((ln, i) => {
+        const toks = splitHeader(ln.toks || []); if (toks.length < 3) return;
+        const hdr = toks.map(t => t.t);
+        if (/^gantry/i.test(hdr[0]) && hdr.filter(h => /diff/i.test(h)).length >= 1 && avgIdx(hdr) < 0) {
+          const ctx0 = Ls.slice(Math.max(0, i - 8), i + 1).map(x => x.text).join(' ');
+          const isProf = /flat|symm|off[- ]axis|profile/i.test(ctx0);
+          const hc0 = centers(toks); const dcols = hdr.map((h, k) => /diff/i.test(h) ? k : -1).filter(k => k >= 0);
+          for (let j = i + 1; j < Math.min(Ls.length, i + 10); j++) {
+            const rt = Ls[j].toks || []; if (!rt.length || !/^\d{1,3}$/.test(rt[0].t)) { if (j > i + 1 && rt.length > 2) break; continue; }
+            const cells = assign(rt, hc0);
+            dcols.forEach(dc => { const v = num((cells[dc] || [])[0]); if (v === null) return; const colName = (hdr[dc - 1] || '').replace(/\s+/g, ' ');
+              if (Math.abs(v) > 1 + 1e-9) add('fail', { test: `${isProf ? 'Off-axis factor' : 'Output'} vs. gantry – ${rt[0].t}° ${colName}`, loc: locOf(u, Ls[j]), req: `${J('Table III')} (p. 4201): ±1% from baseline`,
+                finding: `${v} change at gantry ${rt[0].t}° (${colName}) exceeds ±1%.` + (/\b(y|ok|pass)\b/i.test(Ls[j].text) || /2%/.test(Ls[j].text) ? ' Judged against a looser tolerance in the report.' : ''), status: 'Possible fail', excerpt: clip(Ls[j].text) }); });
+          }
+          return;
+        }
+        const avgI = hdr.findIndex(h => /^(ave(rage)?|mean|avg)\b/i.test(h));
+        const difI = hdr.findIndex(h => /(diff|variance|deviation)/i.test(h));
+        if (avgI < 0 || difI < 0) return;
+        const ctx = Ls.slice(Math.max(0, i - 8), i + 1).map(x => x.text).join(' ');
+        const isLin = /linearity|\bMU\b/i.test(ctx) && /^MU\b|^MU$|linearity/i.test(hdr[0] + ' ' + ctx);
+        const isGan = /gantry/i.test(hdr[0] + ' ' + ctx) && /output|dose|rdg|read/i.test(ctx) && !/flat|sym/i.test(ctx);
+        if (!isLin && !isGan) return;
+        const hc = centers(toks); const rows = [];
+        for (let j = i + 1; j < Math.min(Ls.length, i + 14); j++) {
+          const rt = Ls[j].toks || []; const ns = rt.filter(t => num(t.t) !== null);
+          if (!rt.length || !/^[-+]?\d+(\.\d+)?$/.test(rt[0].t)) { if (rows.length) break; continue; }
+          if (ns.length < 2) { if (rows.length && rt.length > 2) break; continue; }
+          if (rt.some(t => /^(ave|average|diff)/i.test(t.t))) break;
+          const cells = assign(rt, hc);
+          const key = num(rt[0].t);
+          let avg = num((cells[avgI] || [])[0]); const dif = num((cells[difI] || [])[0]);
+          const rdCols = hdr.map((h, k) => /^(r(ea)?d(in)?g?\s?\d|r\d|read\s?\d)/i.test(h) ? k : -1).filter(k => k >= 0);
+          const rds = rdCols.map(k => num((cells[k] || [])[0])).filter(v => v !== null);
+          const avgDec = ((String((cells[avgI] || [])[0] || '').split('.')[1]) || '').length;
+          const rdDec = Math.max(0, ...rdCols.map(k => ((String((cells[k] || [])[0] || '').split('.')[1]) || '').length));
+          let rtol = 0.5 * Math.pow(10, -avgDec);
+          if (rds.length >= 2) { const mr = rds.reduce((a, b) => a + b, 0) / rds.length;
+            if (avg === null && Math.abs(mr) > 0) { avg = mr; rtol = 0.5 * Math.pow(10, -rdDec); }
+            else if (avg !== null && Math.abs(mr - avg) <= rtol * 1.02 && rdDec >= avgDec) { avg = mr; rtol = 0.5 * Math.pow(10, -rdDec) / Math.sqrt(rds.length); } }
+          if (key === null || avg === null) continue;
+          rows.push({ key, avg, dif, ln: Ls[j], text: Ls[j].text, rtol });
+        }
+        if (rows.length < 3) return;
+        if (isLin) {
+          const r100 = rows.find(r => r.key === 100) || rows.find(r => r.dif === 0);
+          if (!r100) return;
+          let per = r100.avg / r100.key, refTxt = `the 100 MU row (${+r100.avg.toPrecision(6)})`, refRow = r100, altNote = false;
+          const bad = (pp, rr) => rows.filter(r => r !== r100 && r.dif !== null).filter(r => { const c = ((r.avg / r.key) / pp - 1) * 100; const sl = 0.06 + 150 * (r.rtol / r.avg + (rr ? rr.rtol / rr.avg : 0.0003)); return Math.abs(c - r.dif) > Math.max(sl, Math.abs(c) * 0.05); }).length;
+          if (linPrev && Math.abs(linPrev.avg / linPrev.key / per - 1) < 0.05 && bad(per, r100) > 0 && bad(linPrev.avg / linPrev.key, null) === 0) {
+            per = linPrev.avg / linPrev.key; refRow = null; refTxt = `the preceding table’s 100 MU reading (${+linPrev.avg.toPrecision(6)})`; altNote = true;
+            add('math', { test: 'MU linearity normalization', loc: locOf(u, r100.ln), req: 'Arithmetic', finding: `This table is normalized to ${refTxt}, not to its own 100 MU row (${+r100.avg.toPrecision(6)}), so it mixes dose-rate dependence into linearity. Against that reference its own 100 MU row is ${((r100.avg / linPrev.avg - 1) * 100).toFixed(2)}%${r100.dif !== null ? ` (the table shows ${r100.dif}%)` : ''}. Confirm the intended reference.`, status: 'Note', excerpt: clip(r100.text) });
+          } else linPrev = r100;
+          rows.forEach(r => {
+            if (r === refRow || (altNote && r === r100) || r.dif === null) return;
+            const calc = ((r.avg / r.key) / per - 1) * 100;
+            const slack = 0.06 + 150 * (r.rtol / r.avg + (refRow ? refRow.rtol / refRow.avg : 0.0003));
+            if (Math.abs(calc - r.dif) > Math.max(slack, Math.abs(calc) * 0.05) && Math.abs(calc - r.dif * 100) > slack)
+              add('math', { test: `MU linearity – ${r.key} MU`, loc: locOf(u, r.ln), req: 'Arithmetic', finding: `Reported ${r.dif}%; the readings give ${calc.toFixed(2)}% relative to ${refTxt}.`, status: 'Error', excerpt: clip(r.text) });
+            const lim = r.key >= 5 ? 2 : (r.key >= 2 ? 5 : null);
+            const dev = Math.abs(r.dif);
+            if (lim !== null && dev > lim && type === 'annual' || (lim !== null && dev > lim && type === 'monthly'))
+              add('fail', { test: `MU linearity – ${r.key} MU`, loc: locOf(u, r.ln), req: `${J('Table III')} (p. 4201): ±2% at ≥5 MU; ±5% at 2–4 MU (IMRT/SRS)`,
+                finding: `${r.dif}% at ${r.key} MU exceeds ±${lim}%.` + (/\b(y|ok|pass)\b/i.test(r.text) ? ' Marked as passing in the report.' : ''), status: 'Possible fail', excerpt: clip(r.text) });
+          });
+        } else if (isGan) {
+          const r0 = rows.find(r => r.key === 0); if (!r0) return;
+          rows.forEach(r => {
+            if (r === r0 || r.dif === null) return;
+            const calc = (r.avg / r0.avg - 1) * 100;
+            const sl = 0.06 + 150 * (r.rtol / Math.abs(r.avg) + r0.rtol / Math.abs(r0.avg));
+            if (Math.abs(calc - r.dif) > sl && Math.abs(calc - r.dif * 100) > sl && Math.abs(-calc - r.dif) > sl)
+              add('math', { test: `Output vs. gantry – ${r.key}°`, loc: locOf(u, r.ln), req: 'Arithmetic', finding: `Reported ${r.dif}%; the readings give ${calc.toFixed(2)}% relative to gantry 0° (${+r0.avg.toPrecision(6)}).`, status: 'Error', excerpt: clip(r.text) });
+            if (Math.abs(calc) > 1) add('fail', { test: `Output vs. gantry – ${r.key}°`, loc: locOf(u, r.ln), req: `${J('Table III')} (p. 4201): ±1% from baseline`,
+              finding: `${calc.toFixed(2)}% relative to gantry 0° exceeds ±1%.`, status: 'Possible fail', excerpt: clip(r.text) });
+          });
+        }
+      });
+    });
+
+    // ----- 5b. set vs. measured tables (field edges, angles, couch) -----
+    const SUBK = /^(x|y|x1|x2|y1|y2|lat|long|lng|vert|a\/p|s\/i|l\/r|top|bottom|left|right)$/i;
+    doc.units.forEach(u => {
+      const Ls = u.lines;
+      Ls.forEach((ln, i) => {
+        const toks = splitHeader(ln.toks || []); if (toks.length < 2) return;
+        if (toks.some(t => num(t.t) !== null && !/^[(\[]/.test(t.t))) return;
+        const sI = toks.findIndex(t => /^(set|nominal|expected|parameter)\b/i.test(t.t));
+        const mI = toks.findIndex(t => /^(measured|meas\b|reading|digital|readout|actual)/i.test(t.t));
+        if (sI < 0 || mI < 0 || mI <= sI) return;
+        let subLn = -1;
+        for (const q of [i + 1, i + 2]) { const st = (Ls[q] && Ls[q].toks) || []; if (st.length >= 3 && st.filter(t => SUBK.test(t.t)).length >= st.length - 1) { subLn = q; break; } }
+        const mC = toks[mI].x, endM = toks[mI + 1] ? toks[mI + 1].x : 1e9;
+        let cols = [];
+        if (subLn >= 0) Ls[subLn].toks.filter(t => SUBK.test(t.t)).forEach(t => { const c = t.x + (t.w || 0) / 2; const kind = c < mC - 4 ? 'set' : (c < endM - 4 ? 'meas' : 'other'); if (kind !== 'other') cols.push({ kind, key: t.t.toUpperCase(), c }); });
+        else cols = [{ kind: 'set', key: '', c: centers([toks[sI]])[0] }, { kind: 'meas', key: '', c: centers([toks[mI]])[0] }];
+        if (!cols.some(c => c.kind === 'set') || !cols.some(c => c.kind === 'meas')) return;
+        const ctx = Ls.slice(Math.max(0, i - 6), i + 1).map(x => x.text).join(' ') + ' ' + (u.title || '');
+        const hdrTxt = toks.map(t => t.t).join(' ');
+        const isAng = /angle|\[°\]|\bdeg/i.test(hdrTxt) && !/field|jaw|couch/i.test(hdrTxt);
+        const isCm = /\[cm\]|\(cm\)|\bcm\b/i.test(hdrTxt);
+        let lim, name, req;
+        if (isAng) { lim = 1; name = /collimator/i.test(ctx) ? 'Collimator angle indicator' : 'Gantry angle indicator'; req = `${J('Table II')} (p. 4200): 1.0°`; }
+        else if (/asym/i.test(ctx + hdrTxt)) { lim = 1; name = 'Asymmetric field edge position'; req = `${J('Table II')} (p. 4200): asymmetric jaw/field position 1 mm`; }
+        else if (/couch|table/i.test(ctx)) { lim = profile.f.srs ? 1 : 2; name = 'Couch position indicator'; req = `${J('Table II')} (p. 4200): ${profile.f.srs ? '1 mm' : '2 mm'}`; }
+        else if (/field|jaw|symmetric|MLC/i.test(ctx + hdrTxt)) { lim = 2; name = 'Field size / jaw position'; req = `${J('Table II')} (p. 4200): symmetric 2 mm`; }
+        else return;
+        const start = (subLn >= 0 ? subLn : i) + 1;
+        for (let j = start; j < Math.min(Ls.length, start + 14); j++) {
+          const rt = Ls[j].toks || [];
+          const ns = rt.filter(t => num(t.t) !== null && !LABEL_TOK.test(t.t) && !/,/.test(t.t) && /^[-+−]?\d*\.?\d+$/.test(t.t.replace(/[°o]$/, '')));
+          if (ns.length < 2) { if (j > start && rt.length > 3 && !rt.some(t => /^(field|roi)/i.test(t.t))) break; continue; }
+          const vals = {};
+          const cc = cols.map(c => c.c).sort((a, b) => a - b); const minGap = cc.length > 1 ? Math.min(...cc.slice(1).map((c, k) => c - cc[k])) : 200;
+          ns.forEach(t => { const c = t.x + (t.w || 0) / 2; let best = null, bd = 1e9; cols.forEach(cl => { const d = Math.abs(cl.c - c); if (d < bd) { bd = d; best = cl; } }); if (best && bd <= minGap * 0.6 + 6) (vals[best.kind + '|' + best.key] = vals[best.kind + '|' + best.key] || []).push(num(t.t.replace(/[°o]$/, ''))); });
+          const label = rt.filter(t => !ns.includes(t) && !/^(pass|fail|ok|y|n)$/i.test(t.t)).map(t => t.t).slice(0, 2).join(' ') || ns[0].t;
+          [...new Set(cols.map(c => c.key))].forEach(k => {
+            const sv = (vals['set|' + k] || [])[0], mv = (vals['meas|' + k] || [])[0]; if (sv === undefined || mv === undefined) return;
+            let d = Math.abs(mv - sv); if (isAng) d = Math.min(d, 360 - d); if (isCm) d *= 10;
+            if (d > lim + 1e-6) add('fail', { test: `${name}${k ? ' – ' + k : ''} (${label})`, loc: locOf(u, Ls[j]), req,
+              finding: `Set ${sv}, measured ${mv}: ${d.toFixed(isAng ? 2 : 1)}${isAng ? '°' : ' mm'} exceeds ${lim}${isAng ? '°' : ' mm'}.` + (/pass|\by\b/i.test(Ls[j].text) ? ' Marked as passing in the report.' : ''), status: 'Possible fail', excerpt: clip(Ls[j].text) });
+          });
+        }
+      });
+    });
+
+    // ----- 6. TG-51 worksheet arithmetic -----
+    const calc = tg51(doc, add);
+
+    // ----- 7. records: dates, serials, sign-off, calibrations, template/formula errors -----
+    records(doc, lines, profile, type, period, pStart, pEnd, add);
+
+    // ----- imaging coverage gaps for image-only material -----
+    if (doc.imageUnits && doc.imageUnits.length)
+      add('records', { test: 'Pages or embedded reports with no readable text', loc: doc.imageUnits.slice(0, 8).join('; ') + (doc.imageUnits.length > 8 ? ` and ${doc.imageUnits.length - 8} more` : ''),
+        req: 'Manual review', finding: 'These contain images only (scans, screenshots or rasterized reports), so their results weren’t checked. Review them by eye, or use Deep review.', status: 'Verify' });
+
+    // ----- N/A list -----
+    na.forEach(t => add('na', { test: t.name, loc: '—', req: `${J(`Table ${t.table}`)} (${t.page})`, finding: naReason(t, profile), status: 'N/A' }));
+
+    // ----- de-duplicate -----
+    const out = []; const keys = new Set();
+    F.forEach(f => { const k = [f.sec, f.test, f.loc, f.finding].join('|'); if (!keys.has(k)) { keys.add(k); out.push(f); } });
+    return { findings: out, type, period, tier: tierName(profile), calc };
+  }
+
+  function naReason(t, p) {
+    const m = {
+      m_eout: 'No electron beams enabled.', m_eprof: 'No electron beams enabled.', m_eenergy: 'No electron beams enabled.', a_eflat: 'No electron beams enabled.', a_esym: 'No electron beams enabled.',
+      a_cone: 'No electron beams enabled.', a_eq: 'No electron beams enabled.', a_emulin: 'No electron beams enabled.', a_egan: 'No electron beams enabled.', a_appint: 'No electron beams enabled.',
+      m_lightrad: 'No light field in clinical use.', m_lightasym: 'No light field in clinical use.', a_mlclight: 'No light field in clinical use.',
+      m_jawsym: 'No jaws.', m_jawasym: 'No jaws.', m_tray: 'No accessory tray.', m_xhair: 'No cross-hair/reticle.', m_ptr: 'No front pointer / ODI.',
+      a_couchiso: 'Couch doesn’t rotate.', a_tangle: 'Couch doesn’t rotate.', m_lguard: 'No laser guard.', m_wedgepl: 'No physical wedges.', a_pwedge: 'No physical wedges.',
+      m_edw: 'No dynamic/virtual wedge.', a_wedgeocr: 'No dynamic/virtual wedge.', m_comp: 'No compensators.', m_backupd: 'Not an Elekta MLC with backup diaphragms.',
+      a_srsarc: 'No SRS/SBRT use.', a_stereo: 'No SRS/SBRT use.', a_tbi: 'No TBI/TSET use.', a_epidsdd: 'Fixed-position imager.',
+    };
+    if (/gating/i.test(t.group)) return 'Respiratory gating not used clinically.';
+    if (/IMRT|imrt/.test(t.tol.join()) || ['m_speed', 'm_pf', 'a_segimrt', 'a_mwimrt', 'a_mulow', 'a_arc', 'm_drout'].includes(t.id)) return m[t.id] || 'Not an IMRT/SRS machine as configured.';
+    if (/MV planar|MV imaging|MV imager/i.test(t.name)) return 'No MV planar imaging in use.';
+    if (/kV/i.test(t.name)) return 'No kV imaging in use.';
+    if (/CBCT/i.test(t.name)) return 'No CBCT in use.';
+    return m[t.id] || 'Not applicable to the selected machine configuration.';
+  }
+
+  // pick the most specific test for a context
+  function bestTest(ctxLines, type, profile, anyFreq) {
+    for (const L of ctxLines) { const t = bestTestText(L.text, type, { p: profile }, undefined, anyFreq); if (t) return t; }
+    return null;
+  }
+  const PRIORITY = ['a_mulow', 'a_emulin', 'a_mulin', 'a_oafgan', 'a_xgan', 'a_egan', 'a_xflat', 'a_xsym', 'a_eflat', 'a_esym', 'a_of', 'a_cone', 'a_xq', 'a_eq', 'a_mlctr', 'a_tg51', 'a_radmech', 'a_spoke',
+    'a_colliso', 'a_ganiso', 'm_lasers', 'm_gantry', 'm_coll', 'm_couch', 'm_jawasym', 'm_jawsym', 'm_lightrad', 'm_edw', 'm_xprof', 'm_eprof', 'm_eenergy', 'm_xout', 'm_eout', 'm_pf', 'm_cbgeo', 'm_kviso', 'm_mviso'];
+  function bestTestText(text, type, profile, forceEl, anyFreq) {
+    const el_ = forceEl === undefined ? /(electron|\bMeV\b|\b\d{1,2}\s?e\b)/i.test(text) : forceEl;
+    const cand = CAT.filter(t => (anyFreq ? true : t.freq === type) && testMatchesLine(t, text) && (!t.ctx || t.ctx.test(text) || t.perBeam) && (!profile || !profile.p || t.req(profile.p)));
+    if (!cand.length) return null;
+    const pr = id => { const k = PRIORITY.indexOf(id); return (k < 0 ? 99 : k) + (anyFreq && !id.startsWith(type[0] + '_') ? 50 : 0); };
+    cand.sort((a, b) => pr(a.id) - pr(b.id));
+    const pick = cand.find(t => el_ ? (/^(a_e|m_e|a_cone)/.test(t.id) || !/^(a_x|m_x)/.test(t.id)) : !/^(a_e|m_e|a_cone|a_emulin)/.test(t.id));
+    return pick || cand[0];
+  }
+  function guessTest(L, type) {
+    const win = L.u.lines.slice(Math.max(0, L.li - 10), L.li + 1).reverse();
+    const utext = (L.u.title || '') + ' ' + L.u.label + ' ' + L.u.lines.map(x => x.text).join(' ');
+    const img = /uniformity|\bHU\b|low[- ]contrast|spatial resolution|\bMTF\b|\bCNR\b|\bROI\b|geometric (distortion|accuracy)|scaling/i;
+    if (img.test(L.text) && type === 'monthly') {
+      const kind = CB.test(utext) ? 'cb' : KV.test(utext) ? 'kv' : MV.test(utext) ? 'mv' : null;
+      const sub = /uniform/i.test(L.text) ? 'uni' : /\bHU\b/i.test(L.text) ? 'hu' : /contrast|CNR/i.test(L.text) ? 'con' : /resolution|MTF/i.test(L.text) ? 'res' : /scal|distortion|geometr/i.test(L.text) ? (kind === 'cb' ? 'geo' : 'scale') : null;
+      const t = kind && sub && CAT.find(x => x.id === `m_${kind}${sub}`); if (t) return t;
+    }
+    for (const l of win) { const t = bestTestText(l.text, type, { f: {} }); if (t) return t; }
+    const any = CAT.find(t => testMatchesLine(t, (L.u.title || '') + ' ' + L.u.lines.slice(0, 12).map(x => x.text).join(' ')));
+    return any || null;
+  }
+
+  // ---------- TG-51 worksheet ----------
+  function rowsOf(doc) {
+    const R = [];
+    doc.units.forEach(u => u.lines.forEach((ln, i) => {
+      const t = ln.text; const ns = (t.replace(/[−–]/g, '-').match(/[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?/g) || []).map(Number);
+      const lab = t.replace(/[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?%?/g, ' ').replace(/\s+/g, ' ').trim();
+      R.push({ u, ln, t, ns, lab });
+    }));
+    return R;
+  }
+  function tg51(doc, add) {
+    const R = rowsOf(doc); const out = [];
+    const valsAfterLabel = (k, re) => {
+      const r = R[k]; const m = r.t.match(re); if (!m) return null;
+      const tail = r.t.slice(m.index + m[0].length).replace(/[−–]/g, '-');
+      let ns = (tail.match(/[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?/g) || []).map(Number);
+      if (!ns.length && R[k + 1] && !/[a-df-z]/i.test(R[k + 1].t.replace(/E[-+]\d+/g, ''))) ns = R[k + 1].ns;
+      return ns.length ? ns : null;
+    };
+    const find = (re, from, to) => { for (let k = from; k < to && k < R.length; k++) if (re.test(R[k].t)) return k; return -1; };
+    const findBack = (re, from, lo) => { for (let k = from; k >= Math.max(0, lo); k--) if (re.test(R[k].t)) return k; return -1; };
+    const near = (a, b, tol) => Math.abs(a - b) <= tol;
+    for (let k = 0; k < R.length; k++) {
+      // PTP from temperature and pressure
+      if (/^\s*(P\s?_?TP|C\s?_?T,?P|K\s?_?T,?P|PTP|CTP|KTP|C\(T,P\))\b/i.test(R[k].t) || /\b(P\s?TP|C\s?TP|K\s?TP|PTP|CTP|KTP)\b\s*[:=]?\s*\d\.\d/i.test(R[k].t)) {
+        const st = valsAfterLabel(k, /(P\s?_?TP|C\s?_?T,?P|K\s?_?T,?P|PTP|CTP|KTP|C\(T,P\))\s*(\[[^\]]*\])?\s*[:=]?/i);
+        const tk = findBack(/temp(erature)?/i, k, k - 12), pk = findBack(/press(ure)?/i, k, k - 12);
+        if (!st || tk < 0 || pk < 0) continue;
+        const Ts = valsAfterLabel(tk, /temp(erature)?[^0-9\-]*?(\[[^\]]*\]|\([^)]*\))?\s*[:=]?/i), Ps = valsAfterLabel(pk, /press(ure)?[^0-9]*?(\[[^\]]*\]|\([^)]*\))?\s*[:=]?/i);
+        if (!Ts || !Ps) continue;
+        st.forEach((s, c) => {
+          const T = Ts[Math.min(c, Ts.length - 1)], P0 = Ps[Math.min(c, Ps.length - 1)];
+          if (!(T > 5 && T < 40) || !(s > 0.8 && s < 1.2)) return;
+          let P = P0, pu = 'mmHg';
+          if (P0 > 25 && P0 < 33) { P = P0 * 25.4; pu = 'inHg'; } else if (P0 > 80 && P0 < 115) { P = P0 * 7.50062; pu = 'kPa'; } else if (P0 > 800 && P0 < 1100) { P = P0 * 0.750062; pu = 'hPa'; } else if (!(P0 > 600 && P0 < 800)) return;
+          const c22 = (273.2 + T) / 295.2 * 760 / P, c20 = (273.15 + T) / 293.15 * 760 / P;
+          out.push({ kind: 'PTP', loc: locOf(R[k].u, R[k].ln), T, P: P0, pu, stated: s, calc: c22 });
+          const dp = Math.pow(10, -(String(s).split('.')[1] || '').length) * 0.6;
+          if (!near(s, c22, Math.max(0.0012, dp)) && !near(s, c20, Math.max(0.0012, dp)))
+            add('math', { test: 'Temperature–pressure correction', loc: locOf(R[k].u, R[k].ln), req: 'TG-51: P_TP = (273.2 + T)/295.2 × 760/P',
+              finding: `Stated ${s}; ${T} °C and ${P0} ${pu} give ${c22.toFixed(4)} (22 °C reference${Math.abs(c20 - c22) > 0.001 ? `; ${c20.toFixed(4)} for 20 °C` : ''}), a ${((s / c22 - 1) * 100).toFixed(2)}% difference.`, status: 'Error', excerpt: clip(R[k].t) });
+        });
+      }
+      // Pion
+      if (/^\s*P\s?_?ion\b/i.test(R[k].t)) {
+        const st = valsAfterLabel(k, /P\s?_?ion\s*[:=]?/i); if (!st) continue;
+        const avs = []; for (let q = k - 1; q >= Math.max(0, k - 14) && avs.length < 2; q--) if (/average|mean|\bavg\b/i.test(R[q].t) && R[q].ns.length) avs.unshift(R[q]);
+        let MH = null, ML = null;
+        const hk = findBack(/M\s?_?high|M\s?H\b/i, k, k - 14), lk = findBack(/M\s?_?low|M\s?L\b/i, k, k - 14);
+        if (avs.length === 2) { MH = avs[0].ns; ML = avs[1].ns; }
+        else if (hk >= 0 && lk >= 0) { MH = valsAfterLabel(hk, /M\s?_?high\s*(\(\s*\d+\s*V\s*\))?\s*[:=]?/i); ML = valsAfterLabel(lk, /M\s?_?low\s*(\(\s*\d+\s*V\s*\))?\s*[:=]?/i); }
+        if (!MH || !ML) continue;
+        let VH = 300, VL = 150; const vtxt = R.slice(Math.max(0, k - 14), k).map(r => r.t).join(' ');
+        const vs = (vtxt.match(/(\d{2,3})\s?V\b/g) || []).map(x => parseInt(x)); const vv = [...new Set(vs)].filter(v => v >= 50 && v <= 500).sort((a, b) => b - a);
+        if (vv.length >= 2) { VH = vv[0]; VL = vv[vv.length - 1]; } else if (/\b(300)\b[\s\S]*\b(150)\b/.test(vtxt)) { VH = 300; VL = 150; }
+        st.forEach((s, c) => {
+          const mh = MH[c], ml = ML[c]; if (!mh || !ml || !(s > 0.99 && s < 1.1)) return;
+          const r = VH / VL, p = (1 - r) / (mh / ml - r);
+          out.push({ kind: 'Pion', loc: locOf(R[k].u, R[k].ln), stated: s, calc: p });
+          if (!near(p, s, 0.0012)) add('math', { test: 'P_ion (two-voltage)', loc: locOf(R[k].u, R[k].ln), req: 'TG-51 eq. 12 (pulsed beams)',
+            finding: `Stated ${s}; M_H ${mh} and M_L ${ml} at ${VH}/${VL} V give ${p.toFixed(4)}.`, status: 'Error', excerpt: clip(R[k].t) });
+        });
+      }
+      // Ppol
+      if (/^\s*P\s?_?pol\b/i.test(R[k].t)) {
+        const st = valsAfterLabel(k, /P\s?_?pol\s*[:=]?/i); if (!st) continue;
+        const avs = []; for (let q = k - 1; q >= Math.max(0, k - 14) && avs.length < 2; q--) if (/average|mean|\bavg\b/i.test(R[q].t) && R[q].ns.length) avs.unshift(R[q]);
+        if (avs.length < 2) continue;
+        const Mp = avs[0].ns.filter(x => x > 0).length ? avs[0].ns : avs[1].ns, Mn = Mp === avs[0].ns ? avs[1].ns : avs[0].ns;
+        st.forEach((s, c) => {
+          const a = Mp[c], b = Mn[c]; if (!a || !b || !(s > 0.98 && s < 1.03)) return;
+          const p = Math.abs(Math.abs(a) + Math.abs(b)) / (2 * Math.abs(a));
+          out.push({ kind: 'Ppol', loc: locOf(R[k].u, R[k].ln), stated: s, calc: p });
+          if (!near(p, s, 0.0012)) add('math', { test: 'P_pol', loc: locOf(R[k].u, R[k].ln), req: 'TG-51 eq. 9', finding: `Stated ${s}; M+ ${a} and M− ${b} give ${p.toFixed(4)}.`, status: 'Error', excerpt: clip(R[k].t) });
+        });
+      }
+      // NDW unit label
+      if (/N\s?_?D,?\s?w|NDW/i.test(R[k].t) && /cGy\s?\/\s?C/i.test(R[k].t)) {
+        const v = R[k].ns.find(x => x > 1e7 && x < 1e8);
+        if (v) add('records', { test: 'TG-51 chamber calibration factor units', loc: locOf(R[k].u, R[k].ln), req: 'Labeling', finding: `N_D,w ${v.toExponential(2)} is labeled cGy/C, but a value of this size is in Gy/C. Check that the arithmetic uses Gy/C.`, status: 'Labeling', excerpt: clip(R[k].t) });
+      }
+      // Mcorr = Pion*PTP*Pelec*Ppol*Mraw
+      if (/^\s*M\s?_?corr(ected)?\b/i.test(R[k].t)) {
+        const st = valsAfterLabel(k, /M\s?_?corr(ected)?\s*[:=]?/i); if (!st) continue;
+        const lo = Math.max(0, k - 70);
+        const getRow = re => { const q = findBack(re, k - 1, lo); return q >= 0 ? valsAfterLabel(q, re) : null; };
+        const Pion = getRow(/^\s*P\s?_?ion\s*[:=]?/i), Ppol = getRow(/^\s*P\s?_?pol\s*[:=]?/i), PTP = getRow(/^\s*(PTP|P\s?_?TP|CTP|KTP)\s*[:=]?/i), Pel = getRow(/P\s?_?elec\s*[:=]?/i);
+        // Mraw in reference conditions: first Average after the Pion row
+        let mraw = null; const pk = findBack(/^\s*P\s?_?ion/i, k - 1, lo);
+        if (pk >= 0) { const q = find(/average|mean/i, pk + 1, k); if (q >= 0) mraw = R[q].ns; }
+        if (!Pion || !PTP || !mraw) continue;
+        st.forEach((s, c) => {
+          const pe = Pel ? (Pel[c] || Pel[0]) : 1; const pelec = pe > 0.9 && pe < 1.1 ? pe : 1;
+          const ppol = Ppol ? (Ppol[c] || Ppol[0]) : 1; const pion = Pion[c], ptp = PTP[c] || PTP[0], m = mraw[c];
+          if (!pion || !ptp || !m) return;
+          let M = pion * ptp * pelec * ppol * m; const scale = s < 1e-3 ? 1e-9 : 1;
+          const calcv = M * scale;
+          out.push({ kind: 'Mcorr', loc: locOf(R[k].u, R[k].ln), stated: s, calc: calcv });
+          const diff = (s / calcv - 1) * 100;
+          if (Math.abs(diff) > 0.3) add('math', { test: `Corrected reading M (column ${c + 1})`, loc: locOf(R[k].u, R[k].ln), req: 'TG-51: M = P_ion·P_TP·P_elec·P_pol·M_raw',
+            finding: `Stated ${s}; the reference-condition reading ${m} with P_ion ${pion}, P_TP ${ptp}, P_pol ${ppol} gives ${calcv.toPrecision(4)} (${diff > 0 ? '+' : ''}${diff.toFixed(2)}%). ` +
+              'If the stated value used a reading taken after an output adjustment, the as-found output differed by about this much; ask for the as-found and as-left results.', status: 'Error', excerpt: clip(R[k].t) });
+        });
+      }
+      // R50 from I50, dref, k'R50
+      if (/^\s*R\s?_?50\b/i.test(R[k].t)) {
+        const R50 = valsAfterLabel(k, /R\s?_?50\s*(\[[^\]]*\]|\([^)]*\))?\s*[:=]?/i);
+        const ik = findBack(/^\s*I\s?_?50/i, k - 1, k - 6);
+        if (R50 && ik >= 0) {
+          const I50 = valsAfterLabel(ik, /I\s?_?50\s*(\[[^\]]*\]|\([^)]*\))?\s*[:=]?/i) || [];
+          R50.forEach((r, c) => { const i = I50[c]; if (!i) return; const cr = i <= 10 ? 1.029 * i - 0.06 : 1.059 * i - 0.37;
+            if (Math.abs(cr - r) > 0.015) add('math', { test: 'R50 from I50', loc: locOf(R[k].u, R[k].ln), req: 'TG-51 eq. 16', finding: `I50 ${i} cm gives R50 ${cr.toFixed(2)} cm; stated ${r}.`, status: 'Error', excerpt: clip(R[k].t) }); });
+        }
+        const dk = find(/^\s*d\s?_?ref\s*(\[[^\]]*\])?\s*[:=]?\s*[-\d.]/i, k + 1, k + 6), kk = find(/k['’]?\s?_?R50/i, k + 1, k + 14);
+        if (R50 && dk >= 0) { const d = valsAfterLabel(dk, /d\s?_?ref\s*(\[[^\]]*\])?\s*[:=]?/i) || []; R50.forEach((r, c) => { const cd = 0.6 * r - 0.1; if (d[c] && Math.abs(cd - d[c]) > 0.015)
+          add('math', { test: 'd_ref from R50', loc: locOf(R[dk].u, R[dk].ln), req: 'TG-51: d_ref = 0.6 R50 − 0.1', finding: `R50 ${r} cm gives d_ref ${cd.toFixed(2)} cm; stated ${d[c]}.`, status: 'Error', excerpt: clip(R[dk].t) }); }); }
+        if (R50 && kk >= 0) { const kv = valsAfterLabel(kk, /k['’]?\s?_?R50\s*[:=]?/i) || []; R50.forEach((r, c) => { const ck = 0.9905 + 0.0710 * Math.exp(-r / 3.67); if (kv[c] && Math.abs(ck - kv[c]) > 0.0015)
+          add('math', { test: "k'R50 (cylindrical chamber)", loc: locOf(R[kk].u, R[kk].ln), req: "TG-51 eq. 19: k'R50 = 0.9905 + 0.0710 e^(−R50/3.67)", finding: `R50 ${r} cm gives ${ck.toFixed(4)}; stated ${kv[c]}.`, status: 'Error', excerpt: clip(R[kk].t) }); }); }
+      }
+    }
+    return out;
+  }
+
+  // ---------- records ----------
+  function records(doc, lines, profile, type, period, pStart, pEnd, add) {
+    const sn = (profile.sn || '').trim();
+    const machineWords = /(machine|linac|accelerator|unit\b|trilogy|truebeam|halcyon|clinac|edge|vitalbeam|versa|synergy|infinity|novalis|ethos|serial)/i;
+    const instrWords = /(chamber|electrometer|diode|phantom|probe|detector|farmer|PTW|exradin|sun nuclear|IBA|standard imaging|survey meter|victoreen|cc13|matrix|array|film|scanner|SNC|keithley|unidos|max ?4000|supermax)/i;
+    const ids = [];
+    lines.forEach(L => {
+      const t = L.text; if (!machineWords.test(t) || instrWords.test(t)) return;
+      const re = /(?:#\s*:?\s*|\bS\/?N\b\s*[:#]?\s*|serial(?: number| no\.?)?\s*[:#]?\s*)([A-Z]{0,3}\d{3,7})\b/gi; let m;
+      while ((m = re.exec(t))) ids.push({ id: m[1], L });
+    });
+    const distinct = [...new Set(ids.map(x => x.id.replace(/^0+/, '')))];
+    if (sn) {
+      const snN = sn.replace(/^0+/, '');
+      const other = ids.filter(x => { const v = x.id.replace(/^0+/, ''); return v !== snN && !snN.endsWith(v) && !v.endsWith(snN); });
+      const byId = {}; other.forEach(x => (byId[x.id] = byId[x.id] || []).push(x));
+      Object.entries(byId).forEach(([id, xs]) => add('records', { test: 'Machine identity', loc: [...new Set(xs.map(x => locOf(x.L.u, x.L.ln)))].slice(0, 6).join('; '), req: 'Records must belong to this unit',
+        finding: `Serial/ID ${id} appears where this unit is ${sn}.` + (xs.some(x => /base/i.test(x.L.text)) ? ' It appears as a baseline or base profile, so results are being compared against another machine’s data.' : ' Confirm these results are for this machine.'),
+        status: 'Records conflict', excerpt: clip(xs[0].L.text) }));
+    } else if (distinct.length > 1) {
+      add('records', { test: 'Machine identity', loc: '—', req: 'Records must belong to one unit', finding: `More than one machine serial/ID appears: ${distinct.join(', ')}. Enter the unit’s serial number to see where each one occurs.`, status: 'Verify' });
+    }
+
+    // dates
+    const meas = [];
+    lines.forEach(L => {
+      const t = L.text; if (/calibrat|ADCL|baseline|base profile|reference (date|data)|commission|cal\.? date|expir|due|printed|revision|rev\.|valid/i.test(t)) return;
+      datesIn(t).forEach(d => meas.push({ d: d.d, raw: d.raw, L }));
+    });
+    if (type === 'monthly' && pStart) {
+      const lo = new Date(pStart.getTime() - 20 * 864e5), hi = new Date(pEnd.getTime() + 20 * 864e5);
+      const odd = meas.filter(x => (x.d < lo || x.d > hi) && /date|acquired|measured|performed|test(ed)?|analy/i.test(x.L.text + ' ' + (x.L.u.kind === 'embedded' ? 'date' : '')));
+      const grp = {}; odd.forEach(x => { const k = fmtDate(x.d); (grp[k] = grp[k] || []).push(x); });
+      Object.entries(grp).forEach(([k, xs]) => add('records', { test: 'Result dated outside the reporting month', loc: [...new Set(xs.map(x => locOf(x.L.u, x.L.ln)))].slice(0, 8).join('; '),
+        req: `${J('Section III')} (p. 4210): monthly tests performed each month`, finding: `${xs.length} item(s) dated ${k}, outside ${MONTHS[period.m - 1][0].toUpperCase() + MONTHS[period.m - 1].slice(1)} ${period.y}. Confirm whether this is a baseline reference or a result reused from another month.`,
+        status: 'Records conflict', excerpt: clip(xs[0].L.text) }));
+    }
+    // sign-off
+    const sigLines = lines.filter(L => /(signature|signed|reviewed by|approved by|physicist\s*:|report by|performed by|QMP)/i.test(L.text));
+    let signDate = null;
+    sigLines.filter(L => /(signature|signed|physicist\s*:|reviewed by|approved by)/i.test(L.text) && !/performed by:/i.test(L.text))
+      .forEach(L => { const ds = datesIn([L.u.lines[L.li - 1], L.ln, L.u.lines[L.li + 1]].filter(Boolean).map(x => x.text).join(' ')); if (ds.length) signDate = ds[ds.length - 1].d; });
+    const blank = lines.filter(L => /^[\s_]{0,6}_{6,}[\s_]*$/.test(L.text) || /(signature|signed|reviewed by)\s*[:]?\
