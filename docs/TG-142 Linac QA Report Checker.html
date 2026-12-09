@@ -1,1 +1,564 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TG-142 Linac QA Report Checker</title>
+<meta name="claude:search" content="TG-142 linac QA report checker: upload annual or monthly QA reports (PDF, XLSX, XLSM) and screen them for failed results, missing TG-142 tests, math errors, loose tolerances and records problems; export a PDF review.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<style>
+:root{--navy:#1B2A4A;--navy2:#2A3D63;--amber:#D9922E;--amber2:#F3D9AE;--cream:#FBF7EE;--cream2:#F3ECDC;--ink:#23272F;--muted:#5E6470;--rule:#D8D0BE;--red:#A83232;--grey:#7A7F88;--green:#3C6E47;--card:#FFFDF8}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
+header.band{background:var(--navy);color:#fff;padding:18px 28px 14px;border-bottom:4px solid var(--amber);display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header.band h1{margin:0;font-size:22px;letter-spacing:.2px}
+header.band .sub{color:#d9deea;font-size:13px;margin-top:3px}
+header.band .tag{color:var(--amber);font-size:11px;font-weight:700;letter-spacing:1.6px}
+main{max-width:1280px;margin:0 auto;padding:20px 24px 60px}
+.grid{display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:20px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.card h2{margin:0 0 10px;font-size:15px;color:var(--navy);display:flex;align-items:center;gap:8px}
+.card h2 .n{background:var(--navy);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+select,input[type=text],input[type=month],input[type=number],textarea{width:100%;padding:7px 9px;border:1px solid var(--rule);border-radius:6px;background:#fff;font:inherit;color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{font-size:12px;color:var(--muted);background:var(--cream2);border-left:3px solid var(--amber);padding:6px 9px;border-radius:4px;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--rule);background:#fff;border-radius:14px;padding:3px 10px;font-size:12px;cursor:pointer;user-select:none}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chip.custom::after{content:" ×";opacity:.7}
+.addbeam{display:flex;gap:6px;margin-top:6px}
+.addbeam input{flex:1}
+.feats{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:12.5px}
+.feats label{display:flex;gap:6px;align-items:center;padding:2px 0;cursor:pointer}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--navy);background:#fff;color:var(--navy);padding:7px 13px;font-weight:600}
+button.primary{background:var(--navy);color:#fff}
+button.amber{background:var(--amber);border-color:var(--amber);color:#1b1b1b}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.small{padding:4px 9px;font-size:12px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.drop{border:2px dashed var(--amber);background:#fff;border-radius:10px;padding:22px;text-align:center;cursor:pointer;transition:background .15s}
+.drop.over{background:var(--amber2)}
+.drop b{color:var(--navy)}
+.files{margin-top:8px;font-size:13px}
+.files div{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dotted var(--rule)}
+.files span.x{cursor:pointer;color:var(--red);font-weight:700;padding:0 6px}
+#progress{font-size:12.5px;color:var(--muted);margin-top:8px;min-height:18px}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+@media (max-width:700px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.tile{background:#fff;border:1px solid var(--rule);border-radius:9px;padding:10px 12px;cursor:pointer}
+.tile .v{font-size:26px;font-weight:700;color:var(--navy);line-height:1.1}
+.tile .l{font-size:12px;color:var(--muted)}
+.tile.red .v{color:var(--red)} .tile.amb .v{color:#a8650f}
+.meta{font-size:13px;color:var(--muted);margin-bottom:10px}
+.sec{margin:18px 0 8px;display:flex;align-items:baseline;gap:10px}
+.sec h3{margin:0;color:var(--navy);font-size:16px}
+.sec .c{font-size:12px;color:var(--muted)}
+table.res{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--rule);font-size:12.5px}
+table.res th{background:var(--navy);color:#fff;text-align:left;font-weight:600;padding:6px 7px;font-size:12px}
+table.res td{padding:6px 7px;border-top:1px solid var(--rule);vertical-align:top}
+table.res tr:nth-child(even) td{background:var(--cream)}
+table.res tr.off td{opacity:.42}
+table.res td.fd[contenteditable]:focus{outline:2px solid var(--amber);background:#fffaf0}
+.st{display:inline-block;border-radius:10px;padding:2px 8px;color:#fff;font-size:11px;font-weight:700;white-space:nowrap}
+.src{display:inline-block;font-size:10px;font-weight:700;color:var(--navy);background:var(--amber2);border-radius:4px;padding:0 4px;margin-left:4px}
+details.ex{margin-top:4px}
+details.ex summary{font-size:11px;color:var(--muted);cursor:pointer}
+details.ex code{display:block;white-space:pre-wrap;font-size:11px;background:var(--cream2);padding:4px 6px;border-radius:4px;margin-top:3px}
+.na{background:var(--cream2);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;font-size:12.5px}
+.empty{color:var(--muted);font-style:italic;font-size:13px;padding:6px 2px}
+.hidden{display:none!important}
+.calc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px}
+.calc label{font-size:11.5px;color:var(--muted)}
+.calc input{padding:5px 7px}
+.out{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:var(--cream2);border-radius:6px;padding:8px 10px;margin-top:8px;white-space:pre-wrap}
+.claudebox{border:1px solid var(--amber);background:#fffaf0}
+#deepStatus{font-size:12.5px;color:var(--muted);margin-top:6px;white-space:pre-wrap}
+.disc{font-size:12px;color:var(--muted);margin-top:24px;border-top:1px solid var(--rule);padding-top:10px}
+.addform{display:grid;grid-template-columns:150px 1fr 1fr;gap:6px 10px;margin-top:8px}
+.addform textarea{grid-column:1 / -1}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;z-index:9;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+<header class="band">
+  <div>
+    <h1>TG-142 Linac QA Report Checker</h1>
+    <div class="sub">Upload an annual or monthly QA report. Get failed results, missing tests, math errors, loose tolerances and records issues, then export a PDF review.</div>
+  </div>
+  <div class="tag">INSPECTION WORKING NOTES</div>
+</header>
+<main>
+<div class="grid">
+<section>
+  <div class="card">
+    <h2><span class="n">1</span>Treatment unit</h2>
+    <label class="f" for="savedSel">Saved units</label>
+    <div style="display:flex;gap:6px"><select id="savedSel"><option value="">— none saved —</option></select><button class="small" id="delSaved" title="Delete the selected saved unit">Delete</button></div>
+    <label class="f" for="model">Accelerator</label>
+    <select id="model"></select>
+    <div id="modelNote" class="note hidden"></div>
+    <div class="row2">
+      <div><label class="f" for="sn">Serial number</label><input type="text" id="sn" placeholder="e.g. 1258"></div>
+      <div><label class="f" for="facility">Facility / licensee</label><input type="text" id="facility" placeholder="optional"></div>
+    </div>
+    <div class="row2">
+      <div><label class="f" for="rtype">Report type</label><select id="rtype"><option value="auto">Detect automatically</option><option value="annual">Annual</option><option value="monthly">Monthly</option></select></div>
+      <div><label class="f" for="period">Month (blank = detect)</label><input type="month" id="period"></div>
+    </div>
+    <label class="f">Photon beams in clinical use</label>
+    <div class="chips" id="phChips"></div>
+    <div class="addbeam"><input type="text" id="phAdd" placeholder="Add another, e.g. 6SRS"><button class="small" id="phAddBtn">Add</button></div>
+    <label class="f">Electron energies in clinical use (MeV)</label>
+    <div class="chips" id="elChips"></div>
+    <div class="addbeam"><input type="text" id="elAdd" placeholder="Add another, e.g. 22"><button class="small" id="elAddBtn">Add</button></div>
+    <label class="f">Equipment and techniques in clinical use</label>
+    <div class="feats" id="feats"></div>
+    <div class="note" id="tierNote"></div>
+    <div class="btns"><button class="small" id="saveUnit">Save this unit</button></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span>QA report</h2>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose report files"><b>Drop files here</b> or click to choose<br><span style="font-size:12px;color:var(--muted)">PDF, XLSX or XLSM. Add several files to check them as one report (for example, a workbook plus separate PDFs).</span></div>
+    <input type="file" id="file" multiple accept=".pdf,.xlsx,.xlsm,application/pdf" class="hidden">
+    <div class="files" id="files"></div>
+    <div class="btns"><button class="primary" id="run" disabled>Analyze report</button></div>
+    <div id="progress"></div>
+  </div>
+
+  <div class="card">
+    <h2>TG-51 quick check</h2>
+    <details><summary style="cursor:pointer;font-size:13px;color:var(--navy)">Recalculate correction factors from a worksheet</summary>
+    <div class="calc" id="calc" style="margin-top:8px">
+      <div><label>Temp (°C)</label><input type="number" step="any" id="c_T" value="22"></div>
+      <div><label>Pressure (mmHg)</label><input type="number" step="any" id="c_P" value="760"></div>
+      <div><label>Pelec</label><input type="number" step="any" id="c_pe" value="1.000"></div>
+      <div><label>M raw (+V)</label><input type="number" step="any" id="c_Mp"></div>
+      <div><label>M (−V)</label><input type="number" step="any" id="c_Mn"></div>
+      <div><label>M low V (ML)</label><input type="number" step="any" id="c_ML"></div>
+      <div><label>V high</label><input type="number" step="any" id="c_VH" value="300"></div>
+      <div><label>V low</label><input type="number" step="any" id="c_VL" value="150"></div>
+      <div><label>k<sub>Q</sub></label><input type="number" step="any" id="c_kQ"></div>
+      <div><label>N<sub>D,w</sub> (cGy/nC)</label><input type="number" step="any" id="c_N"></div>
+      <div><label>MU delivered</label><input type="number" step="any" id="c_MU" value="100"></div>
+      <div><label>Report's Mcorr (opt.)</label><input type="number" step="any" id="c_Mr"></div>
+      <div><label>Electron I50 (cm)</label><input type="number" step="any" id="c_I50"></div>
+    </div>
+    <div class="out" id="calcOut">Enter readings to see PTP, Pion, Ppol, corrected M and dose.</div>
+    </details>
+  </div>
+</section>
+
+<section>
+  <div class="card" id="resultsCard">
+    <h2>Results</h2>
+    <div id="noResults" class="empty">Set up the unit, add a report, and choose Analyze. Everything runs in this browser; files aren't uploaded anywhere unless you choose Deep review.</div>
+    <div id="results" class="hidden">
+      <div class="meta" id="meta"></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="btns" style="margin-top:0">
+        <button class="amber" id="pdfBtn">Create PDF review</button>
+        <button id="copyBtn">Copy as text</button>
+        <button id="addBtn">Add an item</button>
+      </div>
+      <div id="addForm" class="hidden card" style="margin-top:10px;background:var(--cream2)">
+        <div class="addform">
+          <select id="af_sec"><option value="fail">Failed / flagged</option><option value="missing">Missing test</option><option value="math">Math</option><option value="looser">Looser tolerance</option><option value="records">Records</option></select>
+          <input type="text" id="af_test" placeholder="Test">
+          <input type="text" id="af_loc" placeholder="Where (page, sheet)">
+          <select id="af_status"><option>Fail</option><option>Possible fail</option><option>Missing</option><option>Looser</option><option>Error</option><option>Verify</option><option>Note</option><option>Records</option></select>
+          <input type="text" id="af_req" placeholder="TG-142 requirement" style="grid-column:2 / -1">
+          <textarea id="af_find" placeholder="Finding"></textarea>
+        </div>
+        <div class="btns"><button class="primary small" id="af_ok">Add</button><button class="small" id="af_cancel">Cancel</button></div>
+      </div>
+      <div class="card claudebox" style="margin-top:12px" id="deepCard">
+        <h2>Deep review with Claude</h2>
+        <div style="font-size:13px">Sends the extracted report text, the unit setup and the rule-based findings to Claude for a full read. Claude adds what the rules missed (image-only pages are not sent) and marks likely false positives. Takes a minute or two.</div>
+        <div class="btns"><button class="primary" id="deepBtn">Run deep review</button><button id="promptBtn">Copy review prompt</button></div>
+        <div id="deepStatus"></div>
+      </div>
+      <label class="f" for="notes">Inspector notes (included in the PDF)</label>
+      <textarea id="notes" placeholder="Optional"></textarea>
+      <div id="sections"></div>
+    </div>
+  </div>
+  <div class="disc">Automated screening aid. It reads report text with fixed rules and can miss items or flag items that are fine; scanned pages, screenshots and images inside workbooks can't be read. Confirm each item against the source report before citing it. Tolerances follow AAPM TG-142 (Klein et al., Med Phys 36(9):4197–4212, 2009), Tables II–VI, using the tier set by the IMRT and SRS/SBRT options. Click a finding to edit its wording; untick a row to leave it out of the PDF.</div>
+</section>
+</div>
+</main>
+
+<script>
+/* TG-142 QA report checker – analysis engine (no DOM). Rule-based screening of extracted report text. */
+const TGC = (() => {
+  'use strict';
+  const J = p => `TG-142 ${p}`;
+
+  // ---------- machine catalog ----------
+  const F0 = { imrt: true, srs: false, gating: false, tbi: false, light: true, jaws: true, pwedge: false, edw: true, comp: false, tray: true,
+    reticle: true, odi: true, couchRot: true, laserGuard: true, backup: false, mlc: true, kvPlanar: true, kvCBCT: true, mvPlanar: true,
+    mvCBCT: false, epidTravel: true, electrons: true };
+  const M = (vendor, name, photons, electrons, over, note) => ({ vendor, name, photons, electrons, f: Object.assign({}, F0, over || {}), note });
+  const MACHINES = [
+    M('Varian', 'TrueBeam', ['6X', '10X', '15X', '6FFF', '10FFF'], ['6', '9', '12', '16', '20'], { laserGuard: false }),
+    M('Varian', 'TrueBeam STx', ['6X', '10X', '15X', '6FFF', '10FFF'], [], { srs: true, laserGuard: false, electrons: false }),
+    M('Varian', 'Edge', ['6X', '10X', '6FFF', '10FFF'], [], { srs: true, laserGuard: false, electrons: false }),
+    M('Varian', 'VitalBeam', ['6X', '10X', '15X', '6FFF'], ['6', '9', '12', '16', '20'], { laserGuard: false }),
+    M('Varian', 'Halcyon', ['6FFF'], [], { light: false, jaws: false, edw: false, tray: false, reticle: false, odi: false, couchRot: false, laserGuard: false, mvCBCT: true, epidTravel: false, electrons: false }),
+    M('Varian', 'Ethos', ['6FFF'], [], { light: false, jaws: false, edw: false, tray: false, reticle: false, odi: false, couchRot: false, laserGuard: false, mvCBCT: true, epidTravel: false, electrons: false }),
+    M('Varian', 'Trilogy', ['6X', '15X'], ['6', '9', '12', '16', '18'], { pwedge: true, srs: false }),
+    M('Varian', 'Novalis Tx', ['6X', '15X', '6SRS'], ['6', '9', '12', '16', '20'], { pwedge: true, srs: true }),
+    M('Varian', 'Clinac iX', ['6X', '18X'], ['6', '9', '12', '16', '20'], { pwedge: true }),
+    M('Varian', 'Clinac 21EX / 23EX', ['6X', '18X'], ['6', '9', '12', '16', '20'], { pwedge: true, kvPlanar: false, kvCBCT: false }),
+    M('Varian', 'Clinac 2100C/D', ['6X', '18X'], ['6', '9', '12', '16', '20'], { pwedge: true, kvPlanar: false, kvCBCT: false }),
+    M('Varian', 'Unique', ['6X'], [], { pwedge: true, kvPlanar: false, kvCBCT: false, electrons: false }),
+    M('Elekta', 'Versa HD', ['6X', '10X', '6FFF', '10FFF'], ['6', '9', '12', '15'], { edw: false, pwedge: true, laserGuard: false }, 'Motorized (universal) wedge: treat as Table IV wedge if used.'),
+    M('Elekta', 'Infinity', ['6X', '10X', '6FFF'], ['6', '9', '12', '15'], { edw: false, pwedge: true, laserGuard: false }),
+    M('Elekta', 'Synergy', ['6X', '10X', '18X'], ['6', '9', '12', '15', '18'], { edw: false, pwedge: true, backup: true, laserGuard: false }),
+    M('Elekta', 'Harmony', ['6X', '10X'], [], { edw: false, pwedge: true, laserGuard: false, electrons: false }),
+    M('Elekta', 'Precise', ['6X', '10X'], ['6', '9', '12', '15'], { edw: false, pwedge: true, backup: true, laserGuard: false, kvCBCT: false }),
+    M('Elekta', 'Unity (MR-linac)', ['7FFF'], [], { light: false, jaws: true, edw: false, tray: false, reticle: false, odi: false, couchRot: false, laserGuard: false, kvPlanar: false, kvCBCT: false, epidTravel: false, electrons: false },
+      'MR-linac: TG-142 applies only in part; use MR-linac-specific guidance alongside it.'),
+    M('Siemens', 'Artiste / Oncor / Primus', ['6X', '18X'], ['6', '9', '12', '15', '18'], { edw: true, pwedge: true, laserGuard: false, kvPlanar: false }, 'Virtual wedge: Table IV applies.'),
+    M('Accuray', 'TomoTherapy / Radixact', ['6FFF'], [], { light: false, jaws: true, edw: false, tray: false, reticle: false, odi: false, couchRot: false, laserGuard: false, kvPlanar: false, kvCBCT: false, mvCBCT: true, electrons: false },
+      'Helical tomotherapy QA is governed by AAPM TG-148, not TG-142. Results here are indicative only.'),
+    M('Accuray', 'CyberKnife', ['6FFF'], [], { srs: true, light: false, jaws: false, edw: false, tray: false, reticle: false, odi: false, couchRot: false, laserGuard: false, kvCBCT: false, mvPlanar: false, epidTravel: false, electrons: false },
+      'Robotic radiosurgery QA is governed by AAPM TG-135, not TG-142. Results here are indicative only.'),
+    M('ViewRay', 'MRIdian', ['6FFF'], [], { light: false, edw: false, tray: false, reticle: false, odi: false, couchRot: false, laserGuard: false, kvPlanar: false, kvCBCT: false, epidTravel: false, electrons: false },
+      'MR-linac: TG-142 applies only in part.'),
+    M('Other', 'Other / not listed', ['6X'], [], {}),
+  ];
+
+  // ---------- TG-142 test catalog ----------
+  // tol: [nonIMRT, IMRT, SRS/SBRT] display text; num: [{v,u}] per tier (null = no numeric check)
+  const pct = v => ({ v, u: '%' }), mm = v => ({ v, u: 'mm' }), deg = v => ({ v, u: '°' });
+  const T = (id, freq, table, page, group, name, tol, num, req, rx, extra) =>
+    Object.assign({ id, freq, table, page, group, name, tol, num, req, rx }, extra || {});
+  const all = t => [t, t, t];
+  const ph = /\b(photon|x-?ray|\d{1,2}\s?(?:MV|X)\b|FFF)/i, el = /(electron|\bMeV\b|\b\d{1,2}\s?e\b)/i;
+  const MV = /(\bMV\b(?!\s?CBCT)|EPID|portal|Las ?Vegas|PIPS|QC-?3|aS\d{3,4}|iView)/i, KV = /(\bkV\b|Leeds|TOR\s?18|OBI|planar kV|radiograph|fluoro)/i, CB = /(CBCT|cone[- ]?beam|Cat ?Phan|XVI|CT Imaging QA)/i;
+
+  const CAT = [
+    // ----- monthly, Table II -----
+    T('m_xout', 'monthly', 'II', 'p. 4200', 'Dosimetry', 'X-ray output constancy', all('2%'), all(pct(2)), p => true,
+      [/output/i], { ctx: ph, perBeam: 'photon' }),
+    T('m_eout', 'monthly', 'II', 'p. 4200', 'Dosimetry', 'Electron output constancy', all('2%'), all(pct(2)), p => p.f.electrons && p.electrons.length,
+      [/output/i], { ctx: el, perBeam: 'electron' }),
+    T('m_backup', 'monthly', 'II', 'p. 4200', 'Dosimetry', 'Backup monitor chamber constancy', all('2%'), all(pct(2)), p => true,
+      [/back-?up (monitor|chamber|MU|dose)|monitor chamber 2|\bMU ?2\b|secondary (monitor|chamber)|dose (channel|chamber) ?2/i]),
+    T('m_drout', 'monthly', 'II', 'p. 4200', 'Dosimetry', 'Typical dose rate output constancy', ['NA', '2% at IMRT dose rate', '2% at stereo dose rate, MU'], [null, pct(2), pct(2)],
+      p => p.f.imrt || p.f.srs, [/dose[- ]?rate/i], { ctx: /output|MU\/min|constancy/i }),
+    T('m_xprof', 'monthly', 'II', 'p. 4200', 'Dosimetry', 'Photon beam profile constancy', all('1%'), all(pct(1)), p => true,
+      [/flat+ness|symmetry|profile constancy|beam profile/i], { ctx: ph, perBeam: 'photon' }),
+    T('m_eprof', 'monthly', 'II', 'p. 4200', 'Dosimetry', 'Electron beam profile constancy', all('1%'), all(pct(1)), p => p.f.electrons && p.electrons.length,
+      [/flat+ness|symmetry|profile/i], { ctx: el, perBeam: 'electron' }),
+    T('m_eenergy', 'monthly', 'II', 'p. 4200', 'Dosimetry', 'Electron beam energy constancy', all('2% / 2 mm'), all(pct(2)), p => p.f.electrons && p.electrons.length,
+      [/energy|R ?50|I ?50|R ?90|d ?50|depth ratio/i], { ctx: el, perBeam: 'electron' }),
+    T('m_lightrad', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Light/radiation field coincidence', all('2 mm or 1% on a side'), all(mm(2)), p => p.f.light,
+      [/light[- \/]*(?:field)?[- \/]*(?:vs\.?|to|and)?[- \/]*rad|light\/rad|radiation field coincidence/i]),
+    T('m_lightasym', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Light/radiation coincidence, asymmetric', all('1 mm or 1% on a side'), all(mm(1)), p => p.f.light,
+      [/asym/i], { ctx: /light|rad/i }),
+    T('m_ptr', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Distance check device for lasers vs. front pointer', all('1 mm'), all(mm(1)), p => p.f.odi,
+      [/front pointer|mechanical pointer|distance check (device)?/i]),
+    T('m_gantry', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Gantry angle indicators', all('1.0°'), all(deg(1)), p => true,
+      [/gantry (angle|rotation|indicator|readout)|gantry angles?\b/i]),
+    T('m_coll', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Collimator angle indicators', all('1.0°'), all(deg(1)), p => true,
+      [/collimat(or|ion) (angle|rotation|indicator|readout)|collimator angles?\b|coll(imator|imation)? rotation offset/i]),
+    T('m_tray', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Accessory trays (port film graticule tray)', all('2 mm'), all(mm(2)), p => p.f.tray,
+      [/accessory tray|graticule|port film|block(ing)? tray|tray alignment/i]),
+    T('m_jawsym', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Jaw position indicators, symmetric', all('2 mm'), all(mm(2)), p => p.f.jaws,
+      [/field size|jaw (position|indicator|setting)|collimator size|symmetric fields?/i]),
+    T('m_jawasym', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Jaw position indicators, asymmetric', all('1 mm'), all(mm(1)), p => p.f.jaws,
+      [/asymmetric|half[- ]beam|independent jaw|\bX1\b.*\bX2\b|\bY1\b.*\bY2\b/i]),
+    T('m_xhair', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Cross-hair centering (walkout)', all('1 mm'), all(mm(1)), p => p.f.reticle,
+      [/cross[- ]?hair|walk ?out|reticle/i]),
+    T('m_couch', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Treatment couch position indicators', ['2 mm / 1°', '2 mm / 1°', '1 mm / 0.5°'], [mm(2), mm(2), mm(1)], p => true,
+      [/(couch|table)[^\n]{0,40}(position|readout|indicator|shift|travel|lat|long|vert)|couch shift/i]),
+    T('m_wedgepl', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Wedge placement accuracy', all('2 mm'), all(mm(2)), p => p.f.pwedge,
+      [/wedge (placement|position|centering|alignment)/i]),
+    T('m_comp', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Compensator placement accuracy', all('1 mm'), all(mm(1)), p => p.f.comp, [/compensator/i]),
+    T('m_latch', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Latching of wedges, blocking tray', all('Functional'), all(null), p => p.f.pwedge || p.f.tray,
+      [/latch|lock(ing)? (of )?(the )?(wedge|tray)|tray (lock|interlock)/i]),
+    T('m_lasers', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Localizing lasers', ['±2 mm', '±1 mm', '<±1 mm'], [mm(2), mm(1), mm(1)], p => true, [/laser/i],
+      { notRx: /laser ?guard/i }),
+    T('m_lguard', 'monthly', 'II', 'p. 4200', 'Safety', 'Laser guard-interlock test', all('Functional'), all(null), p => p.f.laserGuard,
+      [/laser ?guard|touch ?guard|collision (interlock|detection|guard)/i]),
+    T('m_gout', 'monthly', 'II', 'p. 4200', 'Respiratory gating', 'Gating: beam output constancy', all('2%'), all(pct(2)), p => p.f.gating,
+      [/gat(ed|ing)[^\n]{0,40}output|output[^\n]{0,40}gat(ed|ing)/i]),
+    T('m_gctl', 'monthly', 'II', 'p. 4200', 'Respiratory gating', 'Gating: phase, amplitude beam control', all('Functional'), all(null), p => p.f.gating,
+      [/(phase|amplitude)[^\n]{0,40}(beam|control|gat)/i]),
+    T('m_gmon', 'monthly', 'II', 'p. 4200', 'Respiratory gating', 'Gating: in-room respiratory monitoring system', all('Functional'), all(null), p => p.f.gating,
+      [/respiratory monitor|RPM|RGSC|Anzai|camera (system|function)|monitoring system/i]),
+    T('m_gint', 'monthly', 'II', 'p. 4200', 'Respiratory gating', 'Gating interlock', all('Functional'), all(null), p => p.f.gating,
+      [/gat(ed|ing)[^\n]{0,40}interlock|interlock[^\n]{0,40}gat/i]),
+    // ----- monthly, Table IV / V / VI -----
+    T('m_edw', 'monthly', 'IV', 'p. 4202', 'Wedges', 'Dynamic/virtual wedge factor (45° or 60°), all energies', all('2%'), all(pct(2)), p => p.f.edw,
+      [/EDW|dynamic wedge|virtual wedge|universal wedge|motori[sz]ed wedge|wedge factor/i], { perBeam: 'photon' }),
+    T('m_mlc2p', 'monthly', 'V', 'p. 4202', 'MLC', 'MLC setting vs. radiation field, two patterns', ['2 mm', 'NA', 'NA'], [mm(2), null, null], p => p.f.mlc && !p.f.imrt,
+      [/MLC[^\n]{0,40}(pattern|field size|setting)/i]),
+    T('m_backupd', 'monthly', 'V', 'p. 4202', 'MLC', 'Backup diaphragm settings', all('2 mm'), all(mm(2)), p => p.f.backup, [/back-?up (diaphragm|jaw)/i]),
+    T('m_speed', 'monthly', 'V', 'p. 4202', 'MLC', 'MLC travel speed', ['NA', 'Loss of leaf speed >0.5 cm/s', 'Loss of leaf speed >0.5 cm/s'], all(null), p => p.f.mlc && p.f.imrt,
+      [/leaf speed|travel speed|MLC speed/i]),
+    T('m_pf', 'monthly', 'V', 'p. 4202', 'MLC', 'Leaf position accuracy, four cardinal gantry angles', ['NA', '1 mm', '1 mm'], [null, mm(1), mm(1)], p => p.f.mlc && p.f.imrt,
+      [/picket|strip test|leaf position|garden fence|MLC QA Results/i]),
+    T('m_mviso', 'monthly', 'VI', 'p. 4203', 'Imaging', 'MV imaging and treatment coordinate coincidence (four cardinal angles)', ['≤2 mm', '≤2 mm', '≤1 mm'], [mm(2), mm(2), mm(1)], p => p.f.mvPlanar,
+      [/winston|\bWL\b|isocent|coincid/i], { ctx: MV }),
+    T('m_mvscale', 'monthly', 'VI', 'p. 4203', 'Imaging', 'MV planar scaling', all('≤2 mm'), all(mm(2)), p => p.f.mvPlanar, [/scaling|magnification|distance accuracy/i], { ctx: MV }),
+    T('m_mvres', 'monthly', 'VI', 'p. 4203', 'Imaging', 'MV planar spatial resolution', all('Baseline'), all(null), p => p.f.mvPlanar, [/spatial resolution|MTF|lp\/mm|high contrast/i], { ctx: MV }),
+    T('m_mvcon', 'monthly', 'VI', 'p. 4203', 'Imaging', 'MV planar contrast', all('Baseline'), all(null), p => p.f.mvPlanar, [/contrast|CNR|visible (objects|holes)/i], { ctx: MV }),
+    T('m_mvuni', 'monthly', 'VI', 'p. 4203', 'Imaging', 'MV planar uniformity and noise', all('Baseline'), all(null), p => p.f.mvPlanar, [/uniformity|noise/i], { ctx: MV }),
+    T('m_kviso', 'monthly', 'VI', 'p. 4203', 'Imaging', 'kV imaging and treatment coordinate coincidence', ['≤2 mm', '≤2 mm', '≤1 mm'], [mm(2), mm(2), mm(1)], p => p.f.kvPlanar,
+      [/isocent|coincid|cardinal|2D\/2D|kV iso/i], { ctx: KV }),
+    T('m_kvscale', 'monthly', 'VI', 'p. 4203', 'Imaging', 'kV planar scaling', ['≤2 mm', '≤2 mm', '≤1 mm'], [mm(2), mm(2), mm(1)], p => p.f.kvPlanar, [/scaling|magnification|distance accuracy/i], { ctx: KV }),
+    T('m_kvres', 'monthly', 'VI', 'p. 4203', 'Imaging', 'kV planar spatial resolution', all('Baseline'), all(null), p => p.f.kvPlanar, [/spatial resolution|MTF|lp\/mm/i], { ctx: KV }),
+    T('m_kvcon', 'monthly', 'VI', 'p. 4203', 'Imaging', 'kV planar contrast', all('Baseline'), all(null), p => p.f.kvPlanar, [/contrast|CNR/i], { ctx: KV }),
+    T('m_kvuni', 'monthly', 'VI', 'p. 4203', 'Imaging', 'kV planar uniformity and noise', all('Baseline'), all(null), p => p.f.kvPlanar, [/uniformity|noise/i], { ctx: KV }),
+    T('m_cbgeo', 'monthly', 'VI', 'p. 4203', 'Imaging', 'CBCT geometric distortion', ['≤2 mm', '≤2 mm', '≤1 mm'], [mm(2), mm(2), mm(1)], p => p.f.kvCBCT || p.f.mvCBCT,
+      [/geometric|distortion|spatial linearity|scaling/i], { ctx: CB }),
+    T('m_cbres', 'monthly', 'VI', 'p. 4203', 'Imaging', 'CBCT spatial resolution', all('Baseline'), all(null), p => p.f.kvCBCT || p.f.mvCBCT, [/spatial resolution|MTF|lp\/(mm|cm)/i], { ctx: CB }),
+    T('m_cbcon', 'monthly', 'VI', 'p. 4203', 'Imaging', 'CBCT contrast', all('Baseline'), all(null), p => p.f.kvCBCT || p.f.mvCBCT, [/contrast|CNR|low contrast/i], { ctx: CB }),
+    T('m_cbhu', 'monthly', 'VI', 'p. 4203', 'Imaging', 'CBCT HU constancy', all('Baseline'), all(null), p => p.f.kvCBCT || p.f.mvCBCT, [/\bHU\b|hounsfield|CT number/i], { ctx: CB }),
+    T('m_cbuni', 'monthly', 'VI', 'p. 4203', 'Imaging', 'CBCT uniformity and noise', all('Baseline'), all(null), p => p.f.kvCBCT || p.f.mvCBCT, [/uniformity|noise/i], { ctx: CB }),
+    T('m_mvcbct', 'monthly', 'VI', 'p. 4203', 'Imaging', 'MV CBCT image quality (if MV CBCT is used)', all('Baseline'), all(null), p => p.f.mvCBCT,
+      [/MV ?CBCT|MV cone|MVCT|megavoltage (CBCT|cone)/i]),
+    // ----- annual, Table III -----
+    T('a_xflat', 'annual', 'III', 'p. 4201', 'Dosimetry', 'X-ray flatness change from baseline', all('1%'), all(pct(1)), p => true, [/flat+ness/i], { ctx: ph, perBeam: 'photon' }),
+    T('a_xsym', 'annual', 'III', 'p. 4201', 'Dosimetry', 'X-ray symmetry change from baseline', all('±1%'), all(pct(1)), p => true, [/symmetry/i], { ctx: ph, perBeam: 'photon' }),
+    T('a_eflat', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Electron flatness change from baseline', all('1%'), all(pct(1)), p => p.f.electrons && p.electrons.length, [/flat+ness/i], { ctx: el, perBeam: 'electron' }),
+    T('a_esym', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Electron symmetry change from baseline', all('±1%'), all(pct(1)), p => p.f.electrons && p.electrons.length, [/symmetry/i], { ctx: el, perBeam: 'electron' }),
+    T('a_srsarc', 'annual', 'III', 'p. 4201', 'Dosimetry', 'SRS arc rotation mode (0.5–10 MU/deg)', ['NA', 'NA', '1.0 MU or 2%; 1.0° or 2%'], all(null), p => p.f.srs,
+      [/SRS arc|arc rotation|MU\/deg/i]),
+    T('a_tg51', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Output calibration (TG-51)', all('±1% (absolute)'), all(pct(1)), p => true,
+      [/TG-?51|absorbed dose calibration|N\s?_?D,?\s?w|\bNDW\b|\bk\s?_?Q\b|reference dosimetry/i], { perBeam: 'all' }),
+    T('a_of', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Field-size dependent output factors (photons)', all('2% for <4×4 cm²; 1% for ≥4×4 cm²'), all(pct(1)), p => true,
+      [/output factor|S\s?c\s?,?\s?p\b|Scp\b|total scatter|field[- ]size dependen/i], { perBeam: 'photon' }),
+    T('a_cone', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Electron applicator output factors', all('±2% from baseline'), all(pct(2)), p => p.f.electrons && p.electrons.length,
+      [/(applicator|cone)[^\n]{0,30}(factor|output)|cone factor|applicator factor/i], { perBeam: 'electron' }),
+    T('a_xq', 'annual', 'III', 'p. 4201', 'Dosimetry', 'X-ray beam quality (PDD10 or TMR20,10)', all('±1% from baseline'), all(pct(1)), p => true,
+      [/PDD\s?\(?10|%\s?dd\s?\(?10|\bd10\b|TPR\s?20|TMR\s?20|beam quality|depth dose/i], { perBeam: 'photon' }),
+    T('a_eq', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Electron beam quality (R50)', all('±1 mm'), all(mm(1)), p => p.f.electrons && p.electrons.length,
+      [/R\s?_?50|I\s?_?50|d\s?_?50|electron (energy|beam quality)/i], { perBeam: 'electron' }),
+    T('a_pwedge', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Physical wedge transmission factor constancy', all('±2%'), all(pct(2)), p => p.f.pwedge,
+      [/(physical|hard|universal|motori[sz]ed|internal) wedge|wedge transmission|wedge factor/i], { notRx: /EDW|dynamic|virtual|enhanced/i }),
+    T('a_mulin', 'annual', 'III', 'p. 4201', 'Dosimetry', 'X-ray MU linearity (≥5 MU)', ['±2% ≥5 MU', '±2% ≥5 MU', '±2% ≥5 MU'], all(pct(2)), p => true, [/linearity/i], { ctx: /MU|monitor unit/i }),
+    T('a_mulow', 'annual', 'III', 'p. 4201', 'Dosimetry', 'X-ray MU linearity at 2–4 MU', ['NA', '±5% (2–4 MU)', '±5% (2–4 MU)'], [null, pct(5), pct(5)], p => p.f.imrt || p.f.srs,
+      [/linearity/i], { lowMU: true }),
+    T('a_emulin', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Electron MU linearity', all('±2% ≥5 MU'), all(pct(2)), p => p.f.electrons && p.electrons.length, [/linearity/i], { ctx: el }),
+    T('a_dr', 'annual', 'III', 'p. 4201', 'Dosimetry', 'X-ray output constancy vs. dose rate', all('±2% from baseline'), all(pct(2)), p => true,
+      [/dose[- ]?rate (dependen|constancy|linearity)|output[^\n]{0,20}(vs\.?|versus) dose[- ]?rate|MU\/min/i], { ctx: /output|reading|rdg|\bnC\b|ratio|linearity/i }),
+    T('a_xgan', 'annual', 'III', 'p. 4201', 'Dosimetry', 'X-ray output constancy vs. gantry angle', all('±1% from baseline'), all(pct(1)), p => true,
+      [/(output|dose)[^\n]{0,30}(gantry|angle)|gantry angle dependen/i], { ctx: ph }),
+    T('a_egan', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Electron output constancy vs. gantry angle', all('±1% from baseline'), all(pct(1)), p => p.f.electrons && p.electrons.length,
+      [/(output|dose)[^\n]{0,30}(gantry|angle)/i], { ctx: el }),
+    T('a_oafgan', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Off-axis factor constancy vs. gantry angle (x-ray and electron)', all('±1% from baseline'), all(pct(1)), p => true,
+      [/(flat+ness|symmetry|off[- ]axis|profile|uniformity)[^\n]{0,60}(gantry|angle)|(gantry|angle)[^\n]{0,40}(flat+ness|symmetry|off[- ]axis)/i]),
+    T('a_arc', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Arc mode (expected MU, degrees)', all('±1% from baseline'), all(pct(1)), p => p.f.imrt || p.f.srs,
+      [/arc mode|arc (delivery|test)[^\n]{0,30}(MU|degree)|(MU|monitor units)[^\n]{0,30}(per )?degree/i]),
+    T('a_tbi', 'annual', 'III', 'p. 4201', 'Dosimetry', 'TBI/TSET mode, output, PDD/OAF, accessories', all('Functional; 1–2% from baseline'), all(null), p => p.f.tbi, [/TBI|TSET|total (body|skin)/i]),
+    T('a_colliso', 'annual', 'III', 'p. 4201', 'Mechanical', 'Collimator rotation isocenter', all('±1 mm from baseline'), all(mm(1)), p => true,
+      [/collimator/i], { ctx: /star ?shot|spoke|isocent|wobble|walk ?out/i }),
+    T('a_ganiso', 'annual', 'III', 'p. 4201', 'Mechanical', 'Gantry rotation isocenter', all('±1 mm from baseline'), all(mm(1)), p => true,
+      [/gantry/i], { ctx: /star ?shot|spoke|isocent|wobble/i }),
+    T('a_couchiso', 'annual', 'III', 'p. 4201', 'Mechanical', 'Couch rotation isocenter', all('±1 mm from baseline'), all(mm(1)), p => p.f.couchRot,
+      [/couch|table/i], { ctx: /star ?shot|isocent|wobble|rotation/i }),
+    T('a_appint', 'annual', 'III', 'p. 4201', 'Mechanical', 'Electron applicator interlocks', all('Functional'), all(null), p => p.f.electrons && p.electrons.length,
+      [/(applicator|cone)[^\n]{0,30}(interlock|code|sensor)|interlock[^\n]{0,30}(applicator|cone)/i]),
+    T('a_radmech', 'annual', 'III', 'p. 4201', 'Mechanical', 'Coincidence of radiation and mechanical isocenter', ['±2 mm', '±2 mm', '±1 mm'], [mm(2), mm(2), mm(1)], p => true,
+      [/winston[- ]?lutz|\bWL\b|radiation[^\n]{0,30}mechanical isocent|mechanical[^\n]{0,30}radiation isocent|rad(iation)?\/mech/i]),
+    T('a_sag', 'annual', 'III', 'p. 4201', 'Mechanical', 'Table top sag', all('2 mm from baseline'), all(mm(2)), p => true, [/\bsag\b|deflection/i], { ctx: /couch|table/i }),
+    T('a_tangle', 'annual', 'III', 'p. 4201', 'Mechanical', 'Table angle', all('1°'), all(deg(1)), p => p.f.couchRot, [/(couch|table) (angle|rotation)/i]),
+    T('a_travel', 'annual', 'III', 'p. 4201', 'Mechanical', 'Table travel, maximum range in all directions', all('±2 mm'), all(mm(2)), p => true,
+      [/(couch|table)[^\n]{0,30}(travel|range|motion|movement|limits)|range of travel/i]),
+    T('a_stereo', 'annual', 'III', 'p. 4201', 'Mechanical', 'Stereotactic accessories, lockouts', ['NA', 'NA', 'Functional'], all(null), p => p.f.srs,
+      [/stereotactic|cone (lock|interlock|mount)|SRS (cone|accessor)|lockout/i]),
+    T('a_safety', 'annual', 'III', 'p. 4201', 'Safety', 'Safety per manufacturer’s test procedures', all('Functional'), all(null), p => true,
+      [/safety|interlock|emergency[- ]off|e-?stop|door/i]),
+    T('a_genergy', 'annual', 'III', 'p. 4201', 'Respiratory gating', 'Gating: beam energy constancy', all('2%'), all(pct(2)), p => p.f.gating,
+      [/gat(ed|ing)[^\n]{0,40}(energy|PDD|TPR|quality)/i]),
+    T('a_gtemp', 'annual', 'III', 'p. 4201', 'Respiratory gating', 'Gating: temporal accuracy of phase/amplitude gate on', all('100 ms of expected'), all(null), p => p.f.gating,
+      [/temporal|latency|gate (on|length)|\bms\b[^\n]{0,20}gat|gat[^\n]{0,40}\bms\b/i]),
+    T('a_gsurr', 'annual', 'III', 'p. 4201', 'Respiratory gating', 'Gating: calibration of surrogate for respiratory phase/amplitude', all('100 ms of expected'), all(null), p => p.f.gating,
+      [/surrogate|(phase|amplitude)[^\n]{0,30}calibrat/i]),
+    T('a_gint', 'annual', 'III', 'p. 4201', 'Respiratory gating', 'Gating: interlock testing', all('Functional'), all(null), p => p.f.gating,
+      [/gat(ed|ing)[^\n]{0,40}interlock|interlock[^\n]{0,40}gat/i]),
+    // ----- annual, Table IV / V / VI -----
+    T('a_wedgeocr', 'annual', 'IV', 'p. 4202', 'Wedges', 'Wedge off-center ratios at 80% field width, 10 cm (60° and an intermediate angle)', all('2%'), all(pct(2)), p => p.f.edw,
+      [/wedge[^\n]{0,60}(profile|off[- ]?(center|axis)|OCR|angle check)/i]),
+    T('a_mlctr', 'annual', 'V', 'p. 4202', 'MLC', 'MLC transmission, all energies', all('±0.5% from baseline'), all(pct(0.5)), p => p.f.mlc,
+      [/transmission/i], { ctx: /MLC|leaf|leaves/i, perBeam: 'photon' }),
+    T('a_repeat', 'annual', 'V', 'p. 4202', 'MLC', 'Leaf position repeatability', all('±1.0 mm'), all(mm(1)), p => p.f.mlc, [/repeatab|reproducib/i], { ctx: /leaf|MLC/i }),
+    T('a_spoke', 'annual', 'V', 'p. 4202', 'MLC', 'MLC spoke shot', all('≤1.0 mm radius'), all(mm(1)), p => p.f.mlc,
+      [/spoke|MLC[^\n]{0,20}star|star[^\n]{0,20}MLC|collimator\s*[-–]\s*MLC/i]),
+    T('a_mlclight', 'annual', 'V', 'p. 4202', 'MLC', 'Coincidence of light field and x-ray field (MLC), all energies', all('±2.0 mm'), all(mm(2)), p => p.f.mlc && p.f.light,
+      [/light[^\n]{0,30}(x-?ray|rad)/i], { ctx: /MLC|leaf/i }),
+    T('a_segimrt', 'annual', 'V', 'p. 4202', 'MLC', 'Segmental (step-and-shoot) IMRT test', ['NA', '<0.35 cm max. RMS; 95% of error counts <0.35 cm', '<0.35 cm max. RMS; 95% of error counts <0.35 cm'], all(null),
+      p => p.f.mlc && p.f.imrt, [/step[- ]?and[- ]?shoot|segmental/i]),
+    T('a_mwimrt', 'annual', 'V', 'p. 4202', 'MLC', 'Moving window IMRT (four cardinal gantry angles)', ['NA', '<0.35 cm max. RMS; 95% of error counts <0.35 cm', '<0.35 cm max. RMS; 95% of error counts <0.35 cm'], all(null),
+      p => p.f.mlc && p.f.imrt, [/moving window|sliding window|dyna ?log|trajectory log|log ?file|\bRMS\b/i]),
+    T('a_epidsdd', 'annual', 'VI', 'p. 4203', 'Imaging', 'MV imager (EPID) full range of travel SDD', all('±5 mm'), all(mm(5)), p => p.f.mvPlanar && p.f.epidTravel,
+      [/(SDD|SID|source[- ]to[- ](detector|imager))[^\n]{0,40}(travel|range|position)|imager (travel|positions?|vertical)/i]),
+    T('a_mvdose', 'annual', 'VI', 'p. 4203', 'Imaging', 'MV planar imaging dose', all('Baseline'), all(null), p => p.f.mvPlanar,
+      [/(MV|EPID|portal)[^\n]{0,40}dose|imaging dose[^\n]{0,40}(MV|EPID|portal)/i], { notRx: /CBCT|cone/i }),
+    T('a_kvq', 'annual', 'VI', 'p. 4203', 'Imaging', 'kV beam quality/energy', all('Baseline'), all(null), p => p.f.kvPlanar || p.f.kvCBCT,
+      [/\bHVL\b|half[- ]value|kVp (accuracy|check)|kV (beam quality|energy)/i]),
+    T('a_kvdose', 'annual', 'VI', 'p. 4203', 'Imaging', 'kV planar imaging dose', all('Baseline'), all(null), p => p.f.kvPlanar,
+      [/(kV|radiograph|planar)[^\n]{0,40}(dose|mGy|air kerma|ESE)/i], { notRx: /CBCT|cone|CTDI/i }),
+    T('a_cbdose', 'annual', 'VI', 'p. 4203', 'Imaging', 'CBCT imaging dose', all('Baseline'), all(null), p => p.f.kvCBCT || p.f.mvCBCT,
+      [/CTDI|CBCT[^\n]{0,40}dose|imaging dose/i]),
+  ];
+
+  // ---------- helpers ----------
+  const tierIx = p => p.f.srs ? 2 : (p.f.imrt ? 1 : 0);
+  const tierName = p => ['non-IMRT', 'IMRT', 'SRS/SBRT'][tierIx(p)];
+  const esc = s => String(s);
+  const num = s => { const v = parseFloat(String(s).replace(/[−–]/g, '-').replace(/,/g, '')); return isFinite(v) ? v : null; };
+  const numsIn = s => (String(s).replace(/[−–]/g, '-').match(/[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?/g) || []).map(Number);
+  const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+  const MON3 = MONTHS.map(m => m.slice(0, 3));
+  const fmtDate = d => d ? `${MONTHS[d.getMonth()][0].toUpperCase() + MONTHS[d.getMonth()].slice(1, 3)} ${d.getDate()}, ${d.getFullYear()}` : '';
+  const ymd = (y, m, d) => { if (y < 100) y += 2000; const dt = new Date(y, m - 1, d); return (dt.getMonth() === m - 1 && y > 1990 && y < 2100) ? dt : null; };
+  function datesIn(s) {
+    const out = []; let m;
+    const r1 = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/gi;
+    while ((m = r1.exec(s))) { const d = ymd(+m[3], MON3.indexOf(m[1].slice(0, 3).toLowerCase()) + 1, +m[2]); if (d) out.push({ d, raw: m[0] }); }
+    const r2 = /(?<![\d\/.])(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?![\d\/])/g;
+    while ((m = r2.exec(s))) { const d = ymd(+m[3], +m[1], +m[2]); if (d) out.push({ d, raw: m[0] }); }
+    const r3 = /(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)/g;
+    while ((m = r3.exec(s))) { const d = ymd(+m[1], +m[2], +m[3]); if (d) out.push({ d, raw: m[0] }); }
+    return out;
+  }
+  function monthYearIn(s) {
+    const r = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[\s_.-]*(20\d{2})\b/i;
+    const m = String(s).match(r); return m ? { y: +m[2], m: MON3.indexOf(m[1].slice(0, 3).toLowerCase()) + 1 } : null;
+  }
+
+  // energy label regexes
+  function beamRx(label, kind) {
+    const L = String(label).trim();
+    if (kind === 'electron') {
+      const e = (L.match(/\d+(\.\d+)?/) || [L])[0];
+      return new RegExp(`(?<![\\d.])${e}\\s?(?:MeV|e)(?![A-Za-z\\d])|(?<![\\d.\\w])${e}\\s?MeV`, 'i');
+    }
+    const e = (L.match(/\d+(\.\d+)?/) || [''])[0];
+    if (/fff/i.test(L)) return new RegExp(`(?<![\\d.])${e}\\s?(?:MV|X|x)?\\s?[-_ ]?FFF`, 'i');
+    if (/srs/i.test(L)) return new RegExp(`(?<![\\d.])${e}\\s?(?:MV|X)?\\s?[-_ ]?SRS`, 'i');
+    return new RegExp(`(?<![\\d.])${e}\\s?(?:MV|X|x)(?![A-Za-z\\d])(?!\\s*[-_ ]?FFF)(?!\\s*\\d)`, 'i');
+  }
+
+  // ---------- document helpers ----------
+  function flatLines(doc) {
+    const out = [];
+    doc.units.forEach((u, ui) => u.lines.forEach((ln, li) => out.push({ ui, li, u, ln, text: ln.text })));
+    return out;
+  }
+  const locOf = (u, ln) => u.kind === 'sheet' ? `${u.label}${ln && ln.ref ? ', ' + ln.ref : ''}` : u.label;
+  const clip = (s, n = 180) => { s = String(s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+
+  function testMatchesLine(t, text) {
+    if (t.notRx && t.notRx.test(text)) return false;
+    return t.rx.some(r => r.test(text));
+  }
+  // units where a test appears (with context rule on the same unit or window of ±6 lines)
+  function findTest(doc, t) {
+    const hits = [];
+    doc.units.forEach((u, ui) => {
+      u.lines.forEach((ln, li) => {
+        if (!testMatchesLine(t, ln.text)) return;
+        if (t.ctx) {
+          const win = u.lines.slice(Math.max(0, li - 8), li + 9).map(x => x.text).join(' \n ');
+          if (!t.ctx.test(win) && !t.ctx.test(u.title || '')) return;
+        }
+        if (t.lowMU) {
+          const win = u.lines.slice(li, li + 25).map(x => x.text).join('\n');
+          const rowsLow = u.lines.slice(li, li + 25).some(x => (x.toks || []).length >= 3 && /^[234](\.0)?$/.test(x.toks[0].t) && x.toks.slice(1).filter(t => num(t.t) !== null).length >= 2);
+          if (!rowsLow) return;
+        }
+        hits.push({ ui, li, u, ln });
+      });
+    });
+    return hits;
+  }
+
+  // ---------- table parser (column mapping by x position) ----------
+  const isRef = s => /^(original|orig\.?|baseline|base|reference|ref\.?|expected|nominal|commissioning|golden|ref value|ATP)\b/i.test(s.trim());
+  const isDiff = s => /(dif+(erence)?|deviation|dev\.?|variance|change|delta|%\s?diff)/i.test(s) && !/^(original|ref)/i.test(s.trim());
+  const isTol = s => /^tol|tolerance|limit|criteria/i.test(s.trim());
+  const isOk = s => /^(ok|status|pass|result|\(y\/n\)|y\/n)/i.test(s.trim());
+  const isValHdr = s => !isRef(s) && !isDiff(s) && !isTol(s) && !isOk(s);
+  const centers = toks => toks.map(t => t.x + (t.w || t.t.length * 5) / 2);
+  // assign row tokens to header columns; a token must sit within its column's half-gap (with slack)
+  function assign(rt, hc) {
+    const cells = {}; const rc = centers(rt);
+    const gaps = hc.map((c, h) => { const l = h > 0 ? c - hc[h - 1] : Infinity, r = h < hc.length - 1 ? hc[h + 1] - c : Infinity; return Math.min(l, r); });
+    rt.forEach((t, k) => { let best = -1, bd = 1e9; hc.forEach((c, h) => { const dd = Math.abs(c - rc[k]); if (dd < bd) { bd = dd; best = h; } });
+      const lim = isFinite(gaps[best]) ? gaps[best] * 0.62 + 6 : 1e9; if (best >= 0 && bd <= lim) (cells[best] = cells[best] || []).push(t.t); });
+    return cells;
+  }
+  const LABEL_TOK = /^(\d+(\.\d+)?\s*[x×X]\s*\d+(\.\d+)?|field\s?\d+|roi\s?\d+)$/i;
+
+  const UNITW = /^[\[(](%|mm|cm|°|deg|y\/n|cGy|Gy|nC|MU|mR\/h|ms|s)[\])]$/i;
+  function splitHeader(toks) {
+    const out = [];
+    const KW = /^(orig|original|ref|reference|baseline|base|diff|dif+erence|tol|tolerance|average|ave|avg|mean|variance|meas|measured|status|flat+ness|symmetry|read|rdg|expected|nominal|ok|deviation)/i;
+    toks.forEach(t => {
+      const words = t.t.split(' '); if (words.length === 1 || words.filter(w => KW.test(w)).length < 2) { out.push(t); return; }
+      const cw = (t.w || t.t.length * 5) / t.t.length; let off = 0;
+      words.forEach(w => { const tk = { t: w, x: t.x + off * cw, w: w.length * cw }; off += w.length + 1;
+        const prev = out[out.length - 1];
+        if (prev && prev._m === t && (UNITW.test(w) || /^(size|value|\(y\/n\)|y\/n)$/i.test(w))) { prev.t += ' ' + w; prev.w = tk.x + tk.w - prev.x; }
+        else { tk._m = t; out.push(tk); } });
+    });
+    return out;
+  }
+  function mergeAbove(toks, above) {
+    if (!above || !above.length || above.some(t => num(t.t) !== null && !/^\(?\d+\)?$/.test(t.t)) || above.length > toks.length) return toks;
+    const used = new Set();
+    const res = toks.map(t => { const c = t.x + (t.w || 0) / 2; const a = above.find(a => c >= a.x - 6 && c <= a.x + (a.w || a.t.length * 5) + 6);
+      if (a) used.add(a); return a && !t.t.toLowerCase().includes(a.t.toLowerCase()) ? Object.assign({}, t, { t: a.t + ' ' + t.t, up: a.t }) : t; });
+    above.filter(a => !used.has(a) && /^(meas|measured|ref|original|baseline|diff|average|ave)/i.test(a.t)).forEach(a => res.push(Object.assign({}, a)));
+    return res.sort((p, q) => p.x - q.x);
+  }
+  function parseTables(u) {
+    const tables = [];
+    const L = u.lines;
+    for (let i = 0; i < L.length; i++) {
+      const raw = L[i].toks || [];
+      if (raw.length < 3) continue;
+      const nNum = raw.filter(t => num(t.t) !== null && !/^[(\[]/.test(t.t)).length;
+      if (nNum > 1 || nNum / raw.length > 0.25) continue;
+      const hasKw = raw.some(t => /orig|base|ref|expect|nominal|dif|dev|variance/i.test(t.t)) || (L[i - 1] && /orig|base|ref/i.test(L[i - 1].text));
+      if (!hasKw) continue;
+      let toks = splitHeader(raw);
+      if (L[i - 1]) toks = mergeAbove(toks, splitHeader(L[i - 1].toks || []));
+      if (toks.length < 3) continue;
+      const refIx = toks.map((t, k) => isRef(t.t) ? k : -1).filter(k => k >= 0);
+      const hasDiff = toks.some(t => isDiff(t.t));
+      if (!refIx.length || !hasDiff) continue;
+      const hc = centers(toks);
+      const groups = refIx.map(k => {
+        let v = k - 1; while (v >= 0 && !isValHdr(toks[v].t)) v--;
+        let d = k + 1, tol = -1;
+        while (d < toks.length && !isDiff(toks[d].t)) { if (isTol(toks[d].t)) tol = d; if (isRef(toks[d].t)) { d = toks.length; break; } d++; }
+        if (d >= toks.length) d = -1;
+        if (d >= 0) for (let q = d + 1; q < Math.min(toks.length, d + 3); q++) if (isTol(toks[q].t)) { tol = q; break; }
+        return { val: v, ref: k, diff: d, tol };
+      }).filter(g => g.val > 0 && g.diff >= 0);
+      if (!groups.length) continue;
+      const above = L.slice(Math.max(0, i - 4), i).map(x => x.text).join(' ');
+      const rows = [];
+      for (let j = i + 1; j < Math.min(L.length, i + 40); j++) {
+        const rt = L[j].toks || [];
+        if (!rt.length) continue;
+        if (rt.some(t => isRef(t.t)) && rt.some(t => isDiff(t.t))) break;
+        const numeric = rt.filter(t => num(t.t) !== null && !LABEL_TOK.test(t.t));
+        if (numeric.length < 2) { if (rows.length && rt.length > 3) break; continue; }
+        const cells = assign(rt, hc);
+        let label = rt[0].t; if (num(label) !== null && !LABEL_TOK.test(label) && /energy/i.test(toks[0].t)) label += ' MeV';
+        rows.push({ j, cells, label, text: L[j].text });
+      }
+      if (rows.length) tables.push({ i, toks, groups, rows, above, header: L[i].text });
