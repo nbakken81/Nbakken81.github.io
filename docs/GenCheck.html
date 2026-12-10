@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X-ray Generator Check</title>
+<meta name="description" content="X-ray generator performance check: exposure reproducibility (coefficient of variation), mA/mAs linearity with the federal test and a linearity graph, kVp and timer accuracy, and HVL against the federal minimum table.">
+<style>
+  :root{
+    --navy:#1B2A4A; --navy2:#2A3D63; --amber:#D9A441; --amberD:#9A7420; --cream:#FAF5EA;
+    --ink:#1A1A1A; --grey:#55595F; --line:#C9CFDA; --bg:#FFFFFF; --panel:#F7F8FA;
+    --grn:#2E7D32; --grnbg:#E8F2E9; --orng:#E07B00; --orngT:#B85600; --orngbg:#FFF1DF; --red:#E00000; --redT:#C40000; --redbg:#FFE5E5;
+    --chart1:#2A3D63; --chart2:#D9A441;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --navy:#0F1930; --navy2:#22345A; --cream:#2A2518; --ink:#E8EAED; --grey:#A7AEB8; --line:#39414F;
+           --bg:#121722; --panel:#1A2030; --amber:#E0B35C; --amberD:#E0B35C;
+           --grn:#7BC47F; --grnbg:#172B1A; --orngT:#FFB15C; --orngbg:#3A2608; --redT:#FF6B6B; --redbg:#3D1010; --chart1:#9DB4E0; --chart2:#E0B35C; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column;min-height:100vh}
+  header{background:var(--navy);color:#fff;padding:16px 24px 14px;border-bottom:4px solid var(--amber)}
+  .wrap{max-width:1120px;margin:0 auto}
+  .back{display:inline-block;color:var(--amber);text-decoration:none;font-size:13.5px;font-weight:600;margin-bottom:6px}
+  .back:hover{text-decoration:underline}
+  header h1{margin:0;font-size:24px;line-height:1.25}
+  header p{margin:5px 0 0;color:#C6CDD8;font-size:14px}
+  main{flex:1;padding:18px 24px 34px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:16px}
+  .card h2{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .card h2 .n{background:var(--navy2);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+  .card h2 .chip{margin-left:auto}
+  .hint{font-size:12.5px;color:var(--grey);margin:2px 0 8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 12px}
+  .f{display:flex;flex-direction:column;justify-content:flex-end}
+  .f label{font-size:11.5px;font-weight:600;color:var(--grey);margin-bottom:2px;line-height:1.3}
+  .f.wide{grid-column:span 2}
+  input,select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:14px;background:var(--bg);color:var(--ink)}
+  input:focus,select:focus{outline:2px solid var(--amber);border-color:var(--amber)}
+  button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--navy);background:var(--bg);color:var(--ink);padding:6px 12px;font-weight:600}
+  @media (prefers-color-scheme: dark){ button{border-color:#5A6B8F} }
+  button.amb{background:var(--amber);border-color:var(--amber);color:#1b1b1b}
+  button.sm{padding:2px 8px;font-size:12.5px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+  .tw{overflow-x:auto}
+  table.t{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+  table.t th{background:var(--navy);color:#fff;text-align:left;font-weight:600;padding:5px 6px;font-size:12px;white-space:nowrap}
+  table.t td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:middle}
+  table.t td input{padding:4px 6px;font-size:13.5px;min-width:64px}
+  table.t td.num{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13px;white-space:nowrap;text-align:right}
+  .chip{display:inline-block;font-size:12px;font-weight:700;border-radius:12px;padding:2px 10px;white-space:nowrap}
+  .c-ok{background:var(--grn);color:#fff} .c-near{background:var(--orng);color:#fff} .c-fail{background:var(--red);color:#fff} .c-na{background:var(--cream);color:var(--grey)}
+  .t-ok{color:var(--grn);font-weight:700} .t-near{color:var(--orngT);font-weight:700} .t-fail{color:var(--redT);font-weight:700}
+  .big{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:2px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px;background:var(--bg)}
+  .big .v{font-size:26px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+  .big .d{font-size:12.5px;color:var(--grey)}
+  .big.ok{border-color:var(--grn);background:var(--grnbg)} .big.ok .v{color:var(--grn)}
+  .big.near{border-color:var(--orng);background:var(--orngbg)} .big.near .v{color:var(--orngT)}
+  .big.fail{border-color:var(--red);background:var(--redbg)} .big.fail .v{color:var(--redT)}
+  .charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  @media (max-width:820px){ .charts{grid-template-columns:1fr} .f.wide{grid-column:span 1} }
+  .chart{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 8px 4px}
+  .chart h3{margin:2px 6px 2px;font-size:13.5px}
+  .chart svg{width:100%;height:auto;display:block}
+  .chart .lg{font-size:11.5px;color:var(--grey);margin:0 6px 4px}
+  .msg{margin-top:8px;border-radius:7px;padding:7px 10px;font-size:13px;border:1px solid var(--line);background:var(--cream)}
+  .msg.warn{background:var(--orngbg);border-color:var(--orng);color:var(--orngT)} .msg.err{background:var(--redbg);border-color:var(--red);color:var(--redT)}
+  #summary ul{margin:6px 0 0;padding-left:20px} #summary li{margin:3px 0}
+  .muted{color:var(--grey)}
+  .cites{margin-top:10px;border:2px solid var(--red);background:var(--redbg);border-radius:8px;padding:8px 12px;font-size:13px}
+  .cites .h{font-weight:700;color:var(--redT);margin-bottom:4px}
+  .cites ul{margin:0;padding-left:18px} .cites li{margin:2px 0} .cites b{white-space:nowrap}
+  .cites .nt{color:var(--ink);margin-top:4px}
+  .cites.info{border-color:var(--line);background:var(--cream)} .cites.info .h{color:var(--ink)}
+  .cites:empty{display:none}
+  footer{border-top:4px solid var(--amber);background:var(--navy);color:#C6CDD8;padding:14px 24px;font-size:13px}
+  footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  footer a{color:#C6CDD8} footer .copy{color:#fff}
+  @media print{ header a,.btns button,footer a{display:none!important} .card,.chart{break-inside:avoid} input,select{border:none;padding:0} body{font-size:11px} }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="back" href="./">← All tools</a>
+  <h1>X-ray Generator Check</h1>
+  <p>Reproducibility, mA/mAs linearity, kVp and timer accuracy, and half-value layer, with pass/fail against the federal performance standard.</p>
+</div></header>
+
+<main><div class="wrap">
+  <div class="card">
+    <h2>Unit and measurement setup</h2>
+    <div class="grid">
+      <div class="f wide"><label for="u_name">Facility / unit</label><input id="u_name" placeholder="optional"></div>
+      <div class="f"><label for="u_type">Unit type</label><select id="u_type"><option value="intraoral">Dental intraoral</option><option value="pan">Dental panoramic</option><option value="cbct">Dental / ENT CBCT</option><option value="rad">General radiography</option><option value="fluoro">Fluoroscopy</option><option value="ct">CT</option><option value="other">Other</option></select></div>
+      <div class="f"><label for="u_date">Survey date</label><input id="u_date" type="date"></div>
+      <div class="f"><label for="u_units">Reading units</label><select id="u_units"><option>µR</option><option selected>mR</option><option>R</option><option>µGy</option><option>mGy</option></select></div>
+      <div class="f wide"><label for="u_cert">Certification</label><select id="u_cert"><option value="cert">Certified (has certified components): 21 CFR 1020 applies</option><option value="non">Noncertified</option></select></div>
+      <div class="f"><label for="u_maxkv">Maximum rated kVp <span class="muted">(optional)</span></label><input id="u_maxkv" inputmode="decimal" type="number" step="any"></div>
+    </div>
+  </div>
+
+  <!-- 1 Reproducibility -->
+  <div class="card" id="secRep">
+    <h2><span class="n">1</span>Exposure reproducibility <span class="chip c-na" id="repChip">Not checked</span></h2>
+    <p class="hint" id="repHint"></p>
+    <div class="grid">
+      <div class="f"><label>kVp</label><input id="rp_kv" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label>mA</label><input id="rp_ma" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label>Time (s)</label><input id="rp_t" type="number" step="any" inputmode="decimal"></div>
+      <div class="f wide"><label for="rp_cert">Unit certification (sets the limit)</label><select id="rp_cert"><option value="cert">Certified: CV ≤ 5% (21 CFR 1020.31(b))</option><option value="non">Noncertified: CV ≤ 10% (25 Pa. Code § 221.30)</option></select></div>
+    </div>
+    <div class="grid" id="rpReads" style="margin-top:8px"></div>
+    <div class="btns"><button class="sm" id="rpAdd">+ Reading</button><button class="sm" id="rpDel">− Reading</button><span class="muted" id="rpCount" style="font-size:12.5px"></span></div>
+    <div class="big" id="repBig"><div><div class="v" id="repV">—</div><div class="d" id="repD">Enter two or more readings</div></div><span class="chip c-na" id="repChip2">—</span></div>
+    <div class="cites" id="repCite"></div>
+  </div>
+
+  <!-- 2 Linearity -->
+  <div class="card" id="secLin">
+    <h2><span class="n">2</span>mA / mAs linearity <span class="chip c-na" id="linChip">Not checked</span></h2>
+    <p class="hint">Enter each mA or time station at one fixed kVp, in selector order. Up to 4 readings per station; one is enough. Each pair of consecutive stations is tested: |X₁ − X₂| ≤ 0.10 (X₁ + X₂), where X is the average output per mAs.</p>
+    <div class="grid" style="max-width:520px">
+      <div class="f"><label>kVp for all stations</label><input id="ln_kv" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label>Selector</label><select id="ln_mode"><option value="ma">mA and time</option><option value="mas">mAs (combined)</option></select></div>
+      <div class="f"><label>Sort stations</label><select id="ln_sort"><option value="mas">by mAs</option><option value="entry">as entered</option></select></div>
+    </div>
+    <div class="tw"><table class="t" id="linT"><thead><tr><th>#</th><th class="cma">mA</th><th class="cma">Time (s)</th><th>mAs</th><th>Rdg 1</th><th>Rdg 2</th><th>Rdg 3</th><th>Rdg 4</th><th>Average</th><th>Output per mAs (X)</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="btns"><button class="sm" id="linAdd">+ Station</button></div>
+    <div class="tw"><table class="t" id="pairT"><thead><tr><th>Consecutive stations</th><th>X₁</th><th>X₂</th><th>|X₁ − X₂|</th><th>0.10 (X₁ + X₂)</th><th>|X₁ − X₂| ÷ (X₁ + X₂)</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+    <div id="linMsgs"></div>
+    <div class="cites" id="linCite"></div>
+    <div class="charts">
+      <div class="chart"><h3>Output per mAs at each station</h3><div id="chA"></div><div class="lg">Points: average (bars show the range of readings). Line colour between points: green passes, orange is within 20% of the limit, red fails. Shaded band: ±10% of the mean, as a visual guide.</div></div>
+      <div class="chart"><h3>Average reading vs. mAs</h3><div id="chB"></div><div class="lg">A linear generator gives points on a straight line through zero. Dashed line: best fit through the origin.</div></div>
+    </div>
+  </div>
+
+  <!-- 3 kVp -->
+  <div class="card" id="secKv">
+    <h2><span class="n">3</span>kVp accuracy <span class="chip c-na" id="kvChip">Not checked</span></h2>
+    <p class="hint">Compare measured kVp with the set value. Pennsylvania limits the deviation to 10% for units with variable kV and 20% for fixed-kV units (25 Pa. Code § 221.29); a tighter manufacturer tolerance can be added.</p>
+    <div class="grid" style="max-width:640px"><div class="f"><label for="kv_ctl">kV control</label><select id="kv_ctl"><option value="var">Variable kV (± 10%)</option><option value="fix">Fixed kV (± 20%)</option></select></div><div class="f"><label for="kv_tol">Manufacturer tolerance (± %, optional)</label><input id="kv_tol" type="number" step="any" inputmode="decimal" placeholder="optional"></div></div>
+    <div class="tw"><table class="t" id="kvT"><thead><tr><th>Set kVp</th><th>Meas. 1</th><th>Meas. 2</th><th>Meas. 3</th><th>Meas. 4</th><th>Average</th><th>Deviation</th><th>Result</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="btns"><button class="sm" id="kvAdd">+ Row</button></div>
+    <div class="cites" id="kvCite"></div>
+  </div>
+
+  <!-- 4 Timer -->
+  <div class="card" id="secTm">
+    <h2><span class="n">4</span>Timer accuracy <span class="chip c-na" id="tmChip">Not checked</span></h2>
+    <p class="hint">Compare measured exposure time with the set time, using the manufacturer's stated tolerance (percent, plus an optional fixed allowance in ms). Pennsylvania has no separate timer-accuracy limit; for certified systems the manufacturer's limits apply through 21 CFR 1020.31(a)(4).</p>
+    <div class="grid" style="max-width:520px">
+      <div class="f"><label>Time units</label><select id="tm_u"><option value="s">seconds</option><option value="ms">milliseconds</option><option value="imp">pulses (1/60 s)</option></select></div>
+      <div class="f"><label>Tolerance (± %)</label><input id="tm_tol" type="number" step="any" inputmode="decimal" placeholder="manufacturer spec"></div>
+      <div class="f"><label>Plus fixed (± ms)</label><input id="tm_abs" type="number" step="any" inputmode="decimal" placeholder="optional"></div>
+    </div>
+    <div class="tw"><table class="t" id="tmT"><thead><tr><th>Set time</th><th>Meas. 1</th><th>Meas. 2</th><th>Meas. 3</th><th>Meas. 4</th><th>Average</th><th>Deviation</th><th>Result</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="btns"><button class="sm" id="tmAdd">+ Row</button></div>
+    <div class="cites" id="tmCite"></div>
+  </div>
+
+  <!-- 5 HVL -->
+  <div class="card" id="secHvl">
+    <h2><span class="n">5</span>Half-value layer <span class="chip c-na" id="hvChip">Not checked</span></h2>
+    <p class="hint">Enter the HVL directly, or readings with added aluminum to have it calculated. The minimum comes from 21 CFR 1020.30(m)(1), Table 1, with linear interpolation or extrapolation for kVp values not listed.</p>
+    <div class="grid">
+      <div class="f"><label>Measured kVp</label><input id="hv_kv" type="number" step="any" inputmode="decimal"></div>
+      <div class="f wide"><label>Table 1 column</label><select id="hv_col"><option value="d">Dental intraoral, made after Dec 1, 1980</option><option value="i">I: intraoral on/before Dec 1, 1980; other systems made before June 10, 2006</option><option value="ii">II: other systems made on/after June 10, 2006</option></select></div>
+      <div class="f"><label>Designed operating range</label><select id="hv_rng"><option value="auto">from measured kVp</option><option value="lo">below 51 kVp</option><option value="mid">51 to 70 kVp</option><option value="hi">above 70 kVp</option></select></div>
+      <div class="f"><label>HVL measured directly (mm Al)</label><input id="hv_direct" type="number" step="any" inputmode="decimal" placeholder="or use the table"></div>
+    </div>
+    <div class="tw"><table class="t" id="hvT" style="max-width:520px"><thead><tr><th>Added Al (mm)</th><th>Reading</th><th>Fraction of open</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="btns"><button class="sm" id="hvAdd">+ Row</button></div>
+    <div class="big" id="hvBig"><div><div class="v" id="hvV">—</div><div class="d" id="hvD">Enter the kVp and an HVL or attenuation readings</div></div><span class="chip c-na" id="hvChip2">—</span></div>
+    <div class="cites" id="hvCite"></div>
+  </div>
+
+  <div class="card" id="summary"><h2>Summary</h2><div class="muted">Results appear here as sections are filled in.</div></div>
+  <div class="btns" style="margin-top:-6px"><button class="amb" id="copyBtn">Copy summary</button><button id="printBtn">Print / save as PDF</button><button id="clearBtn" style="margin-left:auto">Clear all</button></div>
+
+  <div class="card" style="margin-top:16px;font-size:13px">
+    <h2>Criteria used</h2>
+    <ul style="margin:4px 0 0;padding-left:20px">
+      <li><b>Reproducibility</b>: certified systems, coefficient of variation no greater than 0.05 (21 CFR 1020.31(b), applied by 25 Pa. Code § 221.21(a)); green up to 4%, orange over 4%, red over 5%. Noncertified systems, no greater than 0.10, met with four exposures (25 Pa. Code § 221.30); orange over 8%, red over 10%.</li>
+      <li><b>Linearity</b> (21 CFR 1020.31(c)): average output per mAs at two consecutive selector settings must satisfy |X₁ − X₂| ≤ 0.10 (X₁ + X₂), at a fixed kVp between 40% and 100% of the maximum rated. With a continuous selector, the two settings should differ by no more than a factor of 2. Shown green up to 0.08, orange 0.08–0.10, red over 0.10.</li>
+      <li><b>HVL</b>: not below the minimum for the kVp, column and designed range in 25 Pa. Code § 221.25(a) Table II (the same values as 21 CFR 1020.30(m)(1) Table 1). Under § 221.25(a), total filtration meeting Table I also satisfies the requirement.</li>
+      <li><b>kVp accuracy</b>: 25 Pa. Code § 221.29, 10% (variable kV) or 20% (fixed kV); for certified systems, also the manufacturer's stated limits (21 CFR 1020.31(a)(4)).</li>
+      <li><b>Timer accuracy</b>: the manufacturer's stated limits for certified systems (21 CFR 1020.31(a)(4), via 25 Pa. Code § 221.21(a)).</li>
+      <li><b>Linearity</b> for noncertified systems has no Pennsylvania requirement; the federal test is shown for reference.</li>
+      <li>Federal compliance testing uses 10 exposures per setting within an hour with line voltage within limits; fewer readings make this a screen. Pennsylvania citations are from 25 Pa. Code Chapter 221; confirm against the current Pennsylvania Code before citing.</li>
+    </ul>
+  </div>
+</div></main>
+
+<footer><div class="wrap">
+  <span class="copy">&copy; 2026, Nicholas Bakken, MS, RHPII</span>
+  <a href="./">nbakken81.github.io</a>
+</div></footer>
+
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function num(v){ var x = parseFloat(v); return isFinite(x) ? x : null; }
+function sig(v){ if (v === null || !isFinite(v)) return '—'; if (v === 0) return '0'; var a = Math.abs(v); return a >= 1000 ? v.toFixed(0) : a >= 100 ? v.toFixed(1) : a >= 10 ? v.toFixed(2) : a >= 1 ? v.toFixed(3) : v.toPrecision(3); }
+function stats(arr){ var r = arr.filter(function(x){ return x !== null; }); if (!r.length) return null; var m = r.reduce(function(a,b){ return a + b; }, 0) / r.length;
+  var sd = r.length > 1 ? Math.sqrt(r.reduce(function(a,b){ return a + (b - m) * (b - m); }, 0) / (r.length - 1)) : null;
+  return { n: r.length, mean: m, sd: sd, min: Math.min.apply(null, r), max: Math.max.apply(null, r), vals: r }; }
+var RANK = { na: -1, ok: 0, near: 1, fail: 2 }; function worse(a, b){ return RANK[b] > RANK[a] ? b : a; }
+var CIT = {
+  pa21: ['25 Pa. Code § 221.21(a)', 'Diagnostic systems with one or more certified components must comply with 21 CFR 1020.30–1020.33.'],
+  cfrRep: ['21 CFR 1020.31(b)(1)', 'The estimated coefficient of variation of air kerma shall be no greater than 0.05 for any specific combination of selected technique factors.'],
+  paRep: ['25 Pa. Code § 221.30', 'Noncertified systems: the coefficient of variation of exposure reproducibility may not exceed 0.10 with technique factors held constant (deemed met with four exposures).'],
+  cfrLin: ['21 CFR 1020.31(c)', 'Average air kerma per mAs at two consecutive settings shall not differ by more than 0.10 times their sum: |X₁ − X₂| ≤ 0.10 (X₁ + X₂).'],
+  cfrAcc: ['21 CFR 1020.31(a)(4)', 'Deviation of technique factors from indicated values shall not exceed the limits in the manufacturer\u2019s information provided under 21 CFR 1020.30(h)(3).'],
+  paKv: ['25 Pa. Code § 221.29', 'kV output may not vary from the set-indicated value by more than 10% (variable kV, subsection (a)) or 20% (fixed kV, subsection (b)); discrepancies must be investigated by a qualified expert or service agent and appropriate action taken.'],
+  paHvl: ['25 Pa. Code § 221.25(a)', 'Filtration must meet Table I (total filtration), or the half-value layer must not be less than Table II.'],
+  cfrHvl: ['21 CFR 1020.30(m)(1)', 'The HVL of the useful beam for a given tube potential shall not be less than the value in Table 1.']
+};
+function citeBox(id, list, note, info){ var el = $(id); if (!list || !list.length) { el.innerHTML = ''; el.className = 'cites'; return; }
+  el.className = 'cites' + (info ? ' info' : '');
+  el.innerHTML = '<div class="h">' + (info ? 'For reference' : 'Regulations not met') + '</div><ul>' + list.map(function(c){ return '<li><b>' + esc(c[0]) + '</b>: ' + esc(c[1]) + '</li>'; }).join('') + '</ul>' + (note ? '<div class="nt">' + esc(note) + '</div>' : ''); }
+function isCert(){ return $('u_cert').value === 'cert'; }
+var RP_MAX = 10, RP_MIN = 2;
+function rpBoxes(){ return document.querySelectorAll('#rpReads .rp_r'); }
+function rpAddBox(){ var n = rpBoxes().length; if (n >= RP_MAX) return; var d = document.createElement('div'); d.className = 'f';
+  d.innerHTML = '<label for="rp_r' + (n + 1) + '">Reading ' + (n + 1) + '</label><input id="rp_r' + (n + 1) + '" class="rp_r" type="number" step="any" inputmode="decimal">';
+  $('rpReads').appendChild(d); d.querySelector('input').addEventListener('input', calc); rpButtons(); }
+function rpButtons(){ var n = rpBoxes().length; $('rpAdd').disabled = n >= RP_MAX; $('rpDel').disabled = n <= RP_MIN; $('rpCount').textContent = n + ' of ' + RP_MAX + ' boxes'; }
+$('rpAdd').onclick = function(){ rpAddBox(); var b = rpBoxes(); b[b.length - 1].focus(); calc(); };
+$('rpDel').onclick = function(){ var b = rpBoxes(); if (b.length <= RP_MIN) return; b[b.length - 1].parentNode.remove(); rpButtons(); calc(); };
+function syncCert(from){ var v = $(from).value; $('u_cert').value = v; $('rp_cert').value = v; }
+$('u_cert').addEventListener('change', function(){ syncCert('u_cert'); }); $('rp_cert').addEventListener('change', function(){ syncCert('rp_cert'); });
+for (var _i = 0; _i < 4; _i++) rpAddBox();
+var CHIP = { ok: ['c-ok','Pass'], near: ['c-near','Near limit'], fail: ['c-fail','Fail'], na: ['c-na','Not checked'], ref: ['c-na','Reference only'] };
+function setChip(el, st, text){ el.className = 'chip ' + CHIP[st][0]; el.textContent = text || CHIP[st][1]; }
+function unitU(){ return $('u_units').value; }
+
+// ---------- table row factories ----------
+function rowInputs(n, cls){ var h = ''; for (var i = 0; i < n; i++) h += '<td><input class="' + cls + '" type="number" step="any" inputmode="decimal"></td>'; return h; }
+function addLin(vals){
+  var tb = document.querySelector('#linT tbody'), tr = document.createElement('tr');
+  tr.innerHTML = '<td class="idx"></td><td class="cma"><input class="ma" type="number" step="any" inputmode="decimal"></td><td class="cma"><input class="tm" type="number" step="any" inputmode="decimal"></td><td><input class="mas" type="number" step="any" inputmode="decimal"></td>' + rowInputs(4, 'rd') + '<td class="num avg"></td><td class="num x"></td><td><button class="sm rm" aria-label="Remove station">×</button></td>';
+  tb.appendChild(tr); wire(tr);
+  if (vals) { ['ma','tm','mas'].forEach(function(k){ if (vals[k] !== undefined) tr.querySelector('.' + k).value = vals[k]; }); (vals.r || []).forEach(function(v, i){ tr.querySelectorAll('.rd')[i].value = v; }); }
+}
+function addAcc(tableId){ var tb = document.querySelector('#' + tableId + ' tbody'), tr = document.createElement('tr');
+  tr.innerHTML = '<td><input class="set" type="number" step="any" inputmode="decimal"></td>' + rowInputs(4, 'rd') + '<td class="num avg"></td><td class="num dev"></td><td class="res"></td><td><button class="sm rm" aria-label="Remove row">×</button></td>';
+  tb.appendChild(tr); wire(tr); }
+function addHvl(){ var tb = document.querySelector('#hvT tbody'), tr = document.createElement('tr');
+  tr.innerHTML = '<td><input class="al" type="number" step="any" inputmode="decimal"></td><td><input class="rd" type="number" step="any" inputmode="decimal"></td><td class="num fr"></td><td><button class="sm rm" aria-label="Remove row">×</button></td>';
+  tb.appendChild(tr); wire(tr); }
+function wire(tr){ tr.querySelectorAll('input').forEach(function(i){ i.addEventListener('input', calc); }); tr.querySelector('.rm').addEventListener('click', function(){ tr.remove(); calc(); }); }
+$('linAdd').onclick = function(){ addLin(); calc(); }; $('kvAdd').onclick = function(){ addAcc('kvT'); calc(); }; $('tmAdd').onclick = function(){ addAcc('tmT'); calc(); }; $('hvAdd').onclick = function(){ addHvl(); calc(); };
+document.querySelectorAll('main input, main select').forEach(function(i){ i.addEventListener('input', calc); i.addEventListener('change', calc); });
+
+// ---------- 1 reproducibility ----------
+var R = {};
+function calcRep(){
+  var s = stats([].map.call(document.querySelectorAll('.rp_r'), function(e){ return num(e.value); }));
+  var big = $('repBig'); big.className = 'big';
+  $('repHint').textContent = isCert() ? 'Repeat exposures at one fixed technique (4 boxes to start, up to 10). The federal compliance test uses 10 consecutive exposures within an hour, so fewer is a screen.' : 'Repeat exposures at one fixed technique. For noncertified systems, Pennsylvania deems the test met with four exposures (25 Pa. Code § 221.30).';
+  if (!s || s.n < 2) { citeBox('repCite', null); $('repV').textContent = '—'; $('repD').textContent = s ? 'Enter at least one more reading' : 'Enter two or more readings'; setChip($('repChip'), 'na'); setChip($('repChip2'), 'na', '—'); R.rep = null; return; }
+  var cert = isCert(), lim = cert ? 0.05 : 0.10, nr = cert ? 0.04 : 0.08;
+  var cv = s.sd / Math.abs(s.mean), st = cv > lim ? 'fail' : cv > nr ? 'near' : 'ok';
+  big.classList.add(st);
+  $('repV').textContent = 'CV ' + (cv * 100).toFixed(2) + '%';
+  $('repD').textContent = 'Mean ' + sig(s.mean) + ' ' + unitU() + ', SD ' + sig(s.sd) + ', ' + s.n + ' readings (sample SD). CV = ' + cv.toFixed(4) + '.';
+  var lab = st === 'fail' ? 'Exceeds ' + (lim * 100) + '% limit' : st === 'near' ? 'Approaching limit (over ' + (nr * 100) + '%)' : 'Within ' + (lim * 100) + '% limit';
+  setChip($('repChip'), st, st === 'ok' ? 'Pass' : st === 'near' ? 'Near limit' : 'Fail'); setChip($('repChip2'), st, lab);
+  R.rep = { st: st, cv: cv, s: s, lim: lim, cites: st === 'fail' ? (cert ? [CIT.cfrRep, CIT.pa21] : [CIT.paRep]) : [] };
+  citeBox('repCite', R.rep.cites, cert && s.n < 10 ? 'Federal compliance is based on 10 consecutive exposures within one hour; with fewer, repeat before citing.' : '');
+}
+
+// ---------- 2 linearity ----------
+function calcLin(){
+  var mode = $('ln_mode').value; document.querySelectorAll('#linT .cma').forEach(function(c){ c.style.display = mode === 'ma' ? '' : 'none'; });
+  var rows = []; var trs = document.querySelectorAll('#linT tbody tr');
+  trs.forEach(function(tr, i){
+    tr.querySelector('.idx').textContent = i + 1;
+    var ma = num(tr.querySelector('.ma').value), tm = num(tr.querySelector('.tm').value), masIn = tr.querySelector('.mas');
+    var mas = mode === 'ma' && ma !== null && tm !== null ? ma * tm : num(masIn.value);
+    if (mode === 'ma') { masIn.readOnly = true; masIn.value = (ma !== null && tm !== null) ? +(ma * tm).toPrecision(6) : ''; } else masIn.readOnly = false;
+    var s = stats([].map.call(tr.querySelectorAll('.rd'), function(e){ return num(e.value); }));
+    tr.querySelector('.avg').textContent = s ? sig(s.mean) : '';
+    var x = (s && mas) ? s.mean / mas : null;
+    tr.querySelector('.x').textContent = x !== null ? sig(x) + ' ' + unitU() + '/mAs' : '';
+    if (x !== null) rows.push({ i: i + 1, ma: ma, tm: tm, mas: mas, s: s, x: x, xmin: s.min / mas, xmax: s.max / mas });
+  });
+  if ($('ln_sort').value === 'mas') rows.sort(function(a, b){ return a.mas - b.mas; });
+  var tb = document.querySelector('#pairT tbody'); tb.innerHTML = ''; var pairs = []; var worst = 'na'; var msgs = [];
+  for (var k = 0; k + 1 < rows.length; k++) {
+    var a = rows[k], b = rows[k + 1], d = Math.abs(a.x - b.x), lim = 0.10 * (a.x + b.x), q = d / (a.x + b.x);
+    var st = q > 0.10 ? 'fail' : q > 0.08 ? 'near' : 'ok'; pairs.push({ a: a, b: b, q: q, st: st });
+    worst = worse(worst, st);
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>#' + a.i + ' (' + sig(a.mas) + ' mAs) → #' + b.i + ' (' + sig(b.mas) + ' mAs)</td><td class="num">' + sig(a.x) + '</td><td class="num">' + sig(b.x) + '</td><td class="num">' + sig(d) + '</td><td class="num">' + sig(lim) + '</td><td class="num t-' + st + '">' + q.toFixed(3) + '</td><td><span class="chip ' + CHIP[st][0] + '">' + (st === 'ok' ? 'Pass' : st === 'near' ? 'Pass, near limit' : 'Fail') + '</span></td>';
+    tb.appendChild(tr);
+    if (b.mas / a.mas > 2.0001) msgs.push(['', 'Stations #' + a.i + ' and #' + b.i + ' differ by more than a factor of 2 in mAs. The federal test compares consecutive selector settings; with a continuous selector, choose settings no more than a factor of 2 apart.']);
+    if (Math.abs(b.mas - a.mas) < 1e-12) msgs.push(['warn', 'Stations #' + a.i + ' and #' + b.i + ' have the same mAs.']);
+  }
+  var kv = num($('ln_kv').value), mx = num($('u_maxkv').value);
+  if (kv !== null && mx) { var f = kv / mx; if (f < 0.4 || f > 1.0001) msgs.push(['warn', 'The linearity kVp is ' + (f * 100).toFixed(0) + '% of the maximum rated. The federal test is done at a fixed kVp between 40% and 100% of the maximum.']); }
+  rows.forEach(function(r){ if (r.s.n >= 2 && r.s.sd / r.s.mean > 0.05) msgs.push(['warn', 'Station #' + r.i + ': readings vary by more than 5% (CV ' + (r.s.sd / r.s.mean * 100).toFixed(1) + '%), which makes the linearity result less reliable.']); });
+  $('linMsgs').innerHTML = msgs.map(function(m){ return '<div class="msg ' + m[0] + '">' + esc(m[1]) + '</div>'; }).join('');
+  var cert = isCert();
+  if (!pairs.length) setChip($('linChip'), 'na', 'Not checked');
+  else if (!cert) setChip($('linChip'), 'ref', worst === 'fail' ? 'Reference only: outside federal criterion' : 'Reference only');
+  else setChip($('linChip'), worst, worst === 'ok' ? 'Pass' : worst === 'near' ? 'Pass, near limit' : 'Fail');
+  var lcites = (pairs.length && worst === 'fail') ? (cert ? [CIT.cfrLin, CIT.pa21] : [CIT.cfrLin]) : [];
+  citeBox('linCite', lcites, !cert && lcites.length ? 'This system is noncertified, and Pennsylvania has no linearity requirement for noncertified systems, so this is not a violation. The federal criterion is shown for reference.' : (cert && lcites.length ? 'Federal compliance is based on 10 exposures within one hour at each of the two settings; with fewer, repeat before citing.' : ''), !cert);
+  R.lin = { rows: rows, pairs: pairs, st: pairs.length ? (cert ? worst : 'ref') : 'na', worst: worst, kv: kv, cites: cert ? lcites : [] };
+  drawCharts(rows, pairs);
+}
+
+// ---------- charts (inline SVG) ----------
+function axisTicks(lo, hi, n){ var span = hi - lo || Math.abs(hi) || 1, step = Math.pow(10, Math.floor(Math.log10(span / n))), err = span / n / step;
+  if (err >= 7.5) step *= 10; else if (err >= 3.5) step *= 5; else if (err >= 1.5) step *= 2;
+  var t = [], s = Math.ceil(lo / step) * step; for (var v = s; v <= hi + step * 1e-9; v += step) t.push(+v.toPrecision(10)); return t; }
+function fmtTick(v){ var a = Math.abs(v); return a >= 1000 ? v.toFixed(0) : a >= 10 ? +v.toFixed(1) + '' : +v.toPrecision(3) + ''; }
+var W = 520, H = 300, PL = 58, PR = 14, PT = 14, PB = 42;
+function frame(xlab, ylab, xt, yt, X, Y){
+  var g = '';
+  yt.forEach(function(v){ g += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (PL - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="11" fill="var(--grey)">' + fmtTick(v) + '</text>'; });
+  xt.forEach(function(v){ g += '<line x1="' + X(v) + '" x2="' + X(v) + '" y1="' + (H - PB) + '" y2="' + (H - PB + 4) + '" stroke="var(--grey)"/><text x="' + X(v) + '" y="' + (H - PB + 16) + '" text-anchor="middle" font-size="11" fill="var(--grey)">' + fmtTick(v) + '</text>'; });
+  g += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + (H - PB) + '" y2="' + (H - PB) + '" stroke="var(--grey)"/><line x1="' + PL + '" x2="' + PL + '" y1="' + PT + '" y2="' + (H - PB) + '" stroke="var(--grey)"/>';
+  g += '<text x="' + ((PL + W - PR) / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" fill="var(--ink)">' + esc(xlab) + '</text>';
+  g += '<text transform="translate(14,' + ((PT + H - PB) / 2) + ') rotate(-90)" text-anchor="middle" font-size="12" fill="var(--ink)">' + esc(ylab) + '</text>';
+  return g; }
+var COL = { ok: '#2E7D32', near: '#E07B00', fail: '#E00000' };
+function drawCharts(rows, pairs){
+  var u = unitU();
+  if (!rows.length) { $('chA').innerHTML = $('chB').innerHTML = '<div class="muted" style="padding:40px 10px;text-align:center;font-size:13px">Enter stations with mAs and at least one reading.</div>'; return; }
+  // chart A: X vs mAs (log x if wide)
+  var masMin = Math.min.apply(null, rows.map(function(r){ return r.mas; })), masMax = Math.max.apply(null, rows.map(function(r){ return r.mas; }));
+  var logx = masMax / masMin > 8;
+  var lx = function(v){ return logx ? Math.log10(v) : v; };
+  var x0 = logx ? Math.floor(Math.log10(masMin) * 10) / 10 - 0.1 : 0, x1 = logx ? Math.log10(masMax) + 0.1 : masMax * 1.08;
+  var mean = rows.reduce(function(a, r){ return a + r.x; }, 0) / rows.length;
+  var ylo = Math.min(mean * 0.85, Math.min.apply(null, rows.map(function(r){ return r.xmin; })) * 0.97), yhi = Math.max(mean * 1.15, Math.max.apply(null, rows.map(function(r){ return r.xmax; })) * 1.03);
+  var X = function(v){ return PL + (lx(v) - x0) / (x1 - x0) * (W - PL - PR); }, Y = function(v){ return H - PB - (v - ylo) / (yhi - ylo) * (H - PT - PB); };
+  var xt = logx ? [] : axisTicks(0, x1, 6);
+  if (logx) { var d0 = Math.floor(x0), d1 = Math.ceil(x1); for (var dd = d0; dd <= d1; dd++) [1, 2, 5].forEach(function(m){ var v = m * Math.pow(10, dd); if (Math.log10(v) >= x0 && Math.log10(v) <= x1) xt.push(v); }); }
+  var g = frame('mAs' + (logx ? ' (log scale)' : ''), 'Output per mAs (' + u + '/mAs)', xt, axisTicks(ylo, yhi, 5), X, Y);
+  g += '<rect x="' + PL + '" width="' + (W - PL - PR) + '" y="' + Y(mean * 1.10) + '" height="' + (Y(mean * 0.90) - Y(mean * 1.10)) + '" fill="var(--chart2)" opacity="0.15"/>';
+  g += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + Y(mean) + '" y2="' + Y(mean) + '" stroke="var(--chart2)" stroke-dasharray="5 4" stroke-width="1.5"/>';
+  g += '<text x="' + (W - PR - 4) + '" y="' + (Y(mean) - 5) + '" text-anchor="end" font-size="11" fill="var(--amberD)">mean ' + sig(mean) + '</text>';
+  pairs.forEach(function(p){ g += '<line x1="' + X(p.a.mas) + '" y1="' + Y(p.a.x) + '" x2="' + X(p.b.mas) + '" y2="' + Y(p.b.x) + '" stroke="' + COL[p.st] + '" stroke-width="3"/>'; });
+  rows.forEach(function(r){ var cx = X(r.mas);
+    if (r.s.n > 1) g += '<line x1="' + cx + '" x2="' + cx + '" y1="' + Y(r.xmax) + '" y2="' + Y(r.xmin) + '" stroke="var(--chart1)" stroke-width="1.5"/><line x1="' + (cx - 4) + '" x2="' + (cx + 4) + '" y1="' + Y(r.xmax) + '" y2="' + Y(r.xmax) + '" stroke="var(--chart1)"/><line x1="' + (cx - 4) + '" x2="' + (cx + 4) + '" y1="' + Y(r.xmin) + '" y2="' + Y(r.xmin) + '" stroke="var(--chart1)"/>';
+    g += '<circle cx="' + cx + '" cy="' + Y(r.x) + '" r="5" fill="var(--chart1)" stroke="var(--bg)" stroke-width="1.5"><title>#' + r.i + ': ' + sig(r.mas) + ' mAs, ' + sig(r.x) + ' ' + u + '/mAs</title></circle>';
+    g += '<text x="' + cx + '" y="' + (Y(r.xmax) - 7) + '" text-anchor="middle" font-size="10.5" fill="var(--grey)">#' + r.i + '</text>'; });
+  $('chA').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Output per mAs at each station">' + g + '</svg>';
+  // chart B: reading vs mAs with fit through origin
+  var sxy = 0, sxx = 0, syy = 0; rows.forEach(function(r){ sxy += r.mas * r.s.mean; sxx += r.mas * r.mas; syy += r.s.mean * r.s.mean; });
+  var slope = sxy / sxx; var ssr = rows.reduce(function(a, r){ return a + Math.pow(r.s.mean - slope * r.mas, 2); }, 0);
+  var my = rows.reduce(function(a, r){ return a + r.s.mean; }, 0) / rows.length; var sst = rows.reduce(function(a, r){ return a + Math.pow(r.s.mean - my, 2); }, 0);
+  var r2 = sst > 0 ? 1 - ssr / sst : null;
+  var bx1 = masMax * 1.08, by1 = Math.max(slope * bx1, Math.max.apply(null, rows.map(function(r){ return r.s.max; }))) * 1.05;
+  var X2 = function(v){ return PL + v / bx1 * (W - PL - PR); }, Y2 = function(v){ return H - PB - v / by1 * (H - PT - PB); };
+  var g2 = frame('mAs', 'Average reading (' + u + ')', axisTicks(0, bx1, 6), axisTicks(0, by1, 5), X2, Y2);
+  g2 += '<line x1="' + X2(0) + '" y1="' + Y2(0) + '" x2="' + X2(bx1) + '" y2="' + Y2(slope * bx1) + '" stroke="var(--chart2)" stroke-width="2" stroke-dasharray="6 4"/>';
+  rows.forEach(function(r){ g2 += '<circle cx="' + X2(r.mas) + '" cy="' + Y2(r.s.mean) + '" r="5" fill="var(--chart1)" stroke="var(--bg)" stroke-width="1.5"><title>#' + r.i + ': ' + sig(r.mas) + ' mAs, ' + sig(r.s.mean) + ' ' + u + '</title></circle>'; });
+  g2 += '<text x="' + (PL + 8) + '" y="' + (PT + 14) + '" font-size="12" fill="var(--ink)">slope ' + sig(slope) + ' ' + esc(u) + '/mAs' + (r2 !== null && rows.length > 2 ? ',  R² = ' + r2.toFixed(4) : '') + '</text>';
+  $('chB').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Average reading versus mAs">' + g2 + '</svg>';
+  R.fit = { slope: slope, r2: r2 };
+}
+
+// ---------- 3/4 accuracy tables ----------
+function calcAcc(tableId, chipId, tol, absMs, conv, unitLabel, paPct){
+  var worst = 'na', out = [], failPA = false, failMfr = false;
+  document.querySelectorAll('#' + tableId + ' tbody tr').forEach(function(tr){
+    var set = num(tr.querySelector('.set').value); var s = stats([].map.call(tr.querySelectorAll('.rd'), function(e){ return num(e.value); }));
+    var avgC = tr.querySelector('.avg'), devC = tr.querySelector('.dev'), resC = tr.querySelector('.res');
+    avgC.textContent = s ? sig(s.mean) : ''; devC.textContent = ''; resC.innerHTML = '';
+    if (!s || set === null || !set) return;
+    var dev = (s.mean - set) / set * 100; devC.textContent = (dev >= 0 ? '+' : '') + dev.toFixed(1) + '%';
+    var st = 'na', diff = Math.abs(s.mean - set), why = [];
+    if (paPct) { var aPA = Math.abs(set) * paPct / 100; var sPA = diff > aPA ? 'fail' : diff > aPA * 0.8 ? 'near' : 'ok'; if (sPA === 'fail') { failPA = true; why.push('PA ±' + paPct + '%'); } st = worse(st, sPA); }
+    if (tol !== null) { var allow = Math.abs(set) * tol / 100 + (absMs !== null && conv ? absMs / conv : 0);
+      var sM = diff > allow ? 'fail' : diff > allow * 0.8 ? 'near' : 'ok'; if (sM === 'fail') { failMfr = true; why.push('mfr ±' + tol + '%'); } st = worse(st, sM); }
+    if (st !== 'na') { resC.innerHTML = '<span class="chip ' + CHIP[st][0] + '">' + (st === 'ok' ? 'Pass' : st === 'near' ? 'Pass, near limit' : 'Fail' + (why.length ? ' (' + why.join(', ') + ')' : '')) + '</span>'; worst = worse(worst, st); }
+    else resC.innerHTML = '<span class="chip c-na">Enter tolerance</span>';
+    out.push({ set: set, mean: s.mean, n: s.n, dev: dev, st: st });
+  });
+  setChip($(chipId), worst, worst === 'na' ? 'Not checked' : worst === 'ok' ? 'Pass' : worst === 'near' ? 'Pass, near limit' : 'Fail');
+  return { rows: out, st: worst, tol: tol, unit: unitLabel, failPA: failPA, failMfr: failMfr, pa: paPct };
+}
+
+// ---------- 5 HVL ----------
+var T1 = { // kVp rows per designed range; columns d, i, ii (21 CFR 1020.30(m)(1) Table 1)
+  lo: [[30, 1.5, 0.3, 0.3], [40, 1.5, 0.4, 0.4], [50, 1.5, 0.5, 0.5]],
+  mid: [[51, 1.5, 1.2, 1.3], [60, 1.5, 1.3, 1.5], [70, 1.5, 1.5, 1.8]],
+  hi: [[71, 2.1, 2.1, 2.5], [80, 2.3, 2.3, 2.9], [90, 2.5, 2.5, 3.2], [100, 2.7, 2.7, 3.6], [110, 3.0, 3.0, 3.9], [120, 3.2, 3.2, 4.3], [130, 3.5, 3.5, 4.7], [140, 3.8, 3.8, 5.0], [150, 4.1, 4.1, 5.4]] };
+function minHvl(kv, col, rng){
+  var rows = T1[rng], c = { d: 1, i: 2, ii: 3 }[col];
+  if (kv <= rows[0][0]) { if (rows.length < 2) return rows[0][c]; var a = rows[0], b = rows[1]; return a[c] + (kv - a[0]) * (b[c] - a[c]) / (b[0] - a[0]); }
+  for (var k = 0; k + 1 < rows.length; k++) if (kv >= rows[k][0] && kv <= rows[k + 1][0]) { var p = rows[k], q = rows[k + 1]; return p[c] + (kv - p[0]) * (q[c] - p[c]) / (q[0] - p[0]); }
+  var y = rows[rows.length - 2], z = rows[rows.length - 1]; return z[c] + (kv - z[0]) * (z[c] - y[c]) / (z[0] - y[0]);
+}
+function calcHvl(){
+  var kv = num($('hv_kv').value), col = $('hv_col').value, rng = $('hv_rng').value, direct = num($('hv_direct').value);
+  if (rng === 'auto') rng = kv === null ? 'hi' : kv < 51 ? 'lo' : kv <= 70 ? 'mid' : 'hi';
+  var pts = []; document.querySelectorAll('#hvT tbody tr').forEach(function(tr){ var al = num(tr.querySelector('.al').value), rd = num(tr.querySelector('.rd').value); tr.querySelector('.fr').textContent = ''; if (al !== null && rd !== null) pts.push({ al: al, rd: rd, tr: tr }); });
+  var open = pts.find(function(p){ return p.al === 0; }); var hvl = null, how = '';
+  if (open) { pts.forEach(function(p){ p.tr.querySelector('.fr').textContent = (p.rd / open.rd).toFixed(3); });
+    var sorted = pts.slice().sort(function(a, b){ return a.al - b.al; }); var half = open.rd / 2;
+    for (var k = 0; k + 1 < sorted.length; k++) { var a = sorted[k], b = sorted[k + 1]; if (a.rd >= half && b.rd <= half && a.rd > 0 && b.rd > 0 && a.rd !== b.rd) { hvl = a.al + (b.al - a.al) * Math.log(a.rd / half) / Math.log(a.rd / b.rd); how = 'log-linear interpolation between ' + a.al + ' and ' + b.al + ' mm Al'; break; } }
+    if (hvl === null && sorted.length >= 2) how = 'the readings don’t bracket half of the open-beam reading; add more aluminum'; }
+  if (direct !== null) { hvl = direct; how = 'entered directly'; }
+  var big = $('hvBig'); big.className = 'big';
+  if (kv === null || hvl === null) { citeBox('hvCite', null); $('hvV').textContent = hvl !== null ? 'HVL ' + hvl.toFixed(2) + ' mm Al' : '—'; $('hvD').textContent = kv === null ? 'Enter the measured kVp' + (how ? '; HVL from ' + how : '') : (how ? 'HVL: ' + how : 'Enter an HVL, or readings with 0 mm Al (open beam) and added aluminum'); setChip($('hvChip'), 'na'); setChip($('hvChip2'), 'na', '—'); R.hvl = null; return; }
+  var mn = minHvl(kv, col, rng), st = hvl < mn ? 'fail' : hvl < mn * 1.05 ? 'near' : 'ok';
+  big.classList.add(st);
+  $('hvV').textContent = 'HVL ' + hvl.toFixed(2) + ' mm Al';
+  $('hvD').textContent = 'Minimum at ' + kv + ' kVp: ' + mn.toFixed(2) + ' mm Al (Table 1, ' + { d: 'dental intraoral column', i: 'column I', ii: 'column II' }[col] + ', designed range ' + { lo: 'below 51 kVp', mid: '51–70 kVp', hi: 'above 70 kVp' }[rng] + '). HVL ' + how + '.';
+  setChip($('hvChip'), st, st === 'ok' ? 'Pass' : st === 'near' ? 'Pass, near limit' : 'Fail'); setChip($('hvChip2'), st, st === 'fail' ? 'Below minimum' : st === 'near' ? 'Within 5% of minimum' : 'Meets minimum');
+  var hc = st === 'fail' ? (isCert() ? [CIT.paHvl, CIT.cfrHvl, CIT.pa21] : [CIT.paHvl]) : [];
+  var tf = { lo: 0.5, mid: 1.5, hi: 2.5 }[rng];
+  citeBox('hvCite', hc, st === 'fail' ? 'Under § 221.25(a), the requirement is also met if total filtration (inherent plus added) is at least ' + tf + ' mm Al equivalent for this kVp range (Table I: 0.5 mm below 50 kVp, 1.5 mm at 50–70 kVp, 2.5 mm above 70 kVp). Check the documented filtration before citing.' : '');
+  R.hvl = { st: st, hvl: hvl, min: mn, kv: kv, cites: hc };
+}
+
+// ---------- summary ----------
+function calc(){
+  calcRep(); calcLin();
+  var tu = $('tm_u').value, conv = tu === 'ms' ? 1 : tu === 'imp' ? 1000 / 60 : 1000; // ms per unit
+  var cert = isCert(), fixed = $('kv_ctl').value === 'fix';
+  R.kv = calcAcc('kvT', 'kvChip', num($('kv_tol').value), null, null, 'kVp', fixed ? 20 : 10);
+  R.kv.cites = []; if (R.kv.failPA) R.kv.cites.push([CIT.paKv[0] + (fixed ? '(b)' : '(a)'), 'kV output may not vary from the set-indicated value by more than ' + (fixed ? '20% (fixed-kV units)' : '10% (variable-kV units)') + ' over the range of technique factors normally used; discrepancies must be investigated by a qualified expert or service agent and appropriate action taken.']); if (R.kv.failMfr && cert) R.kv.cites.push(CIT.cfrAcc, CIT.pa21);
+  citeBox('kvCite', R.kv.cites, R.kv.failMfr && !R.kv.failPA ? (cert ? 'The deviation is within the Pennsylvania limit but outside the manufacturer\u2019s stated tolerance.' : 'Outside the manufacturer\u2019s tolerance but within the Pennsylvania limit; for a noncertified system this is not a regulatory violation.') : '', R.kv.failMfr && !R.kv.failPA && !cert);
+  R.tm = calcAcc('tmT', 'tmChip', num($('tm_tol').value), num($('tm_abs').value), conv, { s: 's', ms: 'ms', imp: 'pulses' }[tu], null);
+  R.tm.cites = R.tm.failMfr ? (cert ? [CIT.cfrAcc, CIT.pa21] : []) : [];
+  citeBox('tmCite', R.tm.failMfr ? (cert ? R.tm.cites : [['Manufacturer specification', 'Measured time is outside the stated tolerance.']]) : null, R.tm.failMfr && !cert ? 'Pennsylvania has no separate timer-accuracy requirement, and federal accuracy limits apply only to certified systems, so this is a performance finding rather than a cited violation.' : '', R.tm.failMfr && !cert);
+  calcHvl(); summary(); save();
+}
+var STW = { ok: 'Pass', near: 'Pass, near limit', fail: 'FAIL', na: 'not checked', ref: 'Reference' };
+function summaryLines(){
+  var L = [], u = unitU();
+  if (R.rep) L.push([R.rep.st, 'Reproducibility: CV ' + (R.rep.cv * 100).toFixed(2) + '% from ' + R.rep.s.n + ' readings (limit ' + (R.rep.lim * 100) + '%' + (isCert() ? '' : ', noncertified') + ')' + (isCert() && R.rep.s.n < 10 ? ', screening with fewer than 10 exposures' : '') + '.', R.rep.cites]);
+  if (R.lin && R.lin.pairs.length) { var bad = R.lin.pairs.filter(function(p){ return p.st !== 'ok'; });
+    L.push([R.lin.st, 'Linearity: ' + R.lin.pairs.length + ' consecutive pair' + (R.lin.pairs.length > 1 ? 's' : '') + ' tested' + (R.lin.kv ? ' at ' + R.lin.kv + ' kVp' : '') + '; largest |X₁ − X₂| ÷ (X₁ + X₂) = ' + Math.max.apply(null, R.lin.pairs.map(function(p){ return p.q; })).toFixed(3) + ' (limit 0.100).' + (bad.length ? ' ' + bad.map(function(p){ return '#' + p.a.i + '→#' + p.b.i + ' ' + p.q.toFixed(3) + (p.st === 'fail' ? ' fails' : ' near limit'); }).join('; ') + '.' : '') + (R.fit && R.fit.r2 !== null && R.lin.rows.length > 2 ? ' Fit through origin: ' + sig(R.fit.slope) + ' ' + u + '/mAs, R² ' + R.fit.r2.toFixed(4) + '.' : '') + (isCert() ? '' : ' Noncertified: shown for reference, no Pennsylvania linearity requirement.'), R.lin.cites]); }
+  if (R.kv && R.kv.rows.length) L.push([R.kv.st, 'kVp accuracy (PA ±' + R.kv.pa + '%' + (R.kv.tol !== null ? ', manufacturer ±' + R.kv.tol + '%' : '') + '): ' + R.kv.rows.map(function(r){ return r.set + ' kVp → ' + sig(r.mean) + ' (' + (r.dev >= 0 ? '+' : '') + r.dev.toFixed(1) + '%)'; }).join('; ') + '.', R.kv.cites]);
+  if (R.tm && R.tm.rows.length) L.push([R.tm.st, 'Timer accuracy' + (R.tm.tol !== null ? ' (±' + R.tm.tol + '%' + (num($('tm_abs').value) ? ' + ' + num($('tm_abs').value) + ' ms' : '') + ')' : ' (no tolerance entered)') + ': ' + R.tm.rows.map(function(r){ return r.set + ' → ' + sig(r.mean) + ' ' + R.tm.unit + ' (' + (r.dev >= 0 ? '+' : '') + r.dev.toFixed(1) + '%)'; }).join('; ') + '.' + (R.tm.failMfr && !isCert() ? ' Outside the manufacturer\u2019s tolerance; noncertified system with no Pennsylvania timer requirement, so not a cited violation.' : ''), R.tm.cites]);
+  if (R.hvl) L.push([R.hvl.st, 'HVL: ' + R.hvl.hvl.toFixed(2) + ' mm Al at ' + R.hvl.kv + ' kVp; minimum ' + R.hvl.min.toFixed(2) + ' mm Al (25 Pa. Code § 221.25(a) Table II; 21 CFR 1020.30(m)(1)).', R.hvl.cites]);
+  return L;
+}
+function summary(){
+  var L = summaryLines(), box = $('summary');
+  if (!L.length) { box.innerHTML = '<h2>Summary</h2><div class="muted">Results appear here as sections are filled in.</div>'; return; }
+  var nf = L.filter(function(l){ return l[0] === 'fail'; }).length, nn = L.filter(function(l){ return l[0] === 'near'; }).length;
+  var head = nf ? '<span class="t-fail">' + nf + ' test' + (nf > 1 ? 's' : '') + ' failed</span>' : nn ? '<span class="t-near">All checked tests pass; ' + nn + ' near the limit</span>' : '<span class="t-ok">All checked tests pass</span>';
+  box.innerHTML = '<h2>Summary</h2><div style="font-size:17px;font-weight:700">' + head + '</div>' + ($('u_name').value ? '<div class="muted">' + esc($('u_name').value) + ($('u_date').value ? ' · ' + esc($('u_date').value) : '') + '</div>' : '') +
+    '<ul>' + L.map(function(l){ return '<li><span class="chip ' + CHIP[l[0]][0] + '">' + STW[l[0]] + '</span> ' + esc(l[1]) + (l[2] && l[2].length ? '<div class="t-fail" style="font-size:12.5px;margin-top:2px">Cite: ' + esc(l[2].map(function(c){ return c[0]; }).join('; ')) + '</div>' : '') + '</li>'; }).join('') + '</ul>';
+}
+$('copyBtn').onclick = function(){ var t = 'X-ray generator check' + ($('u_name').value ? ' – ' + $('u_name').value : '') + ($('u_date').value ? ' (' + $('u_date').value + ')' : '') + '\nUnit type: ' + $('u_type').selectedOptions[0].textContent + '\n' + summaryLines().map(function(l){ return '[' + STW[l[0]] + '] ' + l[1] + (l[2] && l[2].length ? '\n    Cite: ' + l[2].map(function(c){ return c[0]; }).join('; ') : ''); }).join('\n') + '\nCertification: ' + (isCert() ? 'certified (21 CFR 1020.30-1020.33 via 25 Pa. Code § 221.21(a))' : 'noncertified') + '\nCriteria: 21 CFR 1020.31(a)(4),(b),(c); 1020.30(m)(1); 25 Pa. Code §§ 221.21, 221.25, 221.29, 221.30. Screening aid; confirm against the current regulations before citing.';
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(function(){ $('copyBtn').textContent = 'Copied'; setTimeout(function(){ $('copyBtn').textContent = 'Copy summary'; }, 1500); }, function(){}); };
+$('printBtn').onclick = function(){ window.print(); };
+$('clearBtn').onclick = function(){ document.querySelectorAll('main input').forEach(function(i){ if (!['kv_tol', 'tm_tol', 'tm_abs'].includes(i.id)) i.value = ''; }); ['linT', 'kvT', 'tmT', 'hvT'].forEach(function(t){ document.querySelector('#' + t + ' tbody').innerHTML = ''; }); $('rpReads').innerHTML = ''; for (var q = 0; q < 4; q++) rpAddBox(); init(); calc(); };
+
+// unit-type defaults
+$('u_type').addEventListener('change', function(){ var t = $('u_type').value; $('hv_col').value = t === 'intraoral' ? 'd' : 'ii'; $('ln_mode').value = t === 'intraoral' ? 'ma' : $('ln_mode').value; calc(); });
+function save(){ try { localStorage.setItem('gen.prefs', JSON.stringify({ units: $('u_units').value, kvTol: $('kv_tol').value, tmTol: $('tm_tol').value, tmAbs: $('tm_abs').value, tmU: $('tm_u').value, kvCtl: $('kv_ctl').value })); } catch (e) {} }
+function init(){ for (var i = 0; i < 4; i++) addLin(); for (var j = 0; j < 3; j++) addAcc('kvT'); for (var k = 0; k < 3; k++) addAcc('tmT'); [0, 1, 2, 3, 4].forEach(function(){ addHvl(); }); document.querySelector('#hvT tbody tr .al').value = '0'; }
+try { var s = JSON.parse(localStorage.getItem('gen.prefs') || 'null'); if (s) { if (s.units) $('u_units').value = s.units; $('kv_tol').value = s.kvTol || ''; $('tm_tol').value = s.tmTol || ''; $('tm_abs').value = s.tmAbs || ''; if (s.tmU) $('tm_u').value = s.tmU; if (s.kvCtl) $('kv_ctl').value = s.kvCtl; } } catch (e) {}
+init(); calc();
+})();
+</script>
+</body>
+</html>
