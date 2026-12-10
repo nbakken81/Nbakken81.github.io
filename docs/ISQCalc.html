@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inverse Square Correction (ESE) Calculator</title>
+<meta name="description" content="Average up to four exposure or dose readings and correct them by the inverse square law from the detector distance (SDD) to the skin (SSD) to get entrance skin exposure (ESE). Units: R, rem, Gy, Sv with prefixes.">
+<style>
+  :root{
+    --navy:#1B2A4A; --navy2:#2A3D63; --amber:#D9A441; --amberD:#9A7420; --cream:#FAF5EA;
+    --ink:#1A1A1A; --grey:#55595F; --line:#C9CFDA; --bg:#FFFFFF; --panel:#F7F8FA;
+    --red:#A83232; --redbg:#FBECEC; --org:#9A5B0F; --orgbg:#FDF3E2; --grn:#2E7D32; --grnbg:#E8F2E9;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --navy:#0F1930; --navy2:#22345A; --cream:#2A2518; --ink:#E8EAED; --grey:#A7AEB8; --line:#39414F;
+           --bg:#121722; --panel:#1A2030; --amber:#E0B35C; --amberD:#E0B35C;
+           --red:#F08A8A; --redbg:#3A1C1C; --org:#F0B860; --orgbg:#352A14; --grn:#7BC47F; --grnbg:#172B1A; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column;min-height:100vh}
+  header{background:var(--navy);color:#fff;padding:18px 24px 16px;border-bottom:4px solid var(--amber)}
+  .wrap{max-width:960px;margin:0 auto}
+  .back{display:inline-block;color:var(--amber);text-decoration:none;font-size:13.5px;font-weight:600;margin-bottom:6px}
+  .back:hover{text-decoration:underline}
+  header h1{margin:0;font-size:24px;line-height:1.25}
+  header p{margin:5px 0 0;color:#C6CDD8;font-size:14px}
+  main{flex:1;padding:22px 24px 34px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:740px){ .grid{grid-template-columns:1fr} header h1{font-size:21px} }
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+  .card h2{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .card h2 .n{background:var(--navy2);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--grey);margin:10px 0 4px}
+  input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
+  input:focus,select:focus{outline:2px solid var(--amber);border-color:var(--amber)}
+  .pair{display:flex;gap:8px}.pair input{flex:1;min-width:0}.pair select{width:110px;flex:none}
+  .reads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  @media (max-width:440px){ .reads{grid-template-columns:repeat(2,1fr)} }
+  .reads label{margin:0 0 3px}
+  .stats{font-size:13px;color:var(--grey);margin-top:8px;min-height:18px}
+  .cov{margin-top:10px;border:2px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--bg)}
+  .cov .k{font-size:12.5px;font-weight:600;color:var(--grey);text-transform:uppercase;letter-spacing:.6px}
+  .cov .v{font-size:28px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+  .cov .d{font-size:12.5px;color:var(--grey)}
+  .cov .chip{font-size:13px;font-weight:700;border-radius:14px;padding:4px 12px;white-space:nowrap}
+  .cov.ok{border-color:var(--grn);background:var(--grnbg)} .cov.ok .v{color:var(--grn)} .cov.ok .chip{background:var(--grn);color:#fff}
+  .cov.near{border-color:#E07B00;background:#FFF1DF} .cov.near .v{color:#C25E00} .cov.near .chip{background:#E07B00;color:#fff}
+  .cov.fail{border-color:#E00000;background:#FFE5E5} .cov.fail .v{color:#D00000} .cov.fail .chip{background:#E00000;color:#fff}
+  @media (prefers-color-scheme: dark){ .cov.near{background:#3A2608} .cov.near .v{color:#FFB15C} .cov.fail{background:#3D1010} .cov.fail .v{color:#FF6B6B} }
+  .result{margin-top:16px;background:var(--navy);color:#fff;border-radius:8px;padding:18px 20px;border-bottom:4px solid var(--amber);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .result .lbl{font-size:13px;color:#C6CDD8;text-transform:uppercase;letter-spacing:1px;font-weight:600}
+  .result .val{font-size:40px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+  .result .sub{font-size:13.5px;color:#C6CDD8;margin-top:4px}
+  .result button{background:transparent;color:#fff;border:1px solid var(--amber);border-radius:7px;padding:7px 12px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+  .result button:hover{background:var(--navy2)}
+  .work{margin-top:12px;font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13px;background:var(--cream);border:1px solid var(--line);border-radius:7px;padding:10px 12px;white-space:pre-wrap;overflow-x:auto}
+  .conv{margin-top:10px;font-size:13.5px}
+  .conv table{border-collapse:collapse;width:100%}
+  .conv td{padding:4px 8px;border-top:1px solid var(--line)}
+  .conv td.v{font-family:ui-monospace,Consolas,Menlo,monospace;text-align:right;white-space:nowrap}
+  .msg{margin-top:10px;border-radius:7px;padding:9px 12px;font-size:13.5px;border:1px solid}
+  .msg.warn{background:var(--orgbg);color:var(--org);border-color:var(--org)}
+  .msg.err{background:var(--redbg);color:var(--red);border-color:var(--red)}
+  .msg.ok{background:var(--grnbg);color:var(--grn);border-color:var(--grn)}
+  .msg.note{background:var(--cream);color:var(--ink);border-color:var(--line)}
+  .opt{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .hint{font-size:12.5px;color:var(--grey);margin:6px 0 0}
+  .notes{margin-top:18px;font-size:13.5px}
+  .notes h2{font-size:15px;margin:0 0 6px}
+  .notes ul{margin:0;padding-left:20px}.notes li{margin:4px 0}
+  .muted{color:var(--grey)}
+  .hidden{display:none!important}
+  footer{border-top:4px solid var(--amber);background:var(--navy);color:#C6CDD8;padding:14px 24px;font-size:13px}
+  footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  footer a{color:#C6CDD8} footer .copy{color:#fff}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="back" href="./">← All tools</a>
+  <h1>Inverse Square Correction: Entrance Skin Exposure</h1>
+  <p>Average up to four readings, then correct them from the detector distance to the skin. Results update as you type.</p>
+</div></header>
+
+<main><div class="wrap">
+  <div class="grid">
+    <div class="card">
+      <h2><span class="n">1</span>Measurements</h2>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:0 12px">
+        <div><label for="mod">Unit type</label>
+          <select id="mod">
+            <option value="intraoral">Dental intraoral</option><option value="pan">Dental panoramic</option><option value="cbct">Dental / ENT CBCT</option>
+            <option value="rad">General radiography</option><option value="fluoro">Fluoroscopy</option><option value="ct">CT</option><option value="other">Other</option>
+          </select></div>
+        <div><label for="unit">Reading units</label>
+          <select id="unit">
+            <optgroup label="Exposure"><option>µR</option><option selected>mR</option><option>R</option></optgroup>
+            <optgroup label="Absorbed dose / air kerma"><option>µGy</option><option>mGy</option><option>Gy</option></optgroup>
+            <optgroup label="Dose equivalent"><option>mrem</option><option>rem</option><option>µSv</option><option>mSv</option><option>Sv</option></optgroup>
+          </select></div>
+      </div>
+      <label>Readings (blank ones are ignored)</label>
+      <div class="reads">
+        <div><label for="r1" class="muted">1</label><input id="r1" class="rd" type="number" inputmode="decimal" step="any"></div>
+        <div><label for="r2" class="muted">2</label><input id="r2" class="rd" type="number" inputmode="decimal" step="any"></div>
+        <div><label for="r3" class="muted">3</label><input id="r3" class="rd" type="number" inputmode="decimal" step="any"></div>
+        <div><label for="r4" class="muted">4</label><input id="r4" class="rd" type="number" inputmode="decimal" step="any"></div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="cov" id="cov" aria-live="polite">
+        <div><div class="k">Coefficient of variation</div><div class="v" id="covV">—</div><div class="d" id="covD">Enter two or more readings</div></div>
+        <span class="chip hidden" id="covChip"></span>
+      </div>
+      <div class="opt">
+        <div><label for="cf">Meter correction factor <span class="muted">(optional)</span></label><input id="cf" type="number" inputmode="decimal" step="any" placeholder="1.000"></div>
+        <div><label for="mas">mAs <span class="muted">(optional, for output per mAs)</span></label><input id="mas" type="number" inputmode="decimal" step="any"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">2</span>Distances</h2>
+      <label for="du">Distance units</label>
+      <select id="du"><option>cm</option><option>in</option><option>mm</option><option>m</option></select>
+      <label for="sdd">SDD: source to detector (where the readings were taken)</label>
+      <input id="sdd" type="number" inputmode="decimal" step="any">
+      <label for="ssd">SSD: source to skin (where the ESE is wanted)</label>
+      <input id="ssd" type="number" inputmode="decimal" step="any">
+      <p class="hint" id="modHint"></p>
+      <div class="opt">
+        <div><label for="ref">Reference or limit <span class="muted">(optional)</span></label><input id="ref" type="number" inputmode="decimal" step="any" placeholder="same units"></div>
+        <div><label for="bsf">Backscatter factor <span class="muted">(optional)</span></label><input id="bsf" type="number" inputmode="decimal" step="any" placeholder="e.g. 1.35"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="result" aria-live="polite">
+    <div>
+      <div class="lbl" id="resLbl">Entrance skin exposure (ESE)</div>
+      <div class="val" id="out">—</div>
+      <div class="sub" id="outsub">Enter at least one reading and both distances</div>
+    </div>
+    <button type="button" id="copy">Copy result</button>
+  </div>
+  <div class="work" id="work"></div>
+  <div class="conv" id="conv"></div>
+  <div id="msgs"></div>
+
+  <div class="notes">
+    <h2>Notes</h2>
+    <ul>
+      <li>ESE = average reading × correction factor × (SDD ÷ SSD)². Correcting to a point closer to the source than the detector makes the value larger; farther makes it smaller.</li>
+      <li>This is the free-in-air value at the skin entrance point, without backscatter. Entering a backscatter factor also shows entrance skin dose including backscatter.</li>
+      <li>The inverse square law assumes a point source with nothing between the detector and the skin point that scatters or attenuates. Measure SDD to the detector's effective point of measurement.</li>
+      <li>Unit conversions between families: 1 R = 8.76 mGy air kerma (dry air, W/e = 33.97 J/C); rem ↔ Sv is exact (1 Sv = 100 rem); Gy ↔ Sv uses w<sub>R</sub> = 1 for x-rays.</li>
+      <li>Reproducibility: the coefficient of variation (sample standard deviation ÷ mean) is shown when two or more readings are entered, in green up to 4%, orange above 4% and red above 5%. The federal performance standard for diagnostic x-ray systems (21 CFR 1020.31(b)) limits the coefficient of variation of air kerma to 0.05 at fixed technique factors.</li>
+    </ul>
+  </div>
+</div></main>
+
+<footer><div class="wrap">
+  <span class="copy">&copy; 2026, Nicholas Bakken, MS, RHPII</span>
+  <a href="./">nbakken81.github.io</a>
+</div></footer>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  // each unit: family and factor to the family's base unit (R, Gy, Sv)
+  var U = { 'µR':['R',1e-6], 'mR':['R',1e-3], 'R':['R',1], 'µGy':['Gy',1e-6], 'mGy':['Gy',1e-3], 'Gy':['Gy',1],
+            'µSv':['Sv',1e-6], 'mSv':['Sv',1e-3], 'Sv':['Sv',1], 'mrem':['Sv',1e-5], 'rem':['Sv',1e-2] };
+  var DIST = { cm:1, in:2.54, mm:0.1, m:100 };
+  var GY_PER_R = 0.00876;
+  var HINTS = {
+    intraoral: 'Intraoral: SSD is usually the distance from the focal spot to the end of the cone (position-indicating device).',
+    pan: 'Panoramic: the beam is a narrow moving slit. A point reading at the detector distance is best used as a constancy value; confirm the setup the facility’s protocol calls for.',
+    cbct: 'CBCT: entrance exposure depends on where the skin sits in a rotating beam. Use the setup the facility’s protocol or the manufacturer specifies.',
+    rad: 'Radiography: SSD = SID minus patient thickness (for a standard patient, use the thickness your protocol specifies).',
+    fluoro: 'Fluoroscopy: measure at the point the regulations or protocol specify for entrance exposure rate, then correct to the skin entrance point if needed.',
+    ct: 'CT: inverse square applies to stationary (scout or fixed-tube) measurements only; rotating-tube dose is normally characterised with CTDI instead.',
+    other: ''
+  };
+  function num(id){ var v = parseFloat($(id).value); return isFinite(v) ? v : null; }
+  function sig(v){ if (v === 0) return '0'; var a = Math.abs(v); return a >= 1000 ? v.toFixed(0) : a >= 100 ? v.toFixed(1) : a >= 10 ? v.toFixed(2) : a >= 1 ? v.toFixed(3) : v.toPrecision(3); }
+  function convert(v, from, to){ var a = U[from], b = U[to]; var base = v * a[1];
+    if (a[0] !== b[0]) { if (a[0] === 'R') base *= GY_PER_R; if (b[0] === 'R') base /= GY_PER_R; } return base / b[1]; }
+  var last = '';
+
+  function calc(){
+    var unit = $('unit').value, du = $('du').value;
+    var rs = [].map.call(document.querySelectorAll('.rd'), function(e){ var v = parseFloat(e.value); return isFinite(v) ? v : null; }).filter(function(v){ return v !== null; });
+    var sdd = num('sdd'), ssd = num('ssd'), cf = num('cf'), mas = num('mas'), ref = num('ref'), bsf = num('bsf');
+    var msgs = []; $('msgs').innerHTML = ''; $('conv').innerHTML = ''; $('work').textContent = ''; last = '';
+    $('modHint').textContent = HINTS[$('mod').value] || '';
+    var mean = null; var covState = null;
+    if (rs.length) {
+      mean = rs.reduce(function(a,b){ return a + b; }, 0) / rs.length;
+      var txt = 'Average of ' + rs.length + ' reading' + (rs.length > 1 ? 's' : '') + ': ' + sig(mean) + ' ' + unit;
+      if (rs.length > 1) { var sd = Math.sqrt(rs.reduce(function(a,b){ return a + (b - mean) * (b - mean); }, 0) / (rs.length - 1)); var cv = mean ? sd / Math.abs(mean) : 0;
+        txt += '  ·  SD ' + sig(sd);
+        covState = { cv: cv, sd: sd }; }
+      $('stats').textContent = txt;
+      if (rs.some(function(v){ return v <= 0; })) msgs.push(['err', 'Readings must be greater than zero.']);
+    } else $('stats').textContent = '';
+    showCov(covState, rs.length, unit);
+    if (covState && covState.cv > 0.05) msgs.push(['err', 'Coefficient of variation ' + (covState.cv * 100).toFixed(2) + '% exceeds 5%. The reproducibility requirement (estimated coefficient of variation no greater than 0.05 at fixed technique factors) is not met. Repeat the measurements to rule out a setup error before citing it.']);
+    else if (covState && covState.cv > 0.04) msgs.push(['warn', 'Coefficient of variation ' + (covState.cv * 100).toFixed(2) + '% is above 4% and approaching the 5% limit.']);
+    if (mean === null || sdd === null || ssd === null) { $('out').textContent = '—'; $('outsub').textContent = 'Enter at least one reading and both distances'; show(msgs); return; }
+    if (sdd <= 0 || ssd <= 0) { $('out').textContent = '—'; $('outsub').textContent = 'Distances must be greater than zero'; show(msgs); return; }
+    var k = (cf !== null && cf > 0) ? cf : 1;
+    var isq = Math.pow(sdd / ssd, 2);
+    var ese = mean * k * isq;
+    var fam = U[unit][0];
+    $('resLbl').textContent = fam === 'R' ? 'Entrance skin exposure (ESE)' : fam === 'Gy' ? 'Entrance air kerma at the skin' : 'Entrance dose equivalent at the skin';
+    $('out').textContent = sig(ese) + ' ' + unit;
+    var sub = 'Inverse square factor ' + isq.toFixed(4) + ' (' + sdd + ' → ' + ssd + ' ' + du + ')';
+    if (mas) sub += '  ·  ' + sig(ese / mas) + ' ' + unit + '/mAs';
+    $('outsub').textContent = sub;
+    var w = 'ESE = mean × CF × (SDD / SSD)²\n    = ' + sig(mean) + ' ' + unit + ' × ' + k + ' × (' + sdd + ' / ' + ssd + ')²\n    = ' + sig(mean) + ' × ' + k + ' × ' + isq.toFixed(4) + '\n    = ' + sig(ese) + ' ' + unit;
+    if (bsf) w += '\nWith backscatter: ' + sig(ese) + ' × ' + bsf + ' = ' + sig(ese * bsf) + ' ' + unit;
+    $('work').textContent = w;
+    // conversions
+    var rows = [];
+    var same = Object.keys(U).filter(function(u){ return U[u][0] === fam && u !== unit; });
+    same.forEach(function(u){ rows.push([u, convert(ese, unit, u), 'same quantity']); });
+    if (fam === 'R') { ['µGy','mGy'].forEach(function(u){ rows.push([u, convert(ese, unit, u), 'air kerma (1 R = 8.76 mGy)']); }); }
+    if (fam === 'Gy') { ['mR','R'].forEach(function(u){ rows.push([u, convert(ese, unit, u), 'exposure, if the reading is air kerma']); }); ['mrem','mSv'].forEach(function(u){ rows.push([u, convert(ese, unit, u), 'dose equivalent, w_R = 1']); }); }
+    if (fam === 'Sv') { ['µGy','mGy'].forEach(function(u){ rows.push([u, convert(ese, unit, u), 'absorbed dose, w_R = 1']); }); }
+    $('conv').innerHTML = '<table>' + rows.map(function(r){ return '<tr><td class="v">' + sig(r[1]) + ' ' + r[0] + '</td><td class="muted">' + r[2] + '</td></tr>'; }).join('') + '</table>';
+    // checks
+    var sddCm = sdd * DIST[du], ssdCm = ssd * DIST[du];
+    if (Math.abs(sdd - ssd) < 1e-9) msgs.push(['note', 'SDD and SSD are the same, so no distance correction was applied.']);
+    if (isq > 4 || isq < 0.25) msgs.push(['warn', 'The distance correction changes the value by more than a factor of 4. Check that SDD and SSD are in the same units and not swapped.']);
+    if (ssdCm < 5 || sddCm < 5) msgs.push(['warn', 'A distance under 5 cm is unusually short. Check the distance units.']);
+    if (ssdCm > 300 || sddCm > 300) msgs.push(['warn', 'A distance over 3 m is unusually long. Check the distance units.']);
+    if ($('mod').value === 'intraoral' && ssdCm >= 5 && (ssdCm < 18)) msgs.push(['note', 'Federal standards require a source-to-skin distance of at least 18 cm for intraoral units operating above 50 kVp (21 CFR 1020.31(i)(1)); confirm the cone length.']);
+    if (ref !== null && ref > 0) msgs.push(ese <= ref ? ['ok', 'Within the reference value: ' + sig(ese) + ' ≤ ' + sig(ref) + ' ' + unit + ' (' + (ese / ref * 100).toFixed(0) + '% of it).'] : ['err', 'Above the reference value: ' + sig(ese) + ' > ' + sig(ref) + ' ' + unit + ' (' + (ese / ref * 100).toFixed(0) + '% of it).']);
+    show(msgs);
+    last = ($('mod').selectedOptions[0].textContent) + ': ' + $('resLbl').textContent + ' = ' + sig(ese) + ' ' + unit + ' (average of ' + rs.length + ' reading' + (rs.length > 1 ? 's' : '') + ' ' + rs.join(', ') + ' ' + unit + (k !== 1 ? ' × CF ' + k : '') + ', corrected from SDD ' + sdd + ' ' + du + ' to SSD ' + ssd + ' ' + du + ', factor ' + isq.toFixed(4) + ')' + (bsf ? '; with backscatter ×' + bsf + ': ' + sig(ese * bsf) + ' ' + unit : '') + (mas ? '; ' + sig(ese / mas) + ' ' + unit + '/mAs' : '') + (covState ? '; coefficient of variation ' + (covState.cv * 100).toFixed(2) + '% (' + (covState.cv > 0.05 ? 'exceeds 5% limit' : covState.cv > 0.04 ? 'approaching 5% limit' : 'within 5% limit') + ')' : '');
+  }
+  function showCov(c, nR, unit){
+    var box = $('cov'), chip = $('covChip');
+    box.className = 'cov'; chip.className = 'chip hidden';
+    if (!c) { $('covV').textContent = '—'; $('covD').textContent = nR === 1 ? 'Enter at least one more reading' : 'Enter two or more readings'; return; }
+    $('covV').textContent = (c.cv * 100).toFixed(2) + '%';
+    $('covD').textContent = 'CV = ' + c.cv.toFixed(4) + ' = SD ' + sig(c.sd) + ' ' + unit + ' ÷ mean (' + nR + ' readings, sample SD)';
+    var st = c.cv > 0.05 ? ['fail', 'Exceeds 5% limit'] : c.cv > 0.04 ? ['near', 'Approaching limit (over 4%)'] : ['ok', 'Within limit'];
+    box.classList.add(st[0]); chip.className = 'chip'; chip.textContent = st[1];
+  }
+  function show(msgs){ msgs.forEach(function(m){ var d = document.createElement('div'); d.className = 'msg ' + m[0]; d.textContent = m[1]; $('msgs').appendChild(d); }); }
+  [].forEach.call(document.querySelectorAll('input,select'), function(e){ e.addEventListener('input', function(){ save(); calc(); }); e.addEventListener('change', function(){ save(); calc(); }); });
+  $('copy').addEventListener('click', function(){ if (!last || !navigator.clipboard) return; navigator.clipboard.writeText(last).then(function(){ $('copy').textContent = 'Copied'; setTimeout(function(){ $('copy').textContent = 'Copy result'; }, 1500); }, function(){}); });
+  function save(){ try { localStorage.setItem('isq.prefs', JSON.stringify({ unit: $('unit').value, du: $('du').value, mod: $('mod').value })); } catch (e) {} }
+  try { var s = JSON.parse(localStorage.getItem('isq.prefs') || 'null'); if (s) { if (U[s.unit]) $('unit').value = s.unit; if (DIST[s.du]) $('du').value = s.du; if (HINTS[s.mod] !== undefined) $('mod').value = s.mod; } } catch (e) {}
+  calc();
+})();
+</script>
+</body>
+</html>
