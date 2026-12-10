@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temperature–Pressure Correction (C_TP) Calculator</title>
+<meta name="description" content="Calculate the ion chamber temperature-pressure correction factor (C_TP / P_TP) from temperature in °C, °F or K and pressure in mmHg, kPa, hPa, inHg, atm or psi.">
+<style>
+  :root{
+    --navy:#1B2A4A; --navy2:#2A3D63; --amber:#D9A441; --amberD:#9A7420; --cream:#FAF5EA;
+    --ink:#1A1A1A; --grey:#55595F; --line:#C9CFDA; --bg:#FFFFFF; --panel:#F7F8FA;
+    --rust:#B5542D; --redbg:#FBEFE8; --green:#2E7D32; --greenbg:#E8F2E9;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --navy:#0F1930; --navy2:#22345A; --cream:#2A2518; --ink:#E8EAED; --grey:#A7AEB8; --line:#39414F;
+           --bg:#121722; --panel:#1A2030; --amber:#E0B35C; --amberD:#E0B35C; --rust:#E08A63; --redbg:#331E17;
+           --green:#7BC47F; --greenbg:#172B1A; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       display:flex;flex-direction:column;min-height:100vh}
+  header{background:var(--navy);color:#fff;padding:18px 24px 16px;border-bottom:4px solid var(--amber)}
+  .wrap{max-width:900px;margin:0 auto}
+  .back{display:inline-block;color:var(--amber);text-decoration:none;font-size:13.5px;font-weight:600;margin-bottom:6px}
+  .back:hover{text-decoration:underline}
+  header h1{margin:0;font-size:24px;line-height:1.25}
+  header p{margin:5px 0 0;color:#C6CDD8;font-size:14px}
+  main{flex:1;padding:22px 24px 34px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:700px){ .grid{grid-template-columns:1fr} header h1{font-size:21px} }
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+  .card h2{margin:0 0 10px;font-size:15px;color:var(--ink);display:flex;align-items:center;gap:8px}
+  .card h2 .n{background:var(--navy2);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--grey);margin:10px 0 4px}
+  .pair{display:flex;gap:8px}
+  .pair input{flex:1;min-width:0}
+  .pair select{width:120px;flex:none}
+  input,select{padding:9px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
+  input:focus,select:focus{outline:2px solid var(--amber);border-color:var(--amber)}
+  .conv{font-size:12.5px;color:var(--grey);margin-top:5px;min-height:18px}
+  .result{margin-top:16px;background:var(--navy);color:#fff;border-radius:8px;padding:18px 20px;border-bottom:4px solid var(--amber);
+          display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .result .lbl{font-size:13px;color:#C6CDD8;text-transform:uppercase;letter-spacing:1px;font-weight:600}
+  .result .val{font-size:44px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+  .result .sub{font-size:13.5px;color:#C6CDD8;margin-top:3px}
+  .result button{background:transparent;color:#fff;border:1px solid var(--amber);border-radius:7px;padding:7px 12px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+  .result button:hover{background:var(--navy2)}
+  .work{margin-top:12px;font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13px;background:var(--cream);border:1px solid var(--line);border-radius:7px;padding:10px 12px;white-space:pre-wrap;overflow-x:auto}
+  .msg{margin-top:10px;border-radius:7px;padding:9px 12px;font-size:13.5px}
+  .msg.warn{background:var(--redbg);color:var(--rust);border:1px solid var(--rust)}
+  .msg.ok{background:var(--greenbg);color:var(--green);border:1px solid var(--green)}
+  .opt{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .opt label{display:flex;align-items:center;gap:6px;margin:0;font-weight:500;color:var(--ink);font-size:13.5px;
+             border:1px solid var(--line);border-radius:16px;padding:4px 11px;cursor:pointer;background:var(--bg)}
+  .opt input{margin:0}
+  .custom{display:none;margin-top:6px}
+  .custom.on{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .notes{margin-top:18px;font-size:13.5px;color:var(--ink)}
+  .notes h2{font-size:15px;margin:0 0 6px}
+  .notes ul{margin:0;padding-left:20px}
+  .notes li{margin:4px 0}
+  .muted{color:var(--grey)}
+  footer{border-top:4px solid var(--amber);background:var(--navy);color:#C6CDD8;padding:14px 24px;font-size:13px}
+  footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  footer a{color:#C6CDD8} footer .copy{color:#fff}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="back" href="./">← All tools</a>
+  <h1>Temperature–Pressure Correction (C<sub>TP</sub>)</h1>
+  <p>Air-density correction for vented ion chambers. Enter the temperature and pressure; the factor updates as you type.</p>
+</div></header>
+
+<main><div class="wrap">
+  <div class="grid">
+    <div class="card">
+      <h2><span class="n">1</span>Measurement conditions</h2>
+      <label for="t">Temperature</label>
+      <div class="pair">
+        <input id="t" type="number" inputmode="decimal" step="any" value="22.0" aria-describedby="tconv">
+        <select id="tu" aria-label="Temperature unit">
+          <option value="C">°C</option><option value="F">°F</option><option value="K">K</option>
+        </select>
+      </div>
+      <div class="conv" id="tconv"></div>
+
+      <label for="p">Pressure</label>
+      <div class="pair">
+        <input id="p" type="number" inputmode="decimal" step="any" value="760.0" aria-describedby="pconv">
+        <select id="pu" aria-label="Pressure unit">
+          <option value="mmHg">mmHg (Torr)</option><option value="kPa">kPa</option><option value="hPa">hPa / mbar</option>
+          <option value="inHg">inHg</option><option value="atm">atm</option><option value="psi">psi</option>
+        </select>
+      </div>
+      <div class="conv" id="pconv"></div>
+
+      <label for="m">Chamber reading to correct <span class="muted">(optional)</span></label>
+      <input id="m" type="number" inputmode="decimal" step="any" placeholder="e.g. 19.85" style="width:100%">
+    </div>
+
+    <div class="card">
+      <h2><span class="n">2</span>Reference conditions</h2>
+      <div class="opt" role="radiogroup" aria-label="Reference conditions">
+        <label><input type="radio" name="ref" value="22" checked> 22 °C, 101.325 kPa</label>
+        <label><input type="radio" name="ref" value="20"> 20 °C, 101.325 kPa</label>
+        <label><input type="radio" name="ref" value="custom"> Custom</label>
+      </div>
+      <div class="custom" id="custom">
+        <div><label for="t0">Ref. temperature (°C)</label><input id="t0" type="number" step="any" value="22" style="width:100%"></div>
+        <div><label for="p0">Ref. pressure (kPa)</label><input id="p0" type="number" step="any" value="101.325" style="width:100%"></div>
+      </div>
+      <p class="conv" style="margin-top:10px">Use the reference conditions on the chamber's calibration certificate. US ADCL calibrations and AAPM TG-51 use 22 °C and 101.33 kPa (760 mmHg); IAEA TRS-398 and most European laboratories use 20 °C.</p>
+    </div>
+  </div>
+
+  <div class="result" aria-live="polite">
+    <div>
+      <div class="lbl">C<sub>TP</sub> (P<sub>TP</sub>)</div>
+      <div class="val" id="out">—</div>
+      <div class="sub" id="outsub"></div>
+    </div>
+    <button type="button" id="copy">Copy result</button>
+  </div>
+  <div class="work" id="work"></div>
+  <div id="msgs"></div>
+
+  <div class="notes">
+    <h2>Notes</h2>
+    <ul>
+      <li>C<sub>TP</sub> = [(273.15 + T) / (273.15 + T<sub>0</sub>)] × (P<sub>0</sub> / P), with T in °C. TG-51 writes it as (273.2 + T)/295.2 × 101.33/P; the difference is under 0.01%.</li>
+      <li>Use the <b>local station pressure</b> from a calibrated barometer. Weather-service and airport readings are usually corrected to sea level and can be several percent too high at elevation.</li>
+      <li>Use the air temperature inside or right next to the chamber after it has come to equilibrium with the phantom or water, not the room thermostat.</li>
+      <li>The correction assumes a vented chamber and dry-air behavior; no humidity correction is needed for 20–80% relative humidity.</li>
+    </ul>
+  </div>
+</div></main>
+
+<footer><div class="wrap">
+  <span class="copy">&copy; 2026, Nicholas Bakken, MS, RHPII</span>
+  <a href="./">nbakken81.github.io</a>
+</div></footer>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var KPA = { mmHg: 101.325/760, kPa: 1, hPa: 0.1, inHg: 3.386389, atm: 101.325, psi: 6.894757 };
+  var DEC = { mmHg: 1, kPa: 2, hPa: 1, inHg: 2, atm: 4, psi: 2 };
+  var lastT = 'C', lastP = 'mmHg', lastText = '';
+
+  function toC(v, u){ return u === 'C' ? v : u === 'F' ? (v - 32) * 5 / 9 : v - 273.15; }
+  function fromC(c, u){ return u === 'C' ? c : u === 'F' ? c * 9 / 5 + 32 : c + 273.15; }
+  function num(id){ var v = parseFloat($(id).value); return isFinite(v) ? v : null; }
+  function fmt(v, d){ return v.toFixed(d); }
+  function refVals(){
+    var r = document.querySelector('input[name=ref]:checked').value;
+    if (r === 'custom') return { t0: num('t0'), p0: num('p0') };
+    return { t0: +r, p0: 101.325 };
+  }
+
+  // keep the value when switching units
+  $('tu').addEventListener('change', function(){ var v = num('t'); if (v !== null) $('t').value = fmt(fromC(toC(v, lastT), $('tu').value), 2).replace(/\.?0+$/, ''); lastT = $('tu').value; save(); calc(); });
+  $('pu').addEventListener('change', function(){ var v = num('p'); var u = $('pu').value; if (v !== null) $('p').value = (v * KPA[lastP] / KPA[u]).toFixed(DEC[u] + 1).replace(/\.?0+$/, ''); lastP = u; save(); calc(); });
+  [].forEach.call(document.querySelectorAll('input[name=ref]'), function(r){ r.addEventListener('change', function(){ $('custom').classList.toggle('on', r.value === 'custom' && r.checked); save(); calc(); }); });
+  ['t','p','m','t0','p0'].forEach(function(id){ $(id).addEventListener('input', calc); });
+
+  function calc(){
+    var T = num('t'), P = num('p'), tu = $('tu').value, pu = $('pu').value, ref = refVals(), M = num('m');
+    var msgs = [];
+    if (T === null || P === null || ref.t0 === null || ref.p0 === null) { $('out').textContent = '—'; $('outsub').textContent = 'Enter temperature and pressure'; $('work').textContent = ''; $('msgs').innerHTML = ''; lastText = ''; return; }
+    var tc = toC(T, tu), pk = P * KPA[pu];
+    $('tconv').textContent = '= ' + fmt(tc, 2) + ' °C  ·  ' + fmt(tc * 9 / 5 + 32, 1) + ' °F  ·  ' + fmt(tc + 273.15, 2) + ' K';
+    $('pconv').textContent = '= ' + fmt(pk / KPA.mmHg, 1) + ' mmHg  ·  ' + fmt(pk, 3) + ' kPa  ·  ' + fmt(pk / KPA.inHg, 2) + ' inHg';
+    if (tc + 273.15 <= 0) { $('out').textContent = '—'; $('outsub').textContent = 'Temperature is below absolute zero'; $('work').textContent = ''; $('msgs').innerHTML = ''; return; }
+    if (pk <= 0) { $('out').textContent = '—'; $('outsub').textContent = 'Pressure must be greater than zero'; $('work').textContent = ''; $('msgs').innerHTML = ''; return; }
+    var ctp = ((273.15 + tc) / (273.15 + ref.t0)) * (ref.p0 / pk);
+    $('out').textContent = ctp.toFixed(4);
+    var pct = (ctp - 1) * 100;
+    $('outsub').textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '% relative to reference conditions' + (M !== null ? '  ·  corrected reading ' + (M * ctp).toPrecision(6) : '');
+    var w = 'C_TP = (273.15 + ' + fmt(tc, 2) + ') / (273.15 + ' + ref.t0 + ') × ' + ref.p0 + ' / ' + fmt(pk, 3) + ' kPa\n'
+          + '     = ' + fmt(273.15 + tc, 2) + ' / ' + fmt(273.15 + ref.t0, 2) + ' × ' + fmt(ref.p0 / pk, 5) + '\n'
+          + '     = ' + ctp.toFixed(5);
+    if (M !== null) w += '\nM_corr = ' + M + ' × ' + ctp.toFixed(5) + ' = ' + (M * ctp).toPrecision(6);
+    $('work').textContent = w;
+    lastText = 'C_TP = ' + ctp.toFixed(4) + ' (T = ' + fmt(tc, 2) + ' °C, P = ' + fmt(pk / KPA.mmHg, 1) + ' mmHg / ' + fmt(pk, 3) + ' kPa; reference ' + ref.t0 + ' °C, ' + ref.p0 + ' kPa)' + (M !== null ? '; corrected reading ' + (M * ctp).toPrecision(6) : '');
+    if (tc < 15 || tc > 30) msgs.push('Temperature is outside the usual 15–30 °C range for a treatment or calibration room. Check the value and the unit.');
+    if (pk < 80 || pk > 106) msgs.push('Pressure is outside about 80–106 kPa (600–795 mmHg), the range expected at ground level in the US. Check the value and the unit.');
+    else if (pk > 102.5 && pk < 104.5) msgs.push('Pressure is above standard sea-level pressure. If it came from a weather service or airport, it may be corrected to sea level rather than the local station pressure.');
+    if (Math.abs(pct) > 5 && !msgs.length) msgs.push('C_TP differs from 1 by more than 5%. That is possible at high elevation, but worth double-checking.');
+    $('msgs').innerHTML = '';
+    msgs.forEach(function(m){ var d = document.createElement('div'); d.className = 'msg warn'; d.textContent = m; $('msgs').appendChild(d); });
+  }
+
+  $('copy').addEventListener('click', function(){
+    if (!lastText) return;
+    var done = function(){ $('copy').textContent = 'Copied'; setTimeout(function(){ $('copy').textContent = 'Copy result'; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(lastText).then(done, function(){});
+  });
+
+  function save(){ try { localStorage.setItem('ctp.prefs', JSON.stringify({ tu: $('tu').value, pu: $('pu').value, ref: document.querySelector('input[name=ref]:checked').value, t0: $('t0').value, p0: $('p0').value })); } catch (e) {} }
+  try {
+    var s = JSON.parse(localStorage.getItem('ctp.prefs') || 'null');
+    if (s) {
+      if (s.t0) $('t0').value = s.t0; if (s.p0) $('p0').value = s.p0;
+      var r = document.querySelector('input[name=ref][value="' + s.ref + '"]'); if (r) { r.checked = true; $('custom').classList.toggle('on', s.ref === 'custom'); }
+      if (s.tu && s.tu !== 'C') { $('tu').value = s.tu; $('t').value = fmt(fromC(22, s.tu), 1); lastT = s.tu; }
+      if (s.pu && s.pu !== 'mmHg' && KPA[s.pu]) { $('pu').value = s.pu; $('p').value = (101.325 / KPA[s.pu]).toFixed(DEC[s.pu]); lastP = s.pu; }
+    }
+  } catch (e) {}
+  calc();
+})();
+</script>
+</body>
+</html>
