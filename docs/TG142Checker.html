@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TG-142 Linac QA Report Checker</title>
+<meta name="claude:search" content="TG-142 linac QA report checker: upload annual or monthly QA reports (PDF, XLSX, XLSM) and screen them for failed results, missing TG-142 tests, math errors, loose tolerances and records problems; export a PDF review.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<style>
+:root{--navy:#1B2A4A;--navy2:#2A3D63;--amber:#D9922E;--amber2:#F3D9AE;--cream:#FBF7EE;--cream2:#F3ECDC;--ink:#23272F;--muted:#5E6470;--rule:#D8D0BE;--red:#A83232;--grey:#7A7F88;--green:#3C6E47;--card:#FFFDF8}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
+header.band{background:var(--navy);color:#fff;padding:18px 28px 14px;border-bottom:4px solid var(--amber);display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header.band h1{margin:0;font-size:22px;letter-spacing:.2px}
+header.band .sub{color:#d9deea;font-size:13px;margin-top:3px}
+header.band .tag{color:var(--amber);font-size:11px;font-weight:700;letter-spacing:1.6px}
+main{max-width:1280px;margin:0 auto;padding:20px 24px 60px}
+.grid{display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:20px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.card h2{margin:0 0 10px;font-size:15px;color:var(--navy);display:flex;align-items:center;gap:8px}
+.card h2 .n{background:var(--navy);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+select,input[type=text],input[type=month],input[type=number],textarea{width:100%;padding:7px 9px;border:1px solid var(--rule);border-radius:6px;background:#fff;font:inherit;color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{font-size:12px;color:var(--muted);background:var(--cream2);border-left:3px solid var(--amber);padding:6px 9px;border-radius:4px;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--rule);background:#fff;border-radius:14px;padding:3px 10px;font-size:12px;cursor:pointer;user-select:none}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chip.custom::after{content:" ×";opacity:.7}
+.addbeam{display:flex;gap:6px;margin-top:6px}
+.addbeam input{flex:1}
+.feats{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:12.5px}
+.feats label{display:flex;gap:6px;align-items:center;padding:2px 0;cursor:pointer}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--navy);background:#fff;color:var(--navy);padding:7px 13px;font-weight:600}
+button.primary{background:var(--navy);color:#fff}
+button.amber{background:var(--amber);border-color:var(--amber);color:#1b1b1b}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.small{padding:4px 9px;font-size:12px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.drop{border:2px dashed var(--amber);background:#fff;border-radius:10px;padding:22px;text-align:center;cursor:pointer;transition:background .15s}
+.drop.over{background:var(--amber2)}
+.drop b{color:var(--navy)}
+.files{margin-top:8px;font-size:13px}
+.files div{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dotted var(--rule)}
+.files span.x{cursor:pointer;color:var(--red);font-weight:700;padding:0 6px}
+#progress{font-size:12.5px;color:var(--muted);margin-top:8px;min-height:18px}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+@media (max-width:700px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.tile{background:#fff;border:1px solid var(--rule);border-radius:9px;padding:10px 12px;cursor:pointer}
+.tile .v{font-size:26px;font-weight:700;color:var(--navy);line-height:1.1}
+.tile .l{font-size:12px;color:var(--muted)}
+.tile.red .v{color:var(--red)} .tile.amb .v{color:#a8650f}
+.meta{font-size:13px;color:var(--muted);margin-bottom:10px}
+.sec{margin:18px 0 8px;display:flex;align-items:baseline;gap:10px}
+.sec h3{margin:0;color:var(--navy);font-size:16px}
+.sec .c{font-size:12px;color:var(--muted)}
+table.res{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--rule);font-size:12.5px}
+table.res th{background:var(--navy);color:#fff;text-align:left;font-weight:600;padding:6px 7px;font-size:12px}
+table.res td{padding:6px 7px;border-top:1px solid var(--rule);vertical-align:top}
+table.res tr:nth-child(even) td{background:var(--cream)}
+table.res tr.off td{opacity:.42}
+table.res td.fd[contenteditable]:focus{outline:2px solid var(--amber);background:#fffaf0}
+.st{display:inline-block;border-radius:10px;padding:2px 8px;color:#fff;font-size:11px;font-weight:700;white-space:nowrap}
+.src{display:inline-block;font-size:10px;font-weight:700;color:var(--navy);background:var(--amber2);border-radius:4px;padding:0 4px;margin-left:4px}
+details.ex{margin-top:4px}
+details.ex summary{font-size:11px;color:var(--muted);cursor:pointer}
+details.ex code{display:block;white-space:pre-wrap;font-size:11px;background:var(--cream2);padding:4px 6px;border-radius:4px;margin-top:3px}
+.na{background:var(--cream2);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;font-size:12.5px}
+.empty{color:var(--muted);font-style:italic;font-size:13px;padding:6px 2px}
+.hidden{display:none!important}
+.calc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px}
+.calc label{font-size:11.5px;color:var(--muted)}
+.calc input{padding:5px 7px}
+.out{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:var(--cream2);border-radius:6px;padding:8px 10px;margin-top:8px;white-space:pre-wrap}
+.claudebox{border:1px solid var(--amber);background:#fffaf0}
+a.btnlink{display:inline-block;text-decoration:none;font-weight:600;border-radius:7px;padding:7px 13px;border:1px solid var(--navy);background:var(--navy);color:#fff}
+a.btnlink:hover{background:var(--navy2)}
+header.band a.open{display:inline-block;margin-top:6px;color:#fff;font-size:12px;font-weight:600;text-decoration:none;border:1px solid var(--amber);border-radius:6px;padding:3px 9px}
+header.band a.open:hover{background:var(--navy2)}
+#deepStatus{font-size:12.5px;color:var(--muted);margin-top:6px;white-space:pre-wrap}
+.disc{font-size:12px;color:var(--muted);margin-top:24px;border-top:1px solid var(--rule);padding-top:10px}
+.addform{display:grid;grid-template-columns:150px 1fr 1fr;gap:6px 10px;margin-top:8px}
+.addform textarea{grid-column:1 / -1}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;z-index:9;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+<header class="band">
+  <div>
+    <h1>TG-142 Linac QA Report Checker</h1>
+    <div class="sub">Upload an annual or monthly QA report. Get failed results, missing tests, math errors, loose tolerances and records issues, then export a PDF review.</div>
+  </div>
+  <div style="text-align:right"><div class="tag">INSPECTION WORKING NOTES</div><a class="open hidden" id="openClaudeTop" href="https://claude.ai/artifact/KgqhUBwA3QhznfH8poZzu2" target="_blank" rel="noopener" title="Opens the copy of this page published in Claude, where deep review works">Open in Claude for deep review ↗</a></div>
+</header>
+<main>
+<div class="grid">
+<section>
+  <div class="card">
+    <h2><span class="n">1</span>Treatment unit</h2>
+    <label class="f" for="savedSel">Saved units</label>
+    <div style="display:flex;gap:6px"><select id="savedSel"><option value="">— none saved —</option></select><button class="small" id="delSaved" title="Delete the selected saved unit">Delete</button></div>
+    <label class="f" for="model">Accelerator</label>
+    <select id="model"></select>
+    <div id="modelNote" class="note hidden"></div>
+    <div class="row2">
+      <div><label class="f" for="sn">Serial number</label><input type="text" id="sn" placeholder="e.g. 1258"></div>
+      <div><label class="f" for="facility">Facility / licensee</label><input type="text" id="facility" placeholder="optional"></div>
+    </div>
+    <div class="row2">
+      <div><label class="f" for="rtype">Report type</label><select id="rtype"><option value="auto">Detect automatically</option><option value="annual">Annual</option><option value="monthly">Monthly</option></select></div>
+      <div><label class="f" for="period">Month (blank = detect)</label><input type="month" id="period"></div>
+    </div>
+    <label class="f">Photon beams in clinical use</label>
+    <div class="chips" id="phChips"></div>
+    <div class="addbeam"><input type="text" id="phAdd" placeholder="Add another, e.g. 6SRS"><button class="small" id="phAddBtn">Add</button></div>
+    <label class="f">Electron energies in clinical use (MeV)</label>
+    <div class="chips" id="elChips"></div>
+    <div class="addbeam"><input type="text" id="elAdd" placeholder="Add another, e.g. 22"><button class="small" id="elAddBtn">Add</button></div>
+    <label class="f">Equipment and techniques in clinical use</label>
+    <div class="feats" id="feats"></div>
+    <div class="note" id="tierNote"></div>
+    <div class="btns"><button class="small" id="saveUnit">Save this unit</button></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span>QA report</h2>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose report files"><b>Drop files here</b> or click to choose<br><span style="font-size:12px;color:var(--muted)">PDF, XLSX or XLSM. Add several files to check them as one report (for example, a workbook plus separate PDFs).</span></div>
+    <input type="file" id="file" multiple accept=".pdf,.xlsx,.xlsm,application/pdf" class="hidden">
+    <div class="files" id="files"></div>
+    <div class="btns"><button class="primary" id="run" disabled>Analyze report</button></div>
+    <div id="progress"></div>
+  </div>
+
+  <div class="card">
+    <h2>TG-51 quick check</h2>
+    <details><summary style="cursor:pointer;font-size:13px;color:var(--navy)">Recalculate correction factors from a worksheet</summary>
+    <div class="calc" id="calc" style="margin-top:8px">
+      <div><label>Temp (°C)</label><input type="number" step="any" id="c_T" value="22"></div>
+      <div><label>Pressure (mmHg)</label><input type="number" step="any" id="c_P" value="760"></div>
+      <div><label>Pelec</label><input type="number" step="any" id="c_pe" value="1.000"></div>
+      <div><label>M raw (+V)</label><input type="number" step="any" id="c_Mp"></div>
+      <div><label>M (−V)</label><input type="number" step="any" id="c_Mn"></div>
+      <div><label>M low V (ML)</label><input type="number" step="any" id="c_ML"></div>
+      <div><label>V high</label><input type="number" step="any" id="c_VH" value="300"></div>
+      <div><label>V low</label><input type="number" step="any" id="c_VL" value="150"></div>
+      <div><label>k<sub>Q</sub></label><input type="number" step="any" id="c_kQ"></div>
+      <div><label>N<sub>D,w</sub> (cGy/nC)</label><input type="number" step="any" id="c_N"></div>
+      <div><label>MU delivered</label><input type="number" step="any" id="c_MU" value="100"></div>
+      <div><label>Report's Mcorr (opt.)</label><input type="number" step="any" id="c_Mr"></div>
+      <div><label>Electron I50 (cm)</label><input type="number" step="any" id="c_I50"></div>
+    </div>
+    <div class="out" id="calcOut">Enter readings to see PTP, Pion, Ppol, corrected M and dose.</div>
+    </details>
+  </div>
+</section>
+
+<section>
+  <div class="card" id="resultsCard">
+    <h2>Results</h2>
+    <div id="noResults" class="empty">Set up the unit, add a report, and choose Analyze. Everything runs in this browser; files aren't uploaded anywhere unless you choose Deep review.</div>
+    <div id="results" class="hidden">
+      <div class="meta" id="meta"></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="btns" style="margin-top:0">
+        <button class="amber" id="pdfBtn">Create PDF review</button>
+        <button id="copyBtn">Copy as text</button>
+        <button id="addBtn">Add an item</button>
+      </div>
+      <div id="addForm" class="hidden card" style="margin-top:10px;background:var(--cream2)">
+        <div class="addform">
+          <select id="af_sec"><option value="fail">Failed / flagged</option><option value="missing">Missing test</option><option value="math">Math</option><option value="looser">Looser tolerance</option><option value="records">Records</option></select>
+          <input type="text" id="af_test" placeholder="Test">
+          <input type="text" id="af_loc" placeholder="Where (page, sheet)">
+          <select id="af_status"><option>Fail</option><option>Possible fail</option><option>Missing</option><option>Looser</option><option>Error</option><option>Verify</option><option>Note</option><option>Records</option></select>
+          <input type="text" id="af_req" placeholder="TG-142 requirement" style="grid-column:2 / -1">
+          <textarea id="af_find" placeholder="Finding"></textarea>
+        </div>
+        <div class="btns"><button class="primary small" id="af_ok">Add</button><button class="small" id="af_cancel">Cancel</button></div>
+      </div>
+      <div class="card claudebox" style="margin-top:12px" id="deepCard">
+        <h2>Deep review with Claude</h2>
+        <div style="font-size:13px">Sends the extracted report text, the unit setup and the rule-based findings to Claude for a full read. Claude adds what the rules missed (image-only pages are not sent) and marks likely false positives. Takes a minute or two.</div>
+        <div class="btns"><button class="primary" id="deepBtn">Run deep review</button><a class="btnlink hidden" id="openClaude" href="https://claude.ai/artifact/KgqhUBwA3QhznfH8poZzu2" target="_blank" rel="noopener">Open in Claude for deep review ↗</a><button id="promptBtn">Copy review prompt</button></div>
+        <div id="deepStatus"></div>
+      </div>
+      <label class="f" for="notes">Inspector notes (included in the PDF)</label>
+      <textarea id="notes" placeholder="Optional"></textarea>
+      <div id="sections"></div>
+    </div>
+  </div>
+  <div class="disc">Automated screening aid. It reads report text with fixed rules and can miss items or flag items that are fine; scanned pages, screenshots and images inside workbooks can't be read. Confirm each item against the source report before citing it. Tolerances follow AAPM TG-142 (Klein et al., Med Phys 36(9):4197–4212, 2009), Tables II–VI, using the tier set by the IMRT and SRS/SBRT options. Click a finding to edit its wording; untick a row to leave it out of the PDF.</div>
+</section>
+</div>
+</main>
+
+<script>
+/* TG-142 QA report checker – analysis engine (no DOM). Rule-based screening of extracted report text. */
+const TGC = (() => {
+  'use strict';
+  const J = p => `TG-142 ${p}`;
+
+  // ---------- machine catalog ----------
+  const F0 = { imrt: true, srs: false, gating: false, tbi: false, light: true, jaws: true, pwedge: false, edw: true, comp: false, tray: true,
+    reticle: true, odi: true, couchRot: true, laserGuard: true, backup: false, mlc: true, kvPlanar: true, kvCBCT: true, mvPlanar: true,
+    mvCBCT: false, epidTravel: true, electrons: true };
+  const M = (vendor, name, photons, electrons, over, note) => ({ vendor, name, photons, electrons, f: Object.assign({}, F0, over || {}), note });
+  const MACHINES = [
+    M('Varian', 'TrueBeam', ['6X', '10X', '15X', '6FFF', '10FFF'], ['6', '9', '12', '16', '20'], { laserGuard: false }),
+    M('Varian', 'TrueBeam STx', ['6X', '10X', '15X', '6FFF', '10FFF'], [], { srs: true, laserGuard: false, electrons: false }),
+    M('Varian', 'Edge', ['6X', '10X', '6FFF', '10FFF'], [], { srs: true, laserGuard: false, electrons: false }),
+    M('Varian', 'VitalBeam', ['6X', '10X', '15X', '6FFF'], ['6', '9', '12', '16', '20'], { laserGuard: false }),
+    M('Varian', 'Halcyon', ['6FFF'], [], { light: false, jaws: false, edw: false, tray: false, reticle: false, odi: false, couchRot: false, laserGuard: false, mvCBCT: true, epidTravel: false, electrons: false }),
+    M('Varian', 'Ethos', ['6FFF'], [], { light: false, jaws: false, edw: false, tray: false, reticle: false, odi: false, couchRot: false, laserGuard: false, mvCBCT: true, epidTravel: false, electrons: false }),
+    M('Varian', 'Trilogy', ['6X', '15X'], ['6', '9', '12', '16', '18'], { pwedge: true, srs: false }),
+    M('Varian', 'Novalis Tx', ['6X', '15X', '6SRS'], ['6', '9', '12', '16', '20'], { pwedge: true, srs: true }),
+    M('Varian', 'Clinac iX', ['6X', '18X'], ['6', '9', '12', '16', '20'], { pwedge: true }),
+    M('Varian', 'Clinac 21EX / 23EX', ['6X', '18X'], ['6', '9', '12', '16', '20'], { pwedge: true, kvPlanar: false, kvCBCT: false }),
+    M('Varian', 'Clinac 2100C/D', ['6X', '18X'], ['6', '9', '12', '16', '20'], { pwedge: true, kvPlanar: false, kvCBCT: false }),
+    M('Varian', 'Unique', ['6X'], [], { pwedge: true, kvPlanar: false, kvCBCT: false, electrons: false }),
+    M('Elekta', 'Versa HD', ['6X', '10X', '6FFF', '10FFF'], ['6', '9', '12', '15'], { edw: false, pwedge: true, laserGuard: false }, 'Motorized (universal) wedge: treat as Table IV wedge if used.'),
+    M('Elekta', 'Infinity', ['6X', '10X', '6FFF'], ['6', '9', '12', '15'], { edw: false, pwedge: true, laserGuard: false }),
+    M('Elekta', 'Synergy', ['6X', '10X', '18X'], ['6', '9', '12', '15', '18'], { edw: false, pwedge: true, backup: true, laserGuard: false }),
+    M('Elekta', 'Harmony', ['6X', '10X'], [], { edw: false, pwedge: true, laserGuard: false, electrons: false }),
+    M('Elekta', 'Precise', ['6X', '10X'], ['6', '9', '12', '15'], { edw: false, pwedge: true, backup: true, laserGuard: false, kvCBCT: false }),
+    M('Elekta', 'Unity (MR-linac)', ['7FFF'], [], { light: false, jaws: true, edw: false, tray: false, reticle: false, odi: false, couchRot: false, laserGuard: false, kvPlanar: false, kvCBCT: false, epidTravel: false, electrons: false },
+      'MR-linac: TG-142 applies only in part; use MR-linac-specific guidance alongside it.'),
+    M('Siemens', 'Artiste / Oncor / Primus', ['6X', '18X'], ['6', '9', '12', '15', '18'], { edw: true, pwedge: true, laserGuard: false, kvPlanar: false }, 'Virtual wedge: Table IV applies.'),
+    M('Accuray', 'TomoTherapy / Radixact', ['6FFF'], [], { light: false, jaws: true, edw: false, tray: false, reticle: false, odi: false, couchRot: false, laserGuard: false, kvPlanar: false, kvCBCT: false, mvCBCT: true, electrons: false },
+      'Helical tomotherapy QA is governed by AAPM TG-148, not TG-142. Results here are indicative only.'),
+    M('Accuray', 'CyberKnife', ['6FFF'], [], { srs: true, light: false, jaws: false, edw: false, tray: false, reticle: false, odi: false, couchRot: false, laserGuard: false, kvCBCT: false, mvPlanar: false, epidTravel: false, electrons: false },
+      'Robotic radiosurgery QA is governed by AAPM TG-135, not TG-142. Results here are indicative only.'),
+    M('ViewRay', 'MRIdian', ['6FFF'], [], { light: false, edw: false, tray: false, reticle: false, odi: false, couchRot: false, laserGuard: false, kvPlanar: false, kvCBCT: false, epidTravel: false, electrons: false },
+      'MR-linac: TG-142 applies only in part.'),
+    M('Other', 'Other / not listed', ['6X'], [], {}),
+  ];
+
+  // ---------- TG-142 test catalog ----------
+  // tol: [nonIMRT, IMRT, SRS/SBRT] display text; num: [{v,u}] per tier (null = no numeric check)
+  const pct = v => ({ v, u: '%' }), mm = v => ({ v, u: 'mm' }), deg = v => ({ v, u: '°' });
+  const T = (id, freq, table, page, group, name, tol, num, req, rx, extra) =>
+    Object.assign({ id, freq, table, page, group, name, tol, num, req, rx }, extra || {});
+  const all = t => [t, t, t];
+  const ph = /\b(photon|x-?ray|\d{1,2}\s?(?:MV|X)\b|FFF)/i, el = /(electron|\bMeV\b|\b\d{1,2}\s?e\b)/i;
+  const MV = /(\bMV\b(?!\s?CBCT)|EPID|portal|Las ?Vegas|PIPS|QC-?3|aS\d{3,4}|iView)/i, KV = /(\bkV\b|Leeds|TOR\s?18|OBI|planar kV|radiograph|fluoro)/i, CB = /(CBCT|cone[- ]?beam|Cat ?Phan|XVI|CT Imaging QA)/i;
+
+  const CAT = [
+    // ----- monthly, Table II -----
+    T('m_xout', 'monthly', 'II', 'p. 4200', 'Dosimetry', 'X-ray output constancy', all('2%'), all(pct(2)), p => true,
+      [/output/i], { ctx: ph, perBeam: 'photon' }),
+    T('m_eout', 'monthly', 'II', 'p. 4200', 'Dosimetry', 'Electron output constancy', all('2%'), all(pct(2)), p => p.f.electrons && p.electrons.length,
+      [/output/i], { ctx: el, perBeam: 'electron' }),
+    T('m_backup', 'monthly', 'II', 'p. 4200', 'Dosimetry', 'Backup monitor chamber constancy', all('2%'), all(pct(2)), p => true,
+      [/back-?up (monitor|chamber|MU|dose)|monitor chamber 2|\bMU ?2\b|secondary (monitor|chamber)|dose (channel|chamber) ?2/i]),
+    T('m_drout', 'monthly', 'II', 'p. 4200', 'Dosimetry', 'Typical dose rate output constancy', ['NA', '2% at IMRT dose rate', '2% at stereo dose rate, MU'], [null, pct(2), pct(2)],
+      p => p.f.imrt || p.f.srs, [/dose[- ]?rate/i], { ctx: /output|MU\/min|constancy/i }),
+    T('m_xprof', 'monthly', 'II', 'p. 4200', 'Dosimetry', 'Photon beam profile constancy', all('1%'), all(pct(1)), p => true,
+      [/flat+ness|symmetry|profile constancy|beam profile/i], { ctx: ph, perBeam: 'photon' }),
+    T('m_eprof', 'monthly', 'II', 'p. 4200', 'Dosimetry', 'Electron beam profile constancy', all('1%'), all(pct(1)), p => p.f.electrons && p.electrons.length,
+      [/flat+ness|symmetry|profile/i], { ctx: el, perBeam: 'electron' }),
+    T('m_eenergy', 'monthly', 'II', 'p. 4200', 'Dosimetry', 'Electron beam energy constancy', all('2% / 2 mm'), all(pct(2)), p => p.f.electrons && p.electrons.length,
+      [/energy|R ?50|I ?50|R ?90|d ?50|depth ratio/i], { ctx: el, perBeam: 'electron' }),
+    T('m_lightrad', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Light/radiation field coincidence', all('2 mm or 1% on a side'), all(mm(2)), p => p.f.light,
+      [/light[- \/]*(?:field)?[- \/]*(?:vs\.?|to|and)?[- \/]*rad|light\/rad|radiation field coincidence/i]),
+    T('m_lightasym', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Light/radiation coincidence, asymmetric', all('1 mm or 1% on a side'), all(mm(1)), p => p.f.light,
+      [/asym/i], { ctx: /light|rad/i }),
+    T('m_ptr', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Distance check device for lasers vs. front pointer', all('1 mm'), all(mm(1)), p => p.f.odi,
+      [/front pointer|mechanical pointer|distance check (device)?/i]),
+    T('m_gantry', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Gantry angle indicators', all('1.0°'), all(deg(1)), p => true,
+      [/gantry (angle|rotation|indicator|readout)|gantry angles?\b/i]),
+    T('m_coll', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Collimator angle indicators', all('1.0°'), all(deg(1)), p => true,
+      [/collimat(or|ion) (angle|rotation|indicator|readout)|collimator angles?\b|coll(imator|imation)? rotation offset/i]),
+    T('m_tray', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Accessory trays (port film graticule tray)', all('2 mm'), all(mm(2)), p => p.f.tray,
+      [/accessory tray|graticule|port film|block(ing)? tray|tray alignment/i]),
+    T('m_jawsym', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Jaw position indicators, symmetric', all('2 mm'), all(mm(2)), p => p.f.jaws,
+      [/field size|jaw (position|indicator|setting)|collimator size|symmetric fields?/i]),
+    T('m_jawasym', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Jaw position indicators, asymmetric', all('1 mm'), all(mm(1)), p => p.f.jaws,
+      [/asymmetric|half[- ]beam|independent jaw|\bX1\b.*\bX2\b|\bY1\b.*\bY2\b/i]),
+    T('m_xhair', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Cross-hair centering (walkout)', all('1 mm'), all(mm(1)), p => p.f.reticle,
+      [/cross[- ]?hair|walk ?out|reticle/i]),
+    T('m_couch', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Treatment couch position indicators', ['2 mm / 1°', '2 mm / 1°', '1 mm / 0.5°'], [mm(2), mm(2), mm(1)], p => true,
+      [/(couch|table)[^\n]{0,40}(position|readout|indicator|shift|travel|lat|long|vert)|couch shift/i]),
+    T('m_wedgepl', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Wedge placement accuracy', all('2 mm'), all(mm(2)), p => p.f.pwedge,
+      [/wedge (placement|position|centering|alignment)/i]),
+    T('m_comp', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Compensator placement accuracy', all('1 mm'), all(mm(1)), p => p.f.comp, [/compensator/i]),
+    T('m_latch', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Latching of wedges, blocking tray', all('Functional'), all(null), p => p.f.pwedge || p.f.tray,
+      [/latch|lock(ing)? (of )?(the )?(wedge|tray)|tray (lock|interlock)/i]),
+    T('m_lasers', 'monthly', 'II', 'p. 4200', 'Mechanical', 'Localizing lasers', ['±2 mm', '±1 mm', '<±1 mm'], [mm(2), mm(1), mm(1)], p => true, [/laser/i],
+      { notRx: /laser ?guard/i }),
+    T('m_lguard', 'monthly', 'II', 'p. 4200', 'Safety', 'Laser guard-interlock test', all('Functional'), all(null), p => p.f.laserGuard,
+      [/laser ?guard|touch ?guard|collision (interlock|detection|guard)/i]),
+    T('m_gout', 'monthly', 'II', 'p. 4200', 'Respiratory gating', 'Gating: beam output constancy', all('2%'), all(pct(2)), p => p.f.gating,
+      [/gat(ed|ing)[^\n]{0,40}output|output[^\n]{0,40}gat(ed|ing)/i]),
+    T('m_gctl', 'monthly', 'II', 'p. 4200', 'Respiratory gating', 'Gating: phase, amplitude beam control', all('Functional'), all(null), p => p.f.gating,
+      [/(phase|amplitude)[^\n]{0,40}(beam|control|gat)/i]),
+    T('m_gmon', 'monthly', 'II', 'p. 4200', 'Respiratory gating', 'Gating: in-room respiratory monitoring system', all('Functional'), all(null), p => p.f.gating,
+      [/respiratory monitor|RPM|RGSC|Anzai|camera (system|function)|monitoring system/i]),
+    T('m_gint', 'monthly', 'II', 'p. 4200', 'Respiratory gating', 'Gating interlock', all('Functional'), all(null), p => p.f.gating,
+      [/gat(ed|ing)[^\n]{0,40}interlock|interlock[^\n]{0,40}gat/i]),
+    // ----- monthly, Table IV / V / VI -----
+    T('m_edw', 'monthly', 'IV', 'p. 4202', 'Wedges', 'Dynamic/virtual wedge factor (45° or 60°), all energies', all('2%'), all(pct(2)), p => p.f.edw,
+      [/EDW|dynamic wedge|virtual wedge|universal wedge|motori[sz]ed wedge|wedge factor/i], { perBeam: 'photon' }),
+    T('m_mlc2p', 'monthly', 'V', 'p. 4202', 'MLC', 'MLC setting vs. radiation field, two patterns', ['2 mm', 'NA', 'NA'], [mm(2), null, null], p => p.f.mlc && !p.f.imrt,
+      [/MLC[^\n]{0,40}(pattern|field size|setting)/i]),
+    T('m_backupd', 'monthly', 'V', 'p. 4202', 'MLC', 'Backup diaphragm settings', all('2 mm'), all(mm(2)), p => p.f.backup, [/back-?up (diaphragm|jaw)/i]),
+    T('m_speed', 'monthly', 'V', 'p. 4202', 'MLC', 'MLC travel speed', ['NA', 'Loss of leaf speed >0.5 cm/s', 'Loss of leaf speed >0.5 cm/s'], all(null), p => p.f.mlc && p.f.imrt,
+      [/leaf speed|travel speed|MLC speed/i]),
+    T('m_pf', 'monthly', 'V', 'p. 4202', 'MLC', 'Leaf position accuracy, four cardinal gantry angles', ['NA', '1 mm', '1 mm'], [null, mm(1), mm(1)], p => p.f.mlc && p.f.imrt,
+      [/picket|strip test|leaf position|garden fence|MLC QA Results/i]),
+    T('m_mviso', 'monthly', 'VI', 'p. 4203', 'Imaging', 'MV imaging and treatment coordinate coincidence (four cardinal angles)', ['≤2 mm', '≤2 mm', '≤1 mm'], [mm(2), mm(2), mm(1)], p => p.f.mvPlanar,
+      [/winston|\bWL\b|isocent|coincid/i], { ctx: MV }),
+    T('m_mvscale', 'monthly', 'VI', 'p. 4203', 'Imaging', 'MV planar scaling', all('≤2 mm'), all(mm(2)), p => p.f.mvPlanar, [/scaling|magnification|distance accuracy/i], { ctx: MV }),
+    T('m_mvres', 'monthly', 'VI', 'p. 4203', 'Imaging', 'MV planar spatial resolution', all('Baseline'), all(null), p => p.f.mvPlanar, [/spatial resolution|MTF|lp\/mm|high contrast/i], { ctx: MV }),
+    T('m_mvcon', 'monthly', 'VI', 'p. 4203', 'Imaging', 'MV planar contrast', all('Baseline'), all(null), p => p.f.mvPlanar, [/contrast|CNR|visible (objects|holes)/i], { ctx: MV }),
+    T('m_mvuni', 'monthly', 'VI', 'p. 4203', 'Imaging', 'MV planar uniformity and noise', all('Baseline'), all(null), p => p.f.mvPlanar, [/uniformity|noise/i], { ctx: MV }),
+    T('m_kviso', 'monthly', 'VI', 'p. 4203', 'Imaging', 'kV imaging and treatment coordinate coincidence', ['≤2 mm', '≤2 mm', '≤1 mm'], [mm(2), mm(2), mm(1)], p => p.f.kvPlanar,
+      [/isocent|coincid|cardinal|2D\/2D|kV iso/i], { ctx: KV }),
+    T('m_kvscale', 'monthly', 'VI', 'p. 4203', 'Imaging', 'kV planar scaling', ['≤2 mm', '≤2 mm', '≤1 mm'], [mm(2), mm(2), mm(1)], p => p.f.kvPlanar, [/scaling|magnification|distance accuracy/i], { ctx: KV }),
+    T('m_kvres', 'monthly', 'VI', 'p. 4203', 'Imaging', 'kV planar spatial resolution', all('Baseline'), all(null), p => p.f.kvPlanar, [/spatial resolution|MTF|lp\/mm/i], { ctx: KV }),
+    T('m_kvcon', 'monthly', 'VI', 'p. 4203', 'Imaging', 'kV planar contrast', all('Baseline'), all(null), p => p.f.kvPlanar, [/contrast|CNR/i], { ctx: KV }),
+    T('m_kvuni', 'monthly', 'VI', 'p. 4203', 'Imaging', 'kV planar uniformity and noise', all('Baseline'), all(null), p => p.f.kvPlanar, [/uniformity|noise/i], { ctx: KV }),
+    T('m_cbgeo', 'monthly', 'VI', 'p. 4203', 'Imaging', 'CBCT geometric distortion', ['≤2 mm', '≤2 mm', '≤1 mm'], [mm(2), mm(2), mm(1)], p => p.f.kvCBCT || p.f.mvCBCT,
+      [/geometric|distortion|spatial linearity|scaling/i], { ctx: CB }),
+    T('m_cbres', 'monthly', 'VI', 'p. 4203', 'Imaging', 'CBCT spatial resolution', all('Baseline'), all(null), p => p.f.kvCBCT || p.f.mvCBCT, [/spatial resolution|MTF|lp\/(mm|cm)/i], { ctx: CB }),
+    T('m_cbcon', 'monthly', 'VI', 'p. 4203', 'Imaging', 'CBCT contrast', all('Baseline'), all(null), p => p.f.kvCBCT || p.f.mvCBCT, [/contrast|CNR|low contrast/i], { ctx: CB }),
+    T('m_cbhu', 'monthly', 'VI', 'p. 4203', 'Imaging', 'CBCT HU constancy', all('Baseline'), all(null), p => p.f.kvCBCT || p.f.mvCBCT, [/\bHU\b|hounsfield|CT number/i], { ctx: CB }),
+    T('m_cbuni', 'monthly', 'VI', 'p. 4203', 'Imaging', 'CBCT uniformity and noise', all('Baseline'), all(null), p => p.f.kvCBCT || p.f.mvCBCT, [/uniformity|noise/i], { ctx: CB }),
+    T('m_mvcbct', 'monthly', 'VI', 'p. 4203', 'Imaging', 'MV CBCT image quality (if MV CBCT is used)', all('Baseline'), all(null), p => p.f.mvCBCT,
+      [/MV ?CBCT|MV cone|MVCT|megavoltage (CBCT|cone)/i]),
+    // ----- annual, Table III -----
+    T('a_xflat', 'annual', 'III', 'p. 4201', 'Dosimetry', 'X-ray flatness change from baseline', all('1%'), all(pct(1)), p => true, [/flat+ness/i], { ctx: ph, perBeam: 'photon' }),
+    T('a_xsym', 'annual', 'III', 'p. 4201', 'Dosimetry', 'X-ray symmetry change from baseline', all('±1%'), all(pct(1)), p => true, [/symmetry/i], { ctx: ph, perBeam: 'photon' }),
+    T('a_eflat', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Electron flatness change from baseline', all('1%'), all(pct(1)), p => p.f.electrons && p.electrons.length, [/flat+ness/i], { ctx: el, perBeam: 'electron' }),
+    T('a_esym', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Electron symmetry change from baseline', all('±1%'), all(pct(1)), p => p.f.electrons && p.electrons.length, [/symmetry/i], { ctx: el, perBeam: 'electron' }),
+    T('a_srsarc', 'annual', 'III', 'p. 4201', 'Dosimetry', 'SRS arc rotation mode (0.5–10 MU/deg)', ['NA', 'NA', '1.0 MU or 2%; 1.0° or 2%'], all(null), p => p.f.srs,
+      [/SRS arc|arc rotation|MU\/deg/i]),
+    T('a_tg51', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Output calibration (TG-51)', all('±1% (absolute)'), all(pct(1)), p => true,
+      [/TG-?51|absorbed dose calibration|N\s?_?D,?\s?w|\bNDW\b|\bk\s?_?Q\b|reference dosimetry/i], { perBeam: 'all' }),
+    T('a_of', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Field-size dependent output factors (photons)', all('2% for <4×4 cm²; 1% for ≥4×4 cm²'), all(pct(1)), p => true,
+      [/output factor|S\s?c\s?,?\s?p\b|Scp\b|total scatter|field[- ]size dependen/i], { perBeam: 'photon' }),
+    T('a_cone', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Electron applicator output factors', all('±2% from baseline'), all(pct(2)), p => p.f.electrons && p.electrons.length,
+      [/(applicator|cone)[^\n]{0,30}(factor|output)|cone factor|applicator factor/i], { perBeam: 'electron' }),
+    T('a_xq', 'annual', 'III', 'p. 4201', 'Dosimetry', 'X-ray beam quality (PDD10 or TMR20,10)', all('±1% from baseline'), all(pct(1)), p => true,
+      [/PDD\s?\(?10|%\s?dd\s?\(?10|\bd10\b|TPR\s?20|TMR\s?20|beam quality|depth dose/i], { perBeam: 'photon' }),
+    T('a_eq', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Electron beam quality (R50)', all('±1 mm'), all(mm(1)), p => p.f.electrons && p.electrons.length,
+      [/R\s?_?50|I\s?_?50|d\s?_?50|electron (energy|beam quality)/i], { perBeam: 'electron' }),
+    T('a_pwedge', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Physical wedge transmission factor constancy', all('±2%'), all(pct(2)), p => p.f.pwedge,
+      [/(physical|hard|universal|motori[sz]ed|internal) wedge|wedge transmission|wedge factor/i], { notRx: /EDW|dynamic|virtual|enhanced/i }),
+    T('a_mulin', 'annual', 'III', 'p. 4201', 'Dosimetry', 'X-ray MU linearity (≥5 MU)', ['±2% ≥5 MU', '±2% ≥5 MU', '±2% ≥5 MU'], all(pct(2)), p => true, [/linearity/i], { ctx: /MU|monitor unit/i }),
+    T('a_mulow', 'annual', 'III', 'p. 4201', 'Dosimetry', 'X-ray MU linearity at 2–4 MU', ['NA', '±5% (2–4 MU)', '±5% (2–4 MU)'], [null, pct(5), pct(5)], p => p.f.imrt || p.f.srs,
+      [/linearity/i], { lowMU: true }),
+    T('a_emulin', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Electron MU linearity', all('±2% ≥5 MU'), all(pct(2)), p => p.f.electrons && p.electrons.length, [/linearity/i], { ctx: el }),
+    T('a_dr', 'annual', 'III', 'p. 4201', 'Dosimetry', 'X-ray output constancy vs. dose rate', all('±2% from baseline'), all(pct(2)), p => true,
+      [/dose[- ]?rate (dependen|constancy|linearity)|output[^\n]{0,20}(vs\.?|versus) dose[- ]?rate|MU\/min/i], { ctx: /output|reading|rdg|\bnC\b|ratio|linearity/i }),
+    T('a_xgan', 'annual', 'III', 'p. 4201', 'Dosimetry', 'X-ray output constancy vs. gantry angle', all('±1% from baseline'), all(pct(1)), p => true,
+      [/(output|dose)[^\n]{0,30}(gantry|angle)|gantry angle dependen/i], { ctx: ph }),
+    T('a_egan', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Electron output constancy vs. gantry angle', all('±1% from baseline'), all(pct(1)), p => p.f.electrons && p.electrons.length,
+      [/(output|dose)[^\n]{0,30}(gantry|angle)/i], { ctx: el }),
+    T('a_oafgan', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Off-axis factor constancy vs. gantry angle (x-ray and electron)', all('±1% from baseline'), all(pct(1)), p => true,
+      [/(flat+ness|symmetry|off[- ]axis|profile|uniformity)[^\n]{0,60}(gantry|angle)|(gantry|angle)[^\n]{0,40}(flat+ness|symmetry|off[- ]axis)/i]),
+    T('a_arc', 'annual', 'III', 'p. 4201', 'Dosimetry', 'Arc mode (expected MU, degrees)', all('±1% from baseline'), all(pct(1)), p => p.f.imrt || p.f.srs,
+      [/arc mode|arc (delivery|test)[^\n]{0,30}(MU|degree)|(MU|monitor units)[^\n]{0,30}(per )?degree/i]),
+    T('a_tbi', 'annual', 'III', 'p. 4201', 'Dosimetry', 'TBI/TSET mode, output, PDD/OAF, accessories', all('Functional; 1–2% from baseline'), all(null), p => p.f.tbi, [/TBI|TSET|total (body|skin)/i]),
+    T('a_colliso', 'annual', 'III', 'p. 4201', 'Mechanical', 'Collimator rotation isocenter', all('±1 mm from baseline'), all(mm(1)), p => true,
+      [/collimator/i], { ctx: /star ?shot|spoke|isocent|wobble|walk ?out/i }),
+    T('a_ganiso', 'annual', 'III', 'p. 4201', 'Mechanical', 'Gantry rotation isocenter', all('±1 mm from baseline'), all(mm(1)), p => true,
+      [/gantry/i], { ctx: /star ?shot|spoke|isocent|wobble/i }),
+    T('a_couchiso', 'annual', 'III', 'p. 4201', 'Mechanical', 'Couch rotation isocenter', all('±1 mm from baseline'), all(mm(1)), p => p.f.couchRot,
+      [/couch|table/i], { ctx: /star ?shot|isocent|wobble|rotation/i }),
+    T('a_appint', 'annual', 'III', 'p. 4201', 'Mechanical', 'Electron applicator interlocks', all('Functional'), all(null), p => p.f.electrons && p.electrons.length,
+      [/(applicator|cone)[^\n]{0,30}(interlock|code|sensor)|interlock[^\n]{0,30}(applicator|cone)/i]),
+    T('a_radmech', 'annual', 'III', 'p. 4201', 'Mechanical', 'Coincidence of radiation and mechanical isocenter', ['±2 mm', '±2 mm', '±1 mm'], [mm(2), mm(2), mm(1)], p => true,
+      [/winston[- ]?lutz|\bWL\b|radiation[^\n]{0,30}mechanical isocent|mechanical[^\n]{0,30}radiation isocent|rad(iation)?\/mech/i]),
+    T('a_sag', 'annual', 'III', 'p. 4201', 'Mechanical', 'Table top sag', all('2 mm from baseline'), all(mm(2)), p => true, [/\bsag\b|deflection/i], { ctx: /couch|table/i }),
+    T('a_tangle', 'annual', 'III', 'p. 4201', 'Mechanical', 'Table angle', all('1°'), all(deg(1)), p => p.f.couchRot, [/(couch|table) (angle|rotation)/i]),
+    T('a_travel', 'annual', 'III', 'p. 4201', 'Mechanical', 'Table travel, maximum range in all directions', all('±2 mm'), all(mm(2)), p => true,
+      [/(couch|table)[^\n]{0,30}(travel|range|motion|movement|limits)|range of travel/i]),
+    T('a_stereo', 'annual', 'III', 'p. 4201', 'Mechanical', 'Stereotactic accessories, lockouts', ['NA', 'NA', 'Functional'], all(null), p => p.f.srs,
+      [/stereotactic|cone (lock|interlock|mount)|SRS (cone|accessor)|lockout/i]),
+    T('a_safety', 'annual', 'III', 'p. 4201', 'Safety', 'Safety per manufacturer’s test procedures', all('Functional'), all(null), p => true,
+      [/safety|interlock|emergency[- ]off|e-?stop|door/i]),
+    T('a_genergy', 'annual', 'III', 'p. 4201', 'Respiratory gating', 'Gating: beam energy constancy', all('2%'), all(pct(2)), p => p.f.gating,
+      [/gat(ed|ing)[^\n]{0,40}(energy|PDD|TPR|quality)/i]),
+    T('a_gtemp', 'annual', 'III', 'p. 4201', 'Respiratory gating', 'Gating: temporal accuracy of phase/amplitude gate on', all('100 ms of expected'), all(null), p => p.f.gating,
+      [/temporal|latency|gate (on|length)|\bms\b[^\n]{0,20}gat|gat[^\n]{0,40}\bms\b/i]),
+    T('a_gsurr', 'annual', 'III', 'p. 4201', 'Respiratory gating', 'Gating: calibration of surrogate for respiratory phase/amplitude', all('100 ms of expected'), all(null), p => p.f.gating,
+      [/surrogate|(phase|amplitude)[^\n]{0,30}calibrat/i]),
+    T('a_gint', 'annual', 'III', 'p. 4201', 'Respiratory gating', 'Gating: interlock testing', all('Functional'), all(null), p => p.f.gating,
+      [/gat(ed|ing)[^\n]{0,40}interlock|interlock[^\n]{0,40}gat/i]),
+    // ----- annual, Table IV / V / VI -----
+    T('a_wedgeocr', 'annual', 'IV', 'p. 4202', 'Wedges', 'Wedge off-center ratios at 80% field width, 10 cm (60° and an intermediate angle)', all('2%'), all(pct(2)), p => p.f.edw,
+      [/wedge[^\n]{0,60}(profile|off[- ]?(center|axis)|OCR|angle check)/i]),
+    T('a_mlctr', 'annual', 'V', 'p. 4202', 'MLC', 'MLC transmission, all energies', all('±0.5% from baseline'), all(pct(0.5)), p => p.f.mlc,
+      [/transmission/i], { ctx: /MLC|leaf|leaves/i, perBeam: 'photon' }),
+    T('a_repeat', 'annual', 'V', 'p. 4202', 'MLC', 'Leaf position repeatability', all('±1.0 mm'), all(mm(1)), p => p.f.mlc, [/repeatab|reproducib/i], { ctx: /leaf|MLC/i }),
+    T('a_spoke', 'annual', 'V', 'p. 4202', 'MLC', 'MLC spoke shot', all('≤1.0 mm radius'), all(mm(1)), p => p.f.mlc,
+      [/spoke|MLC[^\n]{0,20}star|star[^\n]{0,20}MLC|collimator\s*[-–]\s*MLC/i]),
+    T('a_mlclight', 'annual', 'V', 'p. 4202', 'MLC', 'Coincidence of light field and x-ray field (MLC), all energies', all('±2.0 mm'), all(mm(2)), p => p.f.mlc && p.f.light,
+      [/light[^\n]{0,30}(x-?ray|rad)/i], { ctx: /MLC|leaf/i }),
+    T('a_segimrt', 'annual', 'V', 'p. 4202', 'MLC', 'Segmental (step-and-shoot) IMRT test', ['NA', '<0.35 cm max. RMS; 95% of error counts <0.35 cm', '<0.35 cm max. RMS; 95% of error counts <0.35 cm'], all(null),
+      p => p.f.mlc && p.f.imrt, [/step[- ]?and[- ]?shoot|segmental/i]),
+    T('a_mwimrt', 'annual', 'V', 'p. 4202', 'MLC', 'Moving window IMRT (four cardinal gantry angles)', ['NA', '<0.35 cm max. RMS; 95% of error counts <0.35 cm', '<0.35 cm max. RMS; 95% of error counts <0.35 cm'], all(null),
+      p => p.f.mlc && p.f.imrt, [/moving window|sliding window|dyna ?log|trajectory log|log ?file|\bRMS\b/i]),
+    T('a_epidsdd', 'annual', 'VI', 'p. 4203', 'Imaging', 'MV imager (EPID) full range of travel SDD', all('±5 mm'), all(mm(5)), p => p.f.mvPlanar && p.f.epidTravel,
+      [/(SDD|SID|source[- ]to[- ](detector|imager))[^\n]{0,40}(travel|range|position)|imager (travel|positions?|vertical)/i]),
+    T('a_mvdose', 'annual', 'VI', 'p. 4203', 'Imaging', 'MV planar imaging dose', all('Baseline'), all(null), p => p.f.mvPlanar,
+      [/(MV|EPID|portal)[^\n]{0,40}dose|imaging dose[^\n]{0,40}(MV|EPID|portal)/i], { notRx: /CBCT|cone/i }),
+    T('a_kvq', 'annual', 'VI', 'p. 4203', 'Imaging', 'kV beam quality/energy', all('Baseline'), all(null), p => p.f.kvPlanar || p.f.kvCBCT,
+      [/\bHVL\b|half[- ]value|kVp (accuracy|check)|kV (beam quality|energy)/i]),
+    T('a_kvdose', 'annual', 'VI', 'p. 4203', 'Imaging', 'kV planar imaging dose', all('Baseline'), all(null), p => p.f.kvPlanar,
+      [/(kV|radiograph|planar)[^\n]{0,40}(dose|mGy|air kerma|ESE)/i], { notRx: /CBCT|cone|CTDI/i }),
+    T('a_cbdose', 'annual', 'VI', 'p. 4203', 'Imaging', 'CBCT imaging dose', all('Baseline'), all(null), p => p.f.kvCBCT || p.f.mvCBCT,
+      [/CTDI|CBCT[^\n]{0,40}dose|imaging dose/i]),
+  ];
+
+  // ---------- helpers ----------
+  const tierIx = p => p.f.srs ? 2 : (p.f.imrt ? 1 : 0);
+  const tierName = p => ['non-IMRT', 'IMRT', 'SRS/SBRT'][tierIx(p)];
+  const esc = s => String(s);
+  const num = s => { const v = parseFloat(String(s).replace(/[−–]/g, '-').replace(/,/g, '')); return isFinite(v) ? v : null; };
+  const numsIn = s => (String(s).replace(/[−–]/g, '-').match(/[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?/g) || []).map(Number);
+  const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+  const MON3 = MONTHS.map(m => m.slice(0, 3));
+  const fmtDate = d => d ? `${MONTHS[d.getMonth()][0].toUpperCase() + MONTHS[d.getMonth()].slice(1, 3)} ${d.getDate()}, ${d.getFullYear()}` : '';
+  const ymd = (y, m, d) => { if (y < 100) y += 2000; const dt = new Date(y, m - 1, d); return (dt.getMonth() === m - 1 && y > 1990 && y < 2100) ? dt : null; };
+  function datesIn(s) {
+    const out = []; let m;
+    const r1 = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/gi;
+    while ((m = r1.exec(s))) { const d = ymd(+m[3], MON3.indexOf(m[1].slice(0, 3).toLowerCase()) + 1, +m[2]); if (d) out.push({ d, raw: m[0] }); }
+    const r2 = /(?<![\d\/.])(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?![\d\/])/g;
+    while ((m = r2.exec(s))) { const d = ymd(+m[3], +m[1], +m[2]); if (d) out.push({ d, raw: m[0] }); }
+    const r3 = /(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)/g;
+    while ((m = r3.exec(s))) { const d = ymd(+m[1], +m[2], +m[3]); if (d) out.push({ d, raw: m[0] }); }
+    return out;
+  }
+  function monthYearIn(s) {
+    const r = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[\s_.-]*(20\d{2})\b/i;
+    const m = String(s).match(r); return m ? { y: +m[2], m: MON3.indexOf(m[1].slice(0, 3).toLowerCase()) + 1 } : null;
+  }
+
+  // energy label regexes
+  function beamRx(label, kind) {
+    const L = String(label).trim();
+    if (kind === 'electron') {
+      const e = (L.match(/\d+(\.\d+)?/) || [L])[0];
+      return new RegExp(`(?<![\\d.])${e}\\s?(?:MeV|e)(?![A-Za-z\\d])|(?<![\\d.\\w])${e}\\s?MeV`, 'i');
+    }
+    const e = (L.match(/\d+(\.\d+)?/) || [''])[0];
+    if (/fff/i.test(L)) return new RegExp(`(?<![\\d.])${e}\\s?(?:MV|X|x)?\\s?[-_ ]?FFF`, 'i');
+    if (/srs/i.test(L)) return new RegExp(`(?<![\\d.])${e}\\s?(?:MV|X)?\\s?[-_ ]?SRS`, 'i');
+    return new RegExp(`(?<![\\d.])${e}\\s?(?:MV|X|x)(?![A-Za-z\\d])(?!\\s*[-_ ]?FFF)(?!\\s*\\d)`, 'i');
+  }
+
+  // ---------- document helpers ----------
+  function flatLines(doc) {
+    const out = [];
+    doc.units.forEach((u, ui) => u.lines.forEach((ln, li) => out.push({ ui, li, u, ln, text: ln.text })));
+    return out;
+  }
+  const locOf = (u, ln) => u.kind === 'sheet' ? `${u.label}${ln && ln.ref ? ', ' + ln.ref : ''}` : u.label;
+  const clip = (s, n = 180) => { s = String(s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+
+  function testMatchesLine(t, text) {
+    if (t.notRx && t.notRx.test(text)) return false;
+    return t.rx.some(r => r.test(text));
+  }
+  // units where a test appears (with context rule on the same unit or window of ±6 lines)
+  function findTest(doc, t) {
+    const hits = [];
+    doc.units.forEach((u, ui) => {
+      u.lines.forEach((ln, li) => {
+        if (!testMatchesLine(t, ln.text)) return;
+        if (t.ctx) {
+          const win = u.lines.slice(Math.max(0, li - 8), li + 9).map(x => x.text).join(' \n ');
+          if (!t.ctx.test(win) && !t.ctx.test(u.title || '')) return;
+        }
+        if (t.lowMU) {
+          const win = u.lines.slice(li, li + 25).map(x => x.text).join('\n');
+          const rowsLow = u.lines.slice(li, li + 25).some(x => (x.toks || []).length >= 3 && /^[234](\.0)?$/.test(x.toks[0].t) && x.toks.slice(1).filter(t => num(t.t) !== null).length >= 2);
+          if (!rowsLow) return;
+        }
+        hits.push({ ui, li, u, ln });
+      });
+    });
+    return hits;
+  }
+
+  // ---------- table parser (column mapping by x position) ----------
+  const isRef = s => /^(original|orig\.?|baseline|base|reference|ref\.?|expected|nominal|commissioning|golden|ref value|ATP)\b/i.test(s.trim());
+  const isDiff = s => /(dif+(erence)?|deviation|dev\.?|variance|change|delta|%\s?diff)/i.test(s) && !/^(original|ref)/i.test(s.trim());
+  const isTol = s => /^tol|tolerance|limit|criteria/i.test(s.trim());
+  const isOk = s => /^(ok|status|pass|result|\(y\/n\)|y\/n)/i.test(s.trim());
+  const isValHdr = s => !isRef(s) && !isDiff(s) && !isTol(s) && !isOk(s);
+  const centers = toks => toks.map(t => t.x + (t.w || t.t.length * 5) / 2);
+  // assign row tokens to header columns; a token must sit within its column's half-gap (with slack)
+  function assign(rt, hc) {
+    const cells = {}; const rc = centers(rt);
+    const gaps = hc.map((c, h) => { const l = h > 0 ? c - hc[h - 1] : Infinity, r = h < hc.length - 1 ? hc[h + 1] - c : Infinity; return Math.min(l, r); });
+    rt.forEach((t, k) => { let best = -1, bd = 1e9; hc.forEach((c, h) => { const dd = Math.abs(c - rc[k]); if (dd < bd) { bd = dd; best = h; } });
+      const lim = isFinite(gaps[best]) ? gaps[best] * 0.62 + 6 : 1e9; if (best >= 0 && bd <= lim) (cells[best] = cells[best] || []).push(t.t); });
+    return cells;
+  }
+  const LABEL_TOK = /^(\d+(\.\d+)?\s*[x×X]\s*\d+(\.\d+)?|field\s?\d+|roi\s?\d+)$/i;
+
+  const UNITW = /^[\[(](%|mm|cm|°|deg|y\/n|cGy|Gy|nC|MU|mR\/h|ms|s)[\])]$/i;
+  function splitHeader(toks) {
+    const out = [];
+    const KW = /^(orig|original|ref|reference|baseline|base|diff|dif+erence|tol|tolerance|average|ave|avg|mean|variance|meas|measured|status|flat+ness|symmetry|read|rdg|expected|nominal|ok|deviation)/i;
+    toks.forEach(t => {
+      const words = t.t.split(' '); if (words.length === 1 || words.filter(w => KW.test(w)).length < 2) { out.push(t); return; }
+      const cw = (t.w || t.t.length * 5) / t.t.length; let off = 0;
+      words.forEach(w => { const tk = { t: w, x: t.x + off * cw, w: w.length * cw }; off += w.length + 1;
+        const prev = out[out.length - 1];
+        if (prev && prev._m === t && (UNITW.test(w) || /^(size|value|\(y\/n\)|y\/n)$/i.test(w))) { prev.t += ' ' + w; prev.w = tk.x + tk.w - prev.x; }
+        else { tk._m = t; out.push(tk); } });
+    });
+    return out;
+  }
+  function mergeAbove(toks, above) {
+    if (!above || !above.length || above.some(t => num(t.t) !== null && !/^\(?\d+\)?$/.test(t.t)) || above.length > toks.length) return toks;
+    const used = new Set();
+    const res = toks.map(t => { const c = t.x + (t.w || 0) / 2; const a = above.find(a => c >= a.x - 6 && c <= a.x + (a.w || a.t.length * 5) + 6);
+      if (a) used.add(a); return a && !t.t.toLowerCase().includes(a.t.toLowerCase()) ? Object.assign({}, t, { t: a.t + ' ' + t.t, up: a.t }) : t; });
+    above.filter(a => !used.has(a) && /^(meas|measured|ref|original|baseline|diff|average|ave)/i.test(a.t)).forEach(a => res.push(Object.assign({}, a)));
+    return res.sort((p, q) => p.x - q.x);
+  }
+  function parseTables(u) {
+    const tables = [];
+    const L = u.lines;
+    for (let i = 0; i < L.length; i++) {
+      const raw = L[i].toks || [];
+      if (raw.length < 3) continue;
+      const nNum = raw.filter(t => num(t.t) !== null && !/^[(\[]/.test(t.t)).length;
+      if (nNum > 1 || nNum / raw.length > 0.25) continue;
+      const hasKw = raw.some(t => /orig|base|ref|expect|nominal|dif|dev|variance/i.test(t.t)) || (L[i - 1] && /orig|base|ref/i.test(L[i - 1].text));
+      if (!hasKw) continue;
+      let toks = splitHeader(raw);
+      if (L[i - 1]) toks = mergeAbove(toks, splitHeader(L[i - 1].toks || []));
+      if (toks.length < 3) continue;
+      const refIx = toks.map((t, k) => isRef(t.t) ? k : -1).filter(k => k >= 0);
+      const hasDiff = toks.some(t => isDiff(t.t));
+      if (!refIx.length || !hasDiff) continue;
+      const hc = centers(toks);
+      const groups = refIx.map(k => {
+        let v = k - 1; while (v >= 0 && !isValHdr(toks[v].t)) v--;
+        let d = k + 1, tol = -1;
+        while (d < toks.length && !isDiff(toks[d].t)) { if (isTol(toks[d].t)) tol = d; if (isRef(toks[d].t)) { d = toks.length; break; } d++; }
+        if (d >= toks.length) d = -1;
+        if (d >= 0) for (let q = d + 1; q < Math.min(toks.length, d + 3); q++) if (isTol(toks[q].t)) { tol = q; break; }
+        return { val: v, ref: k, diff: d, tol };
+      }).filter(g => g.val > 0 && g.diff >= 0);
+      if (!groups.length) continue;
+      const above = L.slice(Math.max(0, i - 4), i).map(x => x.text).join(' ');
+      const rows = [];
+      for (let j = i + 1; j < Math.min(L.length, i + 40); j++) {
+        const rt = L[j].toks || [];
+        if (!rt.length) continue;
+        if (rt.some(t => isRef(t.t)) && rt.some(t => isDiff(t.t))) break;
+        const numeric = rt.filter(t => num(t.t) !== null && !LABEL_TOK.test(t.t));
+        if (numeric.length < 2) { if (rows.length && rt.length > 3) break; continue; }
+        const cells = assign(rt, hc);
+        let label = rt[0].t; if (num(label) !== null && !LABEL_TOK.test(label) && /energy/i.test(toks[0].t)) label += ' MeV';
+        rows.push({ j, cells, label, text: L[j].text });
+      }
+      if (rows.length) tables.push({ i, toks, groups, rows, above, header: L[i].text });
+    }
+    return tables;
+  }
+
+  const avgIdx = hdr => hdr.findIndex(h => /^(ave(rage)?|mean|avg)\b/i.test(h));
+  // ---------- main analysis ----------
+  function analyze(doc, profile) {
+    const F = [];
+    const add = (sec, o) => F.push(Object.assign({ sec, src: 'rules', include: true }, o));
+    const ti = tierIx(profile);
+    const allText = doc.units.map(u => u.lines.map(l => l.text).join('\n')).join('\n');
+    const lines = flatLines(doc);
+
+    // report type and period
+    let type = profile.type;
+    if (!type || type === 'auto') {
+      const a = (doc.name + ' ' + allText.slice(0, 4000)).match(/annual/gi) || [], m = (doc.name + ' ' + allText.slice(0, 4000)).match(/monthly/gi) || [];
+      type = a.length > m.length ? 'annual' : (m.length ? 'monthly' : (doc.units.length > 25 ? 'annual' : 'monthly'));
+    }
+    const allDates = [];
+    lines.forEach(L => datesIn(L.text).forEach(d => allDates.push(Object.assign({ L }, d))));
+    let period = profile.period ? { y: +profile.period.slice(0, 4), m: +profile.period.slice(5, 7) } : null;
+    if (!period) period = monthYearIn(doc.name) || monthYearIn(allText.slice(0, 3000));
+    if (!period && allDates.length) {
+      const cnt = {}; allDates.forEach(x => { if (/calibrat|ADCL|baseline|base profile/i.test(x.L.text)) return; const k = x.d.getFullYear() * 100 + x.d.getMonth() + 1; cnt[k] = (cnt[k] || 0) + 1; });
+      const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]; if (best) period = { y: Math.floor(best[0] / 100), m: best[0] % 100 };
+    }
+    const pStart = period ? new Date(period.y, period.m - 1, 1) : null;
+    const pEnd = period ? new Date(period.y, period.m, 0) : null;
+
+    // ----- 1. explicit failures / warnings in the source -----
+    const seen = new Set();
+    lines.forEach(L => {
+      const t = L.text;
+      if (L.u.kind === 'sheet' && /^(data|lookup|constants?|settings|lists?|ref(erence)?s?|tables?)$/i.test(L.u.title || '')) return;
+      if (/pass\s*\/\s*fail|pass or fail|\(0 failed\)|failing peaks:\s*0(\.0)?%|fail(ing)? peaks? *\(%\)|failed:\s*$|leaves that failed:\s*$|Status\s*$/i.test(t) && !/\bfail(ed)?\b[^/]*\(fail\)/i.test(t)) {
+        if (!/\((fail|warning)\)|some tests (failed|generated)/i.test(t)) return;
+      }
+      let status = null, why = '';
+      if (/some tests failed/i.test(t)) { status = 'Fail'; why = 'The embedded analysis report says some tests failed.'; }
+      else if (/some tests generated a warning/i.test(t)) { status = 'Warning open'; why = 'The embedded analysis report raised a warning.'; }
+      else if (/\(fail\)/i.test(t)) { status = 'Fail'; why = 'Value flagged Fail by the analysis software.'; }
+      else if (/\(warning\)/i.test(t)) { status = 'Warning open'; why = 'Value flagged Warning by the analysis software.'; }
+      else if (/\bfail(ed|ure)?\b/i.test(t) && !/pass\s*\/\s*fail|fail(ing)? peaks|leaves that failed|tests failed|failed:\s*$/i.test(t)) { status = 'Fail'; why = 'The report records a Fail.'; }
+      else if (/out of tol(erance)?|exceed(s|ed)? (the )?tol/i.test(t)) { status = 'Fail'; why = 'The report states a result out of tolerance.'; }
+      if (!status) return;
+      const key = L.ui + '|' + clip(t, 60);
+      if (seen.has(key)) return; seen.add(key);
+      const isSum = /^\s*summary\b|some tests/i.test(t);
+      const gt = isSum ? null : guessTest(L, type);
+      add('fail', { test: gt ? gt.name : isSum ? 'Analysis software summary' : 'Result flagged in the report', loc: locOf(L.u, L.ln), req: gt ? `${J('Table ' + gt.table)} (${gt.page}): ${gt.tol[tierIx(profile)]} (test inferred from nearby text)` : 'The report’s own tolerance', finding: why + ' Check whether it was investigated and documented.', status, excerpt: clip(t) });
+    });
+
+    // ----- 2. coverage (missing tests) -----
+    const tests = CAT.filter(t => t.freq === type);
+    const na = [];
+    const found = {};
+    tests.forEach(t => {
+      if (!t.req(profile)) { na.push(t); return; }
+      const hits = findTest(doc, t);
+      found[t.id] = hits;
+      if (!hits.length) {
+        const cond = /pwedge|comp|tray|latch|lguard|backupd|^m_g|^a_g(?!an)|tbi|wedgepl|m_drout|a_dr$|m_mvcbct/.test(t.id);
+        add('missing', { test: t.name, loc: '—', req: `${J(`Table ${t.table}`)} (${t.page}): ${t.tol[ti]}`,
+          finding: cond ? 'Not found. Required only if this equipment or technique is used clinically; confirm, or turn the feature off in the machine settings.' : 'No text matching this test was found. Confirm it was performed; if it was done elsewhere, ask for the record.',
+          status: cond ? 'Verify' : 'Missing', tid: t.id });
+        return;
+      }
+      // per-beam coverage
+      if (t.perBeam) {
+        const beams = [];
+        if (t.perBeam === 'photon' || t.perBeam === 'all') profile.photons.forEach(b => beams.push({ b, k: 'photon' }));
+        if ((t.perBeam === 'electron' || t.perBeam === 'all') && profile.f.electrons) profile.electrons.forEach(b => beams.push({ b, k: 'electron' }));
+        if (beams.length) {
+          const uis = new Set(); hits.forEach(h => { uis.add(h.ui); if (h.u.kind === 'page') { uis.add(h.ui - 1); uis.add(h.ui + 1); } });
+          const win = [...uis].filter(i => i >= 0 && i < doc.units.length).map(i => doc.units[i].lines.map(l => l.text).join('\n') + '\n' + (doc.units[i].title || '')).join('\n');
+          const alias = b => { const m = String(b).match(/^(\d+)\s*(x|mv)?\s*fff$/i); return m && !profile.photons.some(p => new RegExp('^' + m[1] + '\\s*(x|mv)?$', 'i').test(p)) ? beamRx(m[1] + 'X', 'photon') : null; };
+          const miss = beams.filter(x => !beamRx(x.b, x.k).test(win) && !(x.k === 'photon' && alias(x.b) && alias(x.b).test(win)));
+          const present = beams.length - miss.length;
+          if (miss.length && present > 0) {
+            add('missing', { test: t.name, loc: [...new Set(hits.map(h => locOf(h.u)))].slice(0, 4).join('; '), req: `${J(`Table ${t.table}`)} (${t.page}): every beam in clinical use`,
+              finding: `No result found for: ${miss.map(x => x.k === 'electron' ? x.b + ' MeV' : x.b).join(', ')}. The other enabled beams appear in this section.`, status: 'Incomplete', tid: t.id });
+          } else if (miss.length && present === 0 && beams.length > 0) {
+            add('missing', { test: t.name, loc: [...new Set(hits.map(h => locOf(h.u)))].slice(0, 4).join('; '), req: `${J(`Table ${t.table}`)} (${t.page}): every beam in clinical use`,
+              finding: `The section was found, but none of the enabled beam labels (${beams.map(x => x.b).join(', ')}) appear near it. Check which beams were tested.`, status: 'Verify', tid: t.id });
+          }
+        }
+      }
+    });
+
+    // monthly picket fence angles
+    if (type === 'monthly' && found.m_pf && found.m_pf.length) {
+      const angLines = []; const angles = new Set();
+      found.m_pf.forEach(h => h.u.lines.forEach(l => { const m = l.text.match(/gantry(?: angle)?\s*[:=]?\s*(\d{1,3})\s*°/i); if (m) { angles.add(+m[1] % 360); angLines.push({ h, l }); } }));
+      if (angles.size) {
+        const card = [0, 90, 180, 270].filter(a => !angles.has(a));
+        if (card.length) add('missing', { test: 'Leaf position accuracy, four cardinal gantry angles', loc: [...new Set(angLines.map(x => locOf(x.h.u)))].slice(0, 6).join('; '),
+          req: `${J('Table V')} (p. 4202): 1 mm at all four cardinal angles`, finding: `Analyses found at gantry ${[...angles].sort((a, b) => a - b).join('°, ')}° only. Missing: ${card.join('°, ')}°.`, status: 'Incomplete' });
+      }
+    }
+
+    // ----- 3. tolerances looser than TG-142 -----
+    const tolRx = /(?:tol(?:erance)?s?|criteria|limit|action level)\b[^0-9±<≤\n]{0,30}(±|\+\/-|<=|≤|<|within)?\s*(\d+(?:\.\d+)?)\s*(%|mm|cm|°|deg(?:rees?)?)/gi;
+    const looserSeen = new Set();
+    function checkTol(t, val, unit, L, ctxText) {
+      const ref = t.num[ti]; if (!ref) return;
+      let v = val, u = unit;
+      if (u === 'cm') { v = val * 10; u = 'mm'; }
+      if (/deg/.test(u)) u = '°';
+      if (u !== ref.u) return;
+      let tgv = ref.v, tgText = t.tol[ti];
+      if (t.id === 'a_of') {
+        const fs = [...ctxText.matchAll(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/g)].map(m => Math.min(+m[1], +m[2]));
+        if (fs.length && fs.every(s => s < 4)) tgv = 2;
+      }
+      if (t.id === 'a_mulin') {
+        const mus = numsIn(ctxText).filter(x => x >= 2 && x <= 4);
+        if (/\b[234]\s?MU\b/.test(ctxText) && !/\b(5|[1-9]\d+)\s?MU\b/.test(ctxText)) tgv = 5;
+      }
+      if (v > tgv * 1.0001) {
+        const key = t.id + '|' + v + '|' + L.u.label;
+        if (looserSeen.has(key)) return; looserSeen.add(key);
+        add('looser', { test: t.name, loc: locOf(L.u, L.ln), req: `${J(`Table ${t.table}`)} (${t.page}): ${tgText}`, rep: `${val}${unit === '°' ? '°' : ' ' + unit}`.replace(' %', '%'),
+          finding: `Report tolerance ${val}${unit === '%' ? '%' : ' ' + unit} is looser than TG-142 (${tgText}${tierIx(profile) ? ', ' + tierName(profile) : ''}).`, status: 'Looser', excerpt: clip(L.text), tid: t.id });
+      }
+    }
+    lines.forEach((L, k) => {
+      const t0 = L.text; let m; tolRx.lastIndex = 0;
+      while ((m = tolRx.exec(t0))) {
+        if (/TG-?\s?142/i.test(t0.slice(Math.max(0, m.index - 30), m.index + m[0].length))) continue;
+        const ctxLines = lines.slice(Math.max(0, k - 6), k + 1).filter(x => x.ui === L.ui);
+        const ctxText = ctxLines.map(x => x.text).join(' \n ');
+        const t = bestTest(ctxLines.reverse(), type, profile, true);
+        if (t) checkTol(t, +m[2], m[3].toLowerCase(), L, ctxText + ' ' + lines.slice(k, k + 4).filter(x => x.ui === L.ui).map(x => x.text).join(' '));
+      }
+    });
+
+    // ----- 3b. tolerance columns in tables (Tol / Tolerance header) -----
+    doc.units.forEach(u => {
+      const Ls = u.lines;
+      Ls.forEach((ln, i) => {
+        const toks = splitHeader(ln.toks || []);
+        const tc = toks.findIndex(t => /^(tol(erance)?s?|tg-?142 tol\w*)\b/i.test(t.t.trim()) && !/[:]|\bset\b/i.test(t.t));
+        if (tc < 0 || toks.length < 3 || toks.filter(t => num(t.t) !== null).length > 1 || /:\s/.test(ln.text)) return;
+        const hu = (toks[tc].t.match(/%|mm|cm|°|deg/i) || [''])[0].toLowerCase();
+        const hc = centers(toks);
+        const pre = Ls.slice(Math.max(0, i - 6), i).map(x => x.text).reverse().join(' ') + ' ' + (u.title || '');
+        const pageTxt = Ls.map(x => x.text).join(' ');
+        const elT = /electron|\bMeV\b/i.test(pre) || (/electron|\bMeV\b/i.test(pageTxt) && !/\b\d{1,2}\s?MV\b/i.test(pageTxt));
+        const rowNo = l => { const m = /row (\d+)/.exec(l.ref || ''); return m ? +m[1] : null; };
+        for (let j = i + 1; j < Math.min(Ls.length, i + 30); j++) {
+          const rt = Ls[j].toks || []; if (!rt.length) continue;
+          if (rt.some(t => /^(tol(erance)?)\b/i.test(t.t))) break;
+          if (u.kind === 'sheet' && rowNo(Ls[j]) !== null && rowNo(Ls[j - 1]) !== null && rowNo(Ls[j]) - rowNo(Ls[j - 1]) > 2) break;
+          const rc = centers(rt); const cells = assign(rt, hc);
+          const tcell = (cells[tc] || []).join(' ');
+          const m = tcell.match(/(±|<=|≤|<)?\s*(\d+(?:\.\d+)?)\s*(%|mm|cm|°|o\b|deg(?:rees?)?)?/i);
+          if (!m || /^\s*[-−]/.test(tcell)) continue;
+          let unit = (m[3] || hu || '').toLowerCase(); if (unit === 'o' || unit.startsWith('deg')) unit = '°';
+          if (!unit) continue;
+          const v0 = +m[2]; if ((unit === 'cm' && v0 > 1) || (unit !== 'cm' && v0 > 10)) continue;
+          const label = rt.filter((t, k) => rc[k] < hc[tc] - 4).map(t => t.t).join(' ');
+          const U = unit === 'cm' ? 'mm' : unit;
+          const cands = [bestTestText(label, type, { p: profile }, elT, true), bestTestText(label + ' ' + toks.map(x => x.t).join(' '), type, { p: profile }, elT, true), bestTestText(pre, type, { p: profile }, elT, true)].filter(Boolean);
+          const t = cands.find(c => c.num[ti] && c.num[ti].u === U) || cands[0];
+          if (t) checkTol(t, +m[2], unit, { u, ln: Ls[j], text: Ls[j].text }, label + ' ' + Ls[j].text + ' ' + pre);
+        }
+      });
+    });
+
+    // ----- 4. table checks: arithmetic + TG-142 thresholds + per-row tolerance -----
+    doc.units.forEach(u => {
+      parseTables(u).forEach(tb => {
+        tb.groups.forEach(g => {
+          const vh = tb.toks[g.val].t, dh = tb.toks[g.diff].t;
+          const ctx = [tb.above, tb.header, vh].join(' ');
+          const gctx = vh + ' ' + (tb.toks[g.val].up || '');
+          const pre = u.lines.slice(Math.max(0, tb.i - 12), tb.i).map(x => x.text).join(' ') + ' ' + (u.title || '');
+          const elT = /electron|\bMeV\b/i.test(pre + ' ' + tb.header) || /^energy/i.test(tb.toks[0].t) && /electron|MeV|applicator/i.test(u.lines.slice(0, 40).map(x => x.text).join(' '));
+          let t = bestTestText(gctx, type, profile, elT);
+          const isDmax = /d\s?max|\bdmax\b/i.test(gctx);
+          if (!t && !isDmax) t = bestTestText(tb.above + ' ' + u.lines.slice(Math.max(0, tb.i - 12), tb.i).map(x => x.text).reverse().join(' '), type, profile, elT);
+          if (isDmax) t = null;
+          const mmGroup = /\(mm\)|\[mm\]|\bmm\b/i.test(gctx + ' ' + dh);
+          const isPctHdr = /%/.test(dh);
+          if (t && t.id === 'a_of') {
+            const hdrT = tb.toks.map(x => x.t);
+            const avI = hdrT.findIndex(h => /^(ave(rage)?|avg|mean)\b/i.test(h));
+            const rdI = hdrT.map((h, k) => /^(r(ea)?d(in)?g?\s?\d|read\s?\d)/i.test(h) ? k : -1).filter(k => k >= 0);
+            const avgOf = r => { const rs = rdI.map(k => num((r.cells[k] || [])[0])).filter(v => v !== null); const shown = num((r.cells[avI] || [])[0]);
+              const m = rs.length >= 2 ? rs.reduce((a, b) => a + b, 0) / rs.length : null; return m !== null && (shown === null || Math.abs(m / shown - 1) < 0.006) ? m : shown; };
+            const r10 = tb.rows.find(r => /^10\s?[x×]\s?10$/.test(r.label.trim()));
+            if (avI >= 0 && r10 && avgOf(r10)) tb.rows.forEach(r => {
+              if (r === r10) return; const Rf = num((r.cells[g.ref] || [])[0]), a = avgOf(r); if (!Rf || !a) return;
+              const ratio = a / avgOf(r10), dU = (ratio / Rf - 1) * 100;
+              const small = /(^|\D)([123](\.\d)?)\s?[x×]\s?\2(\D|$)/.test(r.label); const lim = small ? 2 : 1;
+              const Dd = num((r.cells[g.diff] || [])[0]);
+              if (Math.abs(dU) > lim + 0.05 && (Dd === null || Math.abs(Dd) <= lim)) add('fail', { test: `${t.name} – ${r.label}`, loc: locOf(u, u.lines[r.j]), req: `${J('Table III')} (p. 4201): ${t.tol[ti]}`,
+                finding: `From the unrounded readings, ${a.toFixed(3)} / ${avgOf(r10).toFixed(3)} = ${ratio.toFixed(4)} vs. reference ${Rf}: ${dU.toFixed(2)}%, beyond ${lim}%. The report shows ${Dd}%. Ask for the unrounded reference value.`, status: 'Possible fail', excerpt: clip(r.text) });
+            });
+          }
+          tb.rows.forEach(r => {
+            const V = num((r.cells[g.val] || [])[0]), R = num((r.cells[g.ref] || [])[0]);
+            let D = (r.cells[g.diff] || [])[0]; const Dpct = /%/.test(D || '');
+            D = num(D);
+            if (V === null || R === null || D === null || R === 0) return;
+            const abs = V - R, rel = (V / R - 1) * 100;
+            const dec = x => ((String(x).split('.')[1] || '').length);
+            const sv = String((r.cells[g.val] || [])[0]), sr = String((r.cells[g.ref] || [])[0]), sd = String((r.cells[g.diff] || [])[0]).replace(/[%]/g, '');
+            const dA = 0.5 * Math.pow(10, -dec(sv)) + 0.5 * Math.pow(10, -dec(sr)), dD = 0.5 * Math.pow(10, -dec(sd)) + 1e-9;
+            const okA = c => Math.abs(c - D) <= dA * 1.5 + dD, okR = c => Math.abs(c - D) <= (dA / Math.abs(R)) * 150 + dD;
+            const ok = okA(abs) || okA(-abs) || okR(rel) || okR(-rel) || Math.abs(rel / 100 - D) < 0.002 || okA(abs * 100);
+            const Ln = u.lines[r.j];
+            if (!ok) add('math', { test: (t ? t.name : clip(vh, 40)) + ` – ${r.label}`, loc: locOf(u, Ln), req: 'Arithmetic',
+              finding: `Reported difference ${D}${Dpct || isPctHdr ? '%' : ''} doesn’t follow from ${V} vs. ${R}: absolute ${abs.toFixed(2)}, relative ${rel.toFixed(2)}%.`, status: 'Error', excerpt: clip(r.text) });
+            // TG-142 threshold
+            if (t && t.num[ti] && t.num[ti].u === '%' && !mmGroup) {
+              const pts = /flat|sym/i.test(t.name) ? Math.abs(abs) : /transmission/i.test(t.name) ? Math.abs(abs) * (Math.max(Math.abs(V), Math.abs(R)) < 0.2 ? 100 : 1) : null;
+              const dev = pts !== null ? pts : Math.min(Math.abs(D), Math.abs(rel));
+              let lim = t.num[ti].v;
+              if (t.id === 'a_of' && /(^|\D)([123])\s?[x×]\s?\2(\D|$)/.test(r.label)) lim = 2;
+              const nonRef = t.id === 'a_xq' && /\d\s?[x×]\s?\d/.test(r.label) && !/^10\s?[x×]\s?10$/.test(r.label.trim());
+              if (dev > lim + 1e-9) add('fail', { test: `${t.name} – ${r.label}`, loc: locOf(u, Ln), req: `${J(`Table ${t.table}`)} (${t.page}): ${t.tol[ti]}`,
+                finding: `${clip(vh, 30)} ${V} vs. reference ${R}: change ${dev.toFixed(2)}${pts !== null ? ' percentage points' : '%'} exceeds TG-142 ${lim}%.` + (/\b(y|ok|pass)\b/i.test(r.text) ? ' Marked as passing in the report.' : '') +
+                  (nonRef ? ' TG-142 specifies the reference field (10×10); this is a non-reference field, so treat it as a question about energy drift.' : ''),
+                status: nonRef ? 'Note' : 'Possible fail', excerpt: clip(r.text) });
+            } else if (t && t.num[ti] && t.num[ti].u === 'mm' && mmGroup) {
+              if (Math.abs(D) > t.num[ti].v + 1e-9) add('fail', { test: `${t.name} – ${r.label}`, loc: locOf(u, Ln), req: `${J(`Table ${t.table}`)} (${t.page}): ${t.tol[ti]}`,
+                finding: `${V} vs. ${R}: ${Math.abs(D).toFixed(2)} mm exceeds TG-142 ${t.num[ti].v} mm.` + (/\b(y|ok|pass)\b/i.test(r.text) ? ' Marked as passing in the report.' : ''), status: 'Possible fail', excerpt: clip(r.text) });
+            }
+            // per-row tolerance column
+            if (g.tol >= 0 && t) {
+              const tc = (r.cells[g.tol] || []).join(' ');
+              const tv = num(tc.replace(/[±<≤]/g, ''));
+              if (tv !== null) {
+                let unit = /%/.test(tc) || /%/.test(tb.toks[g.tol].t) ? '%' : /mm/.test(tc) ? 'mm' : /cm/.test(tc) ? 'cm' : (t.num[ti] && t.num[ti].u);
+                checkTol(t, tv, unit, { u, ln: Ln, text: r.text }, r.label + ' ' + ctx);
+              }
+            }
+          });
+        });
+      });
+    });
+
+    // ----- 5. specialised tables: MU linearity and output vs gantry -----
+    let linPrev = null;
+    doc.units.forEach(u => {
+      const Ls = u.lines;
+      Ls.forEach((ln, i) => {
+        const toks = splitHeader(ln.toks || []); if (toks.length < 3) return;
+        const hdr = toks.map(t => t.t);
+        if (/^gantry/i.test(hdr[0]) && hdr.filter(h => /diff/i.test(h)).length >= 1 && avgIdx(hdr) < 0) {
+          const ctx0 = Ls.slice(Math.max(0, i - 8), i + 1).map(x => x.text).join(' ');
+          const isProf = /flat|symm|off[- ]axis|profile/i.test(ctx0);
+          const hc0 = centers(toks); const dcols = hdr.map((h, k) => /diff/i.test(h) ? k : -1).filter(k => k >= 0);
+          for (let j = i + 1; j < Math.min(Ls.length, i + 10); j++) {
+            const rt = Ls[j].toks || []; if (!rt.length || !/^\d{1,3}$/.test(rt[0].t)) { if (j > i + 1 && rt.length > 2) break; continue; }
+            const cells = assign(rt, hc0);
+            dcols.forEach(dc => { const v = num((cells[dc] || [])[0]); if (v === null) return; const colName = (hdr[dc - 1] || '').replace(/\s+/g, ' ');
+              if (Math.abs(v) > 1 + 1e-9) add('fail', { test: `${isProf ? 'Off-axis factor' : 'Output'} vs. gantry – ${rt[0].t}° ${colName}`, loc: locOf(u, Ls[j]), req: `${J('Table III')} (p. 4201): ±1% from baseline`,
+                finding: `${v} change at gantry ${rt[0].t}° (${colName}) exceeds ±1%.` + (/\b(y|ok|pass)\b/i.test(Ls[j].text) || /2%/.test(Ls[j].text) ? ' Judged against a looser tolerance in the report.' : ''), status: 'Possible fail', excerpt: clip(Ls[j].text) }); });
+          }
+          return;
+        }
+        const avgI = hdr.findIndex(h => /^(ave(rage)?|mean|avg)\b/i.test(h));
+        const difI = hdr.findIndex(h => /(diff|variance|deviation)/i.test(h));
+        if (avgI < 0 || difI < 0) return;
+        const ctx = Ls.slice(Math.max(0, i - 8), i + 1).map(x => x.text).join(' ');
+        const isLin = /linearity|\bMU\b/i.test(ctx) && /^MU\b|^MU$|linearity/i.test(hdr[0] + ' ' + ctx);
+        const isGan = /gantry/i.test(hdr[0] + ' ' + ctx) && /output|dose|rdg|read/i.test(ctx) && !/flat|sym/i.test(ctx);
+        if (!isLin && !isGan) return;
+        const hc = centers(toks); const rows = [];
+        for (let j = i + 1; j < Math.min(Ls.length, i + 14); j++) {
+          const rt = Ls[j].toks || []; const ns = rt.filter(t => num(t.t) !== null);
+          if (!rt.length || !/^[-+]?\d+(\.\d+)?$/.test(rt[0].t)) { if (rows.length) break; continue; }
+          if (ns.length < 2) { if (rows.length && rt.length > 2) break; continue; }
+          if (rt.some(t => /^(ave|average|diff)/i.test(t.t))) break;
+          const cells = assign(rt, hc);
+          const key = num(rt[0].t);
+          let avg = num((cells[avgI] || [])[0]); const dif = num((cells[difI] || [])[0]);
+          const rdCols = hdr.map((h, k) => /^(r(ea)?d(in)?g?\s?\d|r\d|read\s?\d)/i.test(h) ? k : -1).filter(k => k >= 0);
+          const rds = rdCols.map(k => num((cells[k] || [])[0])).filter(v => v !== null);
+          const avgDec = ((String((cells[avgI] || [])[0] || '').split('.')[1]) || '').length;
+          const rdDec = Math.max(0, ...rdCols.map(k => ((String((cells[k] || [])[0] || '').split('.')[1]) || '').length));
+          let rtol = 0.5 * Math.pow(10, -avgDec);
+          if (rds.length >= 2) { const mr = rds.reduce((a, b) => a + b, 0) / rds.length;
+            if (avg === null && Math.abs(mr) > 0) { avg = mr; rtol = 0.5 * Math.pow(10, -rdDec); }
+            else if (avg !== null && Math.abs(mr - avg) <= rtol * 1.02 && rdDec >= avgDec) { avg = mr; rtol = 0.5 * Math.pow(10, -rdDec) / Math.sqrt(rds.length); } }
+          if (key === null || avg === null) continue;
+          rows.push({ key, avg, dif, ln: Ls[j], text: Ls[j].text, rtol });
+        }
+        if (rows.length < 3) return;
+        if (isLin) {
+          const r100 = rows.find(r => r.key === 100) || rows.find(r => r.dif === 0);
+          if (!r100) return;
+          let per = r100.avg / r100.key, refTxt = `the 100 MU row (${+r100.avg.toPrecision(6)})`, refRow = r100, altNote = false;
+          const bad = (pp, rr) => rows.filter(r => r !== r100 && r.dif !== null).filter(r => { const c = ((r.avg / r.key) / pp - 1) * 100; const sl = 0.06 + 150 * (r.rtol / r.avg + (rr ? rr.rtol / rr.avg : 0.0003)); return Math.abs(c - r.dif) > Math.max(sl, Math.abs(c) * 0.05); }).length;
+          if (linPrev && Math.abs(linPrev.avg / linPrev.key / per - 1) < 0.05 && bad(per, r100) > 0 && bad(linPrev.avg / linPrev.key, null) === 0) {
+            per = linPrev.avg / linPrev.key; refRow = null; refTxt = `the preceding table’s 100 MU reading (${+linPrev.avg.toPrecision(6)})`; altNote = true;
+            add('math', { test: 'MU linearity normalization', loc: locOf(u, r100.ln), req: 'Arithmetic', finding: `This table is normalized to ${refTxt}, not to its own 100 MU row (${+r100.avg.toPrecision(6)}), so it mixes dose-rate dependence into linearity. Against that reference its own 100 MU row is ${((r100.avg / linPrev.avg - 1) * 100).toFixed(2)}%${r100.dif !== null ? ` (the table shows ${r100.dif}%)` : ''}. Confirm the intended reference.`, status: 'Note', excerpt: clip(r100.text) });
+          } else linPrev = r100;
+          rows.forEach(r => {
+            if (r === refRow || (altNote && r === r100) || r.dif === null) return;
+            const calc = ((r.avg / r.key) / per - 1) * 100;
+            const slack = 0.06 + 150 * (r.rtol / r.avg + (refRow ? refRow.rtol / refRow.avg : 0.0003));
+            if (Math.abs(calc - r.dif) > Math.max(slack, Math.abs(calc) * 0.05) && Math.abs(calc - r.dif * 100) > slack)
+              add('math', { test: `MU linearity – ${r.key} MU`, loc: locOf(u, r.ln), req: 'Arithmetic', finding: `Reported ${r.dif}%; the readings give ${calc.toFixed(2)}% relative to ${refTxt}.`, status: 'Error', excerpt: clip(r.text) });
+            const lim = r.key >= 5 ? 2 : (r.key >= 2 ? 5 : null);
+            const dev = Math.abs(r.dif);
+            if (lim !== null && dev > lim && type === 'annual' || (lim !== null && dev > lim && type === 'monthly'))
+              add('fail', { test: `MU linearity – ${r.key} MU`, loc: locOf(u, r.ln), req: `${J('Table III')} (p. 4201): ±2% at ≥5 MU; ±5% at 2–4 MU (IMRT/SRS)`,
+                finding: `${r.dif}% at ${r.key} MU exceeds ±${lim}%.` + (/\b(y|ok|pass)\b/i.test(r.text) ? ' Marked as passing in the report.' : ''), status: 'Possible fail', excerpt: clip(r.text) });
+          });
+        } else if (isGan) {
+          const r0 = rows.find(r => r.key === 0); if (!r0) return;
+          rows.forEach(r => {
+            if (r === r0 || r.dif === null) return;
+            const calc = (r.avg / r0.avg - 1) * 100;
+            const sl = 0.06 + 150 * (r.rtol / Math.abs(r.avg) + r0.rtol / Math.abs(r0.avg));
+            if (Math.abs(calc - r.dif) > sl && Math.abs(calc - r.dif * 100) > sl && Math.abs(-calc - r.dif) > sl)
+              add('math', { test: `Output vs. gantry – ${r.key}°`, loc: locOf(u, r.ln), req: 'Arithmetic', finding: `Reported ${r.dif}%; the readings give ${calc.toFixed(2)}% relative to gantry 0° (${+r0.avg.toPrecision(6)}).`, status: 'Error', excerpt: clip(r.text) });
+            if (Math.abs(calc) > 1) add('fail', { test: `Output vs. gantry – ${r.key}°`, loc: locOf(u, r.ln), req: `${J('Table III')} (p. 4201): ±1% from baseline`,
+              finding: `${calc.toFixed(2)}% relative to gantry 0° exceeds ±1%.`, status: 'Possible fail', excerpt: clip(r.text) });
+          });
+        }
+      });
+    });
+
+    // ----- 5b. set vs. measured tables (field edges, angles, couch) -----
+    const SUBK = /^(x|y|x1|x2|y1|y2|lat|long|lng|vert|a\/p|s\/i|l\/r|top|bottom|left|right)$/i;
+    doc.units.forEach(u => {
+      const Ls = u.lines;
+      Ls.forEach((ln, i) => {
+        const toks = splitHeader(ln.toks || []); if (toks.length < 2) return;
+        if (toks.some(t => num(t.t) !== null && !/^[(\[]/.test(t.t))) return;
+        const sI = toks.findIndex(t => /^(set|nominal|expected|parameter)\b/i.test(t.t));
+        const mI = toks.findIndex(t => /^(measured|meas\b|reading|digital|readout|actual)/i.test(t.t));
+        if (sI < 0 || mI < 0 || mI <= sI) return;
+        let subLn = -1;
+        for (const q of [i + 1, i + 2]) { const st = (Ls[q] && Ls[q].toks) || []; if (st.length >= 3 && st.filter(t => SUBK.test(t.t)).length >= st.length - 1) { subLn = q; break; } }
+        const mC = toks[mI].x, endM = toks[mI + 1] ? toks[mI + 1].x : 1e9;
+        let cols = [];
+        if (subLn >= 0) Ls[subLn].toks.filter(t => SUBK.test(t.t)).forEach(t => { const c = t.x + (t.w || 0) / 2; const kind = c < mC - 4 ? 'set' : (c < endM - 4 ? 'meas' : 'other'); if (kind !== 'other') cols.push({ kind, key: t.t.toUpperCase(), c }); });
+        else cols = [{ kind: 'set', key: '', c: centers([toks[sI]])[0] }, { kind: 'meas', key: '', c: centers([toks[mI]])[0] }];
+        if (!cols.some(c => c.kind === 'set') || !cols.some(c => c.kind === 'meas')) return;
+        const ctx = Ls.slice(Math.max(0, i - 6), i + 1).map(x => x.text).join(' ') + ' ' + (u.title || '');
+        const hdrTxt = toks.map(t => t.t).join(' ');
+        const isAng = /angle|\[°\]|\bdeg/i.test(hdrTxt) && !/field|jaw|couch/i.test(hdrTxt);
+        const isCm = /\[cm\]|\(cm\)|\bcm\b/i.test(hdrTxt);
+        let lim, name, req;
+        if (isAng) { lim = 1; name = /collimator/i.test(ctx) ? 'Collimator angle indicator' : 'Gantry angle indicator'; req = `${J('Table II')} (p. 4200): 1.0°`; }
+        else if (/asym/i.test(ctx + hdrTxt)) { lim = 1; name = 'Asymmetric field edge position'; req = `${J('Table II')} (p. 4200): asymmetric jaw/field position 1 mm`; }
+        else if (/couch|table/i.test(ctx)) { lim = profile.f.srs ? 1 : 2; name = 'Couch position indicator'; req = `${J('Table II')} (p. 4200): ${profile.f.srs ? '1 mm' : '2 mm'}`; }
+        else if (/field|jaw|symmetric|MLC/i.test(ctx + hdrTxt)) { lim = 2; name = 'Field size / jaw position'; req = `${J('Table II')} (p. 4200): symmetric 2 mm`; }
+        else return;
+        const start = (subLn >= 0 ? subLn : i) + 1;
+        for (let j = start; j < Math.min(Ls.length, start + 14); j++) {
+          const rt = Ls[j].toks || [];
+          const ns = rt.filter(t => num(t.t) !== null && !LABEL_TOK.test(t.t) && !/,/.test(t.t) && /^[-+−]?\d*\.?\d+$/.test(t.t.replace(/[°o]$/, '')));
+          if (ns.length < 2) { if (j > start && rt.length > 3 && !rt.some(t => /^(field|roi)/i.test(t.t))) break; continue; }
+          const vals = {};
+          const cc = cols.map(c => c.c).sort((a, b) => a - b); const minGap = cc.length > 1 ? Math.min(...cc.slice(1).map((c, k) => c - cc[k])) : 200;
+          ns.forEach(t => { const c = t.x + (t.w || 0) / 2; let best = null, bd = 1e9; cols.forEach(cl => { const d = Math.abs(cl.c - c); if (d < bd) { bd = d; best = cl; } }); if (best && bd <= minGap * 0.6 + 6) (vals[best.kind + '|' + best.key] = vals[best.kind + '|' + best.key] || []).push(num(t.t.replace(/[°o]$/, ''))); });
+          const label = rt.filter(t => !ns.includes(t) && !/^(pass|fail|ok|y|n)$/i.test(t.t)).map(t => t.t).slice(0, 2).join(' ') || ns[0].t;
+          [...new Set(cols.map(c => c.key))].forEach(k => {
+            const sv = (vals['set|' + k] || [])[0], mv = (vals['meas|' + k] || [])[0]; if (sv === undefined || mv === undefined) return;
+            let d = Math.abs(mv - sv); if (isAng) d = Math.min(d, 360 - d); if (isCm) d *= 10;
+            if (d > lim + 1e-6) add('fail', { test: `${name}${k ? ' – ' + k : ''} (${label})`, loc: locOf(u, Ls[j]), req,
+              finding: `Set ${sv}, measured ${mv}: ${d.toFixed(isAng ? 2 : 1)}${isAng ? '°' : ' mm'} exceeds ${lim}${isAng ? '°' : ' mm'}.` + (/pass|\by\b/i.test(Ls[j].text) ? ' Marked as passing in the report.' : ''), status: 'Possible fail', excerpt: clip(Ls[j].text) });
+          });
+        }
+      });
+    });
+
+    // ----- 6. TG-51 worksheet arithmetic -----
+    const calc = tg51(doc, add);
+
+    // ----- 7. records: dates, serials, sign-off, calibrations, template/formula errors -----
+    records(doc, lines, profile, type, period, pStart, pEnd, add);
+
+    // ----- imaging coverage gaps for image-only material -----
+    if (doc.imageUnits && doc.imageUnits.length)
+      add('records', { test: 'Pages or embedded reports with no readable text', loc: doc.imageUnits.slice(0, 8).join('; ') + (doc.imageUnits.length > 8 ? ` and ${doc.imageUnits.length - 8} more` : ''),
+        req: 'Manual review', finding: 'These contain images only (scans, screenshots or rasterized reports), so their results weren’t checked. Review them by eye, or use Deep review.', status: 'Verify' });
+
+    // ----- N/A list -----
+    na.forEach(t => add('na', { test: t.name, loc: '—', req: `${J(`Table ${t.table}`)} (${t.page})`, finding: naReason(t, profile), status: 'N/A' }));
+
+    // ----- de-duplicate -----
+    const out = []; const keys = new Set();
+    F.forEach(f => { const k = [f.sec, f.test, f.loc, f.finding].join('|'); if (!keys.has(k)) { keys.add(k); out.push(f); } });
+    return { findings: out, type, period, tier: tierName(profile), calc };
+  }
+
+  function naReason(t, p) {
+    const m = {
+      m_eout: 'No electron beams enabled.', m_eprof: 'No electron beams enabled.', m_eenergy: 'No electron beams enabled.', a_eflat: 'No electron beams enabled.', a_esym: 'No electron beams enabled.',
+      a_cone: 'No electron beams enabled.', a_eq: 'No electron beams enabled.', a_emulin: 'No electron beams enabled.', a_egan: 'No electron beams enabled.', a_appint: 'No electron beams enabled.',
+      m_lightrad: 'No light field in clinical use.', m_lightasym: 'No light field in clinical use.', a_mlclight: 'No light field in clinical use.',
+      m_jawsym: 'No jaws.', m_jawasym: 'No jaws.', m_tray: 'No accessory tray.', m_xhair: 'No cross-hair/reticle.', m_ptr: 'No front pointer / ODI.',
+      a_couchiso: 'Couch doesn’t rotate.', a_tangle: 'Couch doesn’t rotate.', m_lguard: 'No laser guard.', m_wedgepl: 'No physical wedges.', a_pwedge: 'No physical wedges.',
+      m_edw: 'No dynamic/virtual wedge.', a_wedgeocr: 'No dynamic/virtual wedge.', m_comp: 'No compensators.', m_backupd: 'Not an Elekta MLC with backup diaphragms.',
+      a_srsarc: 'No SRS/SBRT use.', a_stereo: 'No SRS/SBRT use.', a_tbi: 'No TBI/TSET use.', a_epidsdd: 'Fixed-position imager.',
+    };
+    if (/gating/i.test(t.group)) return 'Respiratory gating not used clinically.';
+    if (/IMRT|imrt/.test(t.tol.join()) || ['m_speed', 'm_pf', 'a_segimrt', 'a_mwimrt', 'a_mulow', 'a_arc', 'm_drout'].includes(t.id)) return m[t.id] || 'Not an IMRT/SRS machine as configured.';
+    if (/MV planar|MV imaging|MV imager/i.test(t.name)) return 'No MV planar imaging in use.';
+    if (/kV/i.test(t.name)) return 'No kV imaging in use.';
+    if (/CBCT/i.test(t.name)) return 'No CBCT in use.';
+    return m[t.id] || 'Not applicable to the selected machine configuration.';
+  }
+
+  // pick the most specific test for a context
+  function bestTest(ctxLines, type, profile, anyFreq) {
+    for (const L of ctxLines) { const t = bestTestText(L.text, type, { p: profile }, undefined, anyFreq); if (t) return t; }
+    return null;
+  }
+  const PRIORITY = ['a_mulow', 'a_emulin', 'a_mulin', 'a_oafgan', 'a_xgan', 'a_egan', 'a_xflat', 'a_xsym', 'a_eflat', 'a_esym', 'a_of', 'a_cone', 'a_xq', 'a_eq', 'a_mlctr', 'a_tg51', 'a_radmech', 'a_spoke',
+    'a_colliso', 'a_ganiso', 'm_lasers', 'm_gantry', 'm_coll', 'm_couch', 'm_jawasym', 'm_jawsym', 'm_lightrad', 'm_edw', 'm_xprof', 'm_eprof', 'm_eenergy', 'm_xout', 'm_eout', 'm_pf', 'm_cbgeo', 'm_kviso', 'm_mviso'];
+  function bestTestText(text, type, profile, forceEl, anyFreq) {
+    const el_ = forceEl === undefined ? /(electron|\bMeV\b|\b\d{1,2}\s?e\b)/i.test(text) : forceEl;
+    const cand = CAT.filter(t => (anyFreq ? true : t.freq === type) && testMatchesLine(t, text) && (!t.ctx || t.ctx.test(text) || t.perBeam) && (!profile || !profile.p || t.req(profile.p)));
+    if (!cand.length) return null;
+    const pr = id => { const k = PRIORITY.indexOf(id); return (k < 0 ? 99 : k) + (anyFreq && !id.startsWith(type[0] + '_') ? 50 : 0); };
+    cand.sort((a, b) => pr(a.id) - pr(b.id));
+    const pick = cand.find(t => el_ ? (/^(a_e|m_e|a_cone)/.test(t.id) || !/^(a_x|m_x)/.test(t.id)) : !/^(a_e|m_e|a_cone|a_emulin)/.test(t.id));
+    return pick || cand[0];
+  }
+  function guessTest(L, type) {
+    const win = L.u.lines.slice(Math.max(0, L.li - 10), L.li + 1).reverse();
+    const utext = (L.u.title || '') + ' ' + L.u.label + ' ' + L.u.lines.map(x => x.text).join(' ');
+    const img = /uniformity|\bHU\b|low[- ]contrast|spatial resolution|\bMTF\b|\bCNR\b|\bROI\b|geometric (distortion|accuracy)|scaling/i;
+    if (img.test(L.text) && type === 'monthly') {
+      const kind = CB.test(utext) ? 'cb' : KV.test(utext) ? 'kv' : MV.test(utext) ? 'mv' : null;
+      const sub = /uniform/i.test(L.text) ? 'uni' : /\bHU\b/i.test(L.text) ? 'hu' : /contrast|CNR/i.test(L.text) ? 'con' : /resolution|MTF/i.test(L.text) ? 'res' : /scal|distortion|geometr/i.test(L.text) ? (kind === 'cb' ? 'geo' : 'scale') : null;
+      const t = kind && sub && CAT.find(x => x.id === `m_${kind}${sub}`); if (t) return t;
+    }
+    for (const l of win) { const t = bestTestText(l.text, type, { f: {} }); if (t) return t; }
+    const any = CAT.find(t => testMatchesLine(t, (L.u.title || '') + ' ' + L.u.lines.slice(0, 12).map(x => x.text).join(' ')));
+    return any || null;
+  }
+
+  // ---------- TG-51 worksheet ----------
+  function rowsOf(doc) {
+    const R = [];
+    doc.units.forEach(u => u.lines.forEach((ln, i) => {
+      const t = ln.text; const ns = (t.replace(/[−–]/g, '-').match(/[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?/g) || []).map(Number);
+      const lab = t.replace(/[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?%?/g, ' ').replace(/\s+/g, ' ').trim();
+      R.push({ u, ln, t, ns, lab });
+    }));
+    return R;
+  }
+  function tg51(doc, add) {
+    const R = rowsOf(doc); const out = [];
+    const valsAfterLabel = (k, re) => {
+      const r = R[k]; const m = r.t.match(re); if (!m) return null;
+      const tail = r.t.slice(m.index + m[0].length).replace(/[−–]/g, '-');
+      let ns = (tail.match(/[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?/g) || []).map(Number);
+      if (!ns.length && R[k + 1] && !/[a-df-z]/i.test(R[k + 1].t.replace(/E[-+]\d+/g, ''))) ns = R[k + 1].ns;
+      return ns.length ? ns : null;
+    };
+    const find = (re, from, to) => { for (let k = from; k < to && k < R.length; k++) if (re.test(R[k].t)) return k; return -1; };
+    const findBack = (re, from, lo) => { for (let k = from; k >= Math.max(0, lo); k--) if (re.test(R[k].t)) return k; return -1; };
+    const near = (a, b, tol) => Math.abs(a - b) <= tol;
+    for (let k = 0; k < R.length; k++) {
+      // PTP from temperature and pressure
+      if (/^\s*(P\s?_?TP|C\s?_?T,?P|K\s?_?T,?P|PTP|CTP|KTP|C\(T,P\))\b/i.test(R[k].t) || /\b(P\s?TP|C\s?TP|K\s?TP|PTP|CTP|KTP)\b\s*[:=]?\s*\d\.\d/i.test(R[k].t)) {
+        const st = valsAfterLabel(k, /(P\s?_?TP|C\s?_?T,?P|K\s?_?T,?P|PTP|CTP|KTP|C\(T,P\))\s*(\[[^\]]*\])?\s*[:=]?/i);
+        const tk = findBack(/temp(erature)?/i, k, k - 12), pk = findBack(/press(ure)?/i, k, k - 12);
+        if (!st || tk < 0 || pk < 0) continue;
+        const Ts = valsAfterLabel(tk, /temp(erature)?[^0-9\-]*?(\[[^\]]*\]|\([^)]*\))?\s*[:=]?/i), Ps = valsAfterLabel(pk, /press(ure)?[^0-9]*?(\[[^\]]*\]|\([^)]*\))?\s*[:=]?/i);
+        if (!Ts || !Ps) continue;
+        st.forEach((s, c) => {
+          const T = Ts[Math.min(c, Ts.length - 1)], P0 = Ps[Math.min(c, Ps.length - 1)];
+          if (!(T > 5 && T < 40) || !(s > 0.8 && s < 1.2)) return;
+          let P = P0, pu = 'mmHg';
+          if (P0 > 25 && P0 < 33) { P = P0 * 25.4; pu = 'inHg'; } else if (P0 > 80 && P0 < 115) { P = P0 * 7.50062; pu = 'kPa'; } else if (P0 > 800 && P0 < 1100) { P = P0 * 0.750062; pu = 'hPa'; } else if (!(P0 > 600 && P0 < 800)) return;
+          const c22 = (273.2 + T) / 295.2 * 760 / P, c20 = (273.15 + T) / 293.15 * 760 / P;
+          out.push({ kind: 'PTP', loc: locOf(R[k].u, R[k].ln), T, P: P0, pu, stated: s, calc: c22 });
+          const dp = Math.pow(10, -(String(s).split('.')[1] || '').length) * 0.6;
+          if (!near(s, c22, Math.max(0.0012, dp)) && !near(s, c20, Math.max(0.0012, dp)))
+            add('math', { test: 'Temperature–pressure correction', loc: locOf(R[k].u, R[k].ln), req: 'TG-51: P_TP = (273.2 + T)/295.2 × 760/P',
+              finding: `Stated ${s}; ${T} °C and ${P0} ${pu} give ${c22.toFixed(4)} (22 °C reference${Math.abs(c20 - c22) > 0.001 ? `; ${c20.toFixed(4)} for 20 °C` : ''}), a ${((s / c22 - 1) * 100).toFixed(2)}% difference.`, status: 'Error', excerpt: clip(R[k].t) });
+        });
+      }
+      // Pion
+      if (/^\s*P\s?_?ion\b/i.test(R[k].t)) {
+        const st = valsAfterLabel(k, /P\s?_?ion\s*[:=]?/i); if (!st) continue;
+        const avs = []; for (let q = k - 1; q >= Math.max(0, k - 14) && avs.length < 2; q--) if (/average|mean|\bavg\b/i.test(R[q].t) && R[q].ns.length) avs.unshift(R[q]);
+        let MH = null, ML = null;
+        const hk = findBack(/M\s?_?high|M\s?H\b/i, k, k - 14), lk = findBack(/M\s?_?low|M\s?L\b/i, k, k - 14);
+        if (avs.length === 2) { MH = avs[0].ns; ML = avs[1].ns; }
+        else if (hk >= 0 && lk >= 0) { MH = valsAfterLabel(hk, /M\s?_?high\s*(\(\s*\d+\s*V\s*\))?\s*[:=]?/i); ML = valsAfterLabel(lk, /M\s?_?low\s*(\(\s*\d+\s*V\s*\))?\s*[:=]?/i); }
+        if (!MH || !ML) continue;
+        let VH = 300, VL = 150; const vtxt = R.slice(Math.max(0, k - 14), k).map(r => r.t).join(' ');
+        const vs = (vtxt.match(/(\d{2,3})\s?V\b/g) || []).map(x => parseInt(x)); const vv = [...new Set(vs)].filter(v => v >= 50 && v <= 500).sort((a, b) => b - a);
+        if (vv.length >= 2) { VH = vv[0]; VL = vv[vv.length - 1]; } else if (/\b(300)\b[\s\S]*\b(150)\b/.test(vtxt)) { VH = 300; VL = 150; }
+        st.forEach((s, c) => {
+          const mh = MH[c], ml = ML[c]; if (!mh || !ml || !(s > 0.99 && s < 1.1)) return;
+          const r = VH / VL, p = (1 - r) / (mh / ml - r);
+          out.push({ kind: 'Pion', loc: locOf(R[k].u, R[k].ln), stated: s, calc: p });
+          if (!near(p, s, 0.0012)) add('math', { test: 'P_ion (two-voltage)', loc: locOf(R[k].u, R[k].ln), req: 'TG-51 eq. 12 (pulsed beams)',
+            finding: `Stated ${s}; M_H ${mh} and M_L ${ml} at ${VH}/${VL} V give ${p.toFixed(4)}.`, status: 'Error', excerpt: clip(R[k].t) });
+        });
+      }
+      // Ppol
+      if (/^\s*P\s?_?pol\b/i.test(R[k].t)) {
+        const st = valsAfterLabel(k, /P\s?_?pol\s*[:=]?/i); if (!st) continue;
+        const avs = []; for (let q = k - 1; q >= Math.max(0, k - 14) && avs.length < 2; q--) if (/average|mean|\bavg\b/i.test(R[q].t) && R[q].ns.length) avs.unshift(R[q]);
+        if (avs.length < 2) continue;
+        const Mp = avs[0].ns.filter(x => x > 0).length ? avs[0].ns : avs[1].ns, Mn = Mp === avs[0].ns ? avs[1].ns : avs[0].ns;
+        st.forEach((s, c) => {
+          const a = Mp[c], b = Mn[c]; if (!a || !b || !(s > 0.98 && s < 1.03)) return;
+          const p = Math.abs(Math.abs(a) + Math.abs(b)) / (2 * Math.abs(a));
+          out.push({ kind: 'Ppol', loc: locOf(R[k].u, R[k].ln), stated: s, calc: p });
+          if (!near(p, s, 0.0012)) add('math', { test: 'P_pol', loc: locOf(R[k].u, R[k].ln), req: 'TG-51 eq. 9', finding: `Stated ${s}; M+ ${a} and M− ${b} give ${p.toFixed(4)}.`, status: 'Error', excerpt: clip(R[k].t) });
+        });
+      }
+      // NDW unit label
+      if (/N\s?_?D,?\s?w|NDW/i.test(R[k].t) && /cGy\s?\/\s?C/i.test(R[k].t)) {
+        const v = R[k].ns.find(x => x > 1e7 && x < 1e8);
+        if (v) add('records', { test: 'TG-51 chamber calibration factor units', loc: locOf(R[k].u, R[k].ln), req: 'Labeling', finding: `N_D,w ${v.toExponential(2)} is labeled cGy/C, but a value of this size is in Gy/C. Check that the arithmetic uses Gy/C.`, status: 'Labeling', excerpt: clip(R[k].t) });
+      }
+      // Mcorr = Pion*PTP*Pelec*Ppol*Mraw
+      if (/^\s*M\s?_?corr(ected)?\b/i.test(R[k].t)) {
+        const st = valsAfterLabel(k, /M\s?_?corr(ected)?\s*[:=]?/i); if (!st) continue;
+        const lo = Math.max(0, k - 70);
+        const getRow = re => { const q = findBack(re, k - 1, lo); return q >= 0 ? valsAfterLabel(q, re) : null; };
+        const Pion = getRow(/^\s*P\s?_?ion\s*[:=]?/i), Ppol = getRow(/^\s*P\s?_?pol\s*[:=]?/i), PTP = getRow(/^\s*(PTP|P\s?_?TP|CTP|KTP)\s*[:=]?/i), Pel = getRow(/P\s?_?elec\s*[:=]?/i);
+        // Mraw in reference conditions: first Average after the Pion row
+        let mraw = null; const pk = findBack(/^\s*P\s?_?ion/i, k - 1, lo);
+        if (pk >= 0) { const q = find(/average|mean/i, pk + 1, k); if (q >= 0) mraw = R[q].ns; }
+        if (!Pion || !PTP || !mraw) continue;
+        st.forEach((s, c) => {
+          const pe = Pel ? (Pel[c] || Pel[0]) : 1; const pelec = pe > 0.9 && pe < 1.1 ? pe : 1;
+          const ppol = Ppol ? (Ppol[c] || Ppol[0]) : 1; const pion = Pion[c], ptp = PTP[c] || PTP[0], m = mraw[c];
+          if (!pion || !ptp || !m) return;
+          let M = pion * ptp * pelec * ppol * m; const scale = s < 1e-3 ? 1e-9 : 1;
+          const calcv = M * scale;
+          out.push({ kind: 'Mcorr', loc: locOf(R[k].u, R[k].ln), stated: s, calc: calcv });
+          const diff = (s / calcv - 1) * 100;
+          if (Math.abs(diff) > 0.3) add('math', { test: `Corrected reading M (column ${c + 1})`, loc: locOf(R[k].u, R[k].ln), req: 'TG-51: M = P_ion·P_TP·P_elec·P_pol·M_raw',
+            finding: `Stated ${s}; the reference-condition reading ${m} with P_ion ${pion}, P_TP ${ptp}, P_pol ${ppol} gives ${calcv.toPrecision(4)} (${diff > 0 ? '+' : ''}${diff.toFixed(2)}%). ` +
+              'If the stated value used a reading taken after an output adjustment, the as-found output differed by about this much; ask for the as-found and as-left results.', status: 'Error', excerpt: clip(R[k].t) });
+        });
+      }
+      // R50 from I50, dref, k'R50
+      if (/^\s*R\s?_?50\b/i.test(R[k].t)) {
+        const R50 = valsAfterLabel(k, /R\s?_?50\s*(\[[^\]]*\]|\([^)]*\))?\s*[:=]?/i);
+        const ik = findBack(/^\s*I\s?_?50/i, k - 1, k - 6);
+        if (R50 && ik >= 0) {
+          const I50 = valsAfterLabel(ik, /I\s?_?50\s*(\[[^\]]*\]|\([^)]*\))?\s*[:=]?/i) || [];
+          R50.forEach((r, c) => { const i = I50[c]; if (!i) return; const cr = i <= 10 ? 1.029 * i - 0.06 : 1.059 * i - 0.37;
+            if (Math.abs(cr - r) > 0.015) add('math', { test: 'R50 from I50', loc: locOf(R[k].u, R[k].ln), req: 'TG-51 eq. 16', finding: `I50 ${i} cm gives R50 ${cr.toFixed(2)} cm; stated ${r}.`, status: 'Error', excerpt: clip(R[k].t) }); });
+        }
+        const dk = find(/^\s*d\s?_?ref\s*(\[[^\]]*\])?\s*[:=]?\s*[-\d.]/i, k + 1, k + 6), kk = find(/k['’]?\s?_?R50/i, k + 1, k + 14);
+        if (R50 && dk >= 0) { const d = valsAfterLabel(dk, /d\s?_?ref\s*(\[[^\]]*\])?\s*[:=]?/i) || []; R50.forEach((r, c) => { const cd = 0.6 * r - 0.1; if (d[c] && Math.abs(cd - d[c]) > 0.015)
+          add('math', { test: 'd_ref from R50', loc: locOf(R[dk].u, R[dk].ln), req: 'TG-51: d_ref = 0.6 R50 − 0.1', finding: `R50 ${r} cm gives d_ref ${cd.toFixed(2)} cm; stated ${d[c]}.`, status: 'Error', excerpt: clip(R[dk].t) }); }); }
+        if (R50 && kk >= 0) { const kv = valsAfterLabel(kk, /k['’]?\s?_?R50\s*[:=]?/i) || []; R50.forEach((r, c) => { const ck = 0.9905 + 0.0710 * Math.exp(-r / 3.67); if (kv[c] && Math.abs(ck - kv[c]) > 0.0015)
+          add('math', { test: "k'R50 (cylindrical chamber)", loc: locOf(R[kk].u, R[kk].ln), req: "TG-51 eq. 19: k'R50 = 0.9905 + 0.0710 e^(−R50/3.67)", finding: `R50 ${r} cm gives ${ck.toFixed(4)}; stated ${kv[c]}.`, status: 'Error', excerpt: clip(R[kk].t) }); }); }
+      }
+    }
+    return out;
+  }
+
+  // ---------- records ----------
+  function records(doc, lines, profile, type, period, pStart, pEnd, add) {
+    const sn = (profile.sn || '').trim();
+    const machineWords = /(machine|linac|accelerator|unit\b|trilogy|truebeam|halcyon|clinac|edge|vitalbeam|versa|synergy|infinity|novalis|ethos|serial)/i;
+    const instrWords = /(chamber|electrometer|diode|phantom|probe|detector|farmer|PTW|exradin|sun nuclear|IBA|standard imaging|survey meter|victoreen|cc13|matrix|array|film|scanner|SNC|keithley|unidos|max ?4000|supermax)/i;
+    const ids = [];
+    lines.forEach(L => {
+      const t = L.text; if (!machineWords.test(t) || instrWords.test(t)) return;
+      const re = /(?:#\s*:?\s*|\bS\/?N\b\s*[:#]?\s*|serial(?: number| no\.?)?\s*[:#]?\s*)([A-Z]{0,3}\d{3,7})\b/gi; let m;
+      while ((m = re.exec(t))) ids.push({ id: m[1], L });
+    });
+    const distinct = [...new Set(ids.map(x => x.id.replace(/^0+/, '')))];
+    if (sn) {
+      const snN = sn.replace(/^0+/, '');
+      const other = ids.filter(x => { const v = x.id.replace(/^0+/, ''); return v !== snN && !snN.endsWith(v) && !v.endsWith(snN); });
+      const byId = {}; other.forEach(x => (byId[x.id] = byId[x.id] || []).push(x));
+      Object.entries(byId).forEach(([id, xs]) => add('records', { test: 'Machine identity', loc: [...new Set(xs.map(x => locOf(x.L.u, x.L.ln)))].slice(0, 6).join('; '), req: 'Records must belong to this unit',
+        finding: `Serial/ID ${id} appears where this unit is ${sn}.` + (xs.some(x => /base/i.test(x.L.text)) ? ' It appears as a baseline or base profile, so results are being compared against another machine’s data.' : ' Confirm these results are for this machine.'),
+        status: 'Records conflict', excerpt: clip(xs[0].L.text) }));
+    } else if (distinct.length > 1) {
+      add('records', { test: 'Machine identity', loc: '—', req: 'Records must belong to one unit', finding: `More than one machine serial/ID appears: ${distinct.join(', ')}. Enter the unit’s serial number to see where each one occurs.`, status: 'Verify' });
+    }
+
+    // dates
+    const meas = [];
+    lines.forEach(L => {
+      const t = L.text; if (/calibrat|ADCL|baseline|base profile|reference (date|data)|commission|cal\.? date|expir|due|printed|revision|rev\.|valid/i.test(t)) return;
+      datesIn(t).forEach(d => meas.push({ d: d.d, raw: d.raw, L }));
+    });
+    if (type === 'monthly' && pStart) {
+      const lo = new Date(pStart.getTime() - 20 * 864e5), hi = new Date(pEnd.getTime() + 20 * 864e5);
+      const odd = meas.filter(x => (x.d < lo || x.d > hi) && /date|acquired|measured|performed|test(ed)?|analy/i.test(x.L.text + ' ' + (x.L.u.kind === 'embedded' ? 'date' : '')));
+      const grp = {}; odd.forEach(x => { const k = fmtDate(x.d); (grp[k] = grp[k] || []).push(x); });
+      Object.entries(grp).forEach(([k, xs]) => add('records', { test: 'Result dated outside the reporting month', loc: [...new Set(xs.map(x => locOf(x.L.u, x.L.ln)))].slice(0, 8).join('; '),
+        req: `${J('Section III')} (p. 4210): monthly tests performed each month`, finding: `${xs.length} item(s) dated ${k}, outside ${MONTHS[period.m - 1][0].toUpperCase() + MONTHS[period.m - 1].slice(1)} ${period.y}. Confirm whether this is a baseline reference or a result reused from another month.`,
+        status: 'Records conflict', excerpt: clip(xs[0].L.text) }));
+    }
+    // sign-off
+    const sigLines = lines.filter(L => /(signature|signed|reviewed by|approved by|physicist\s*:|report by|performed by|QMP)/i.test(L.text));
+    let signDate = null;
+    sigLines.filter(L => /(signature|signed|physicist\s*:|reviewed by|approved by)/i.test(L.text) && !/performed by:/i.test(L.text))
+      .forEach(L => { const ds = datesIn([L.u.lines[L.li - 1], L.ln, L.u.lines[L.li + 1]].filter(Boolean).map(x => x.text).join(' ')); if (ds.length) signDate = ds[ds.length - 1].d; });
+    const blank = lines.filter(L => /^[\s_]{0,6}_{6,}[\s_]*$/.test(L.text) || /(signature|signed|reviewed by)\s*[:]?\s*_*\s*$/i.test(L.text));
+    if (!sigLines.length) add('records', { test: 'Sign-off', loc: '—', req: `${J('Section III')} (p. 4210): ${type === 'monthly' ? 'QMP reviews and signs within 15 days' : 'annual report signed and reviewed by the QMP'}`,
+      finding: 'No signature, reviewer or physicist sign-off text found. Handwritten or image signatures can’t be detected; check the document.', status: 'Verify' });
+    else if (blank.length) add('records', { test: 'Sign-off', loc: [...new Set(blank.map(L => locOf(L.u, L.ln)))].slice(0, 4).join('; '), req: `${J('Section III')} (p. 4210)`,
+      finding: 'Signature line(s) appear blank in the text layer. A handwritten signature in an image wouldn’t show here, so confirm on the page.', status: 'Verify', excerpt: clip(blank[0].text) });
+    if (type === 'annual' && signDate) {
+      const after = meas.filter(x => x.d > new Date(signDate.getTime() + 864e5) && !/print|today/i.test(x.L.text));
+      const grp = {}; after.forEach(x => { const k = fmtDate(x.d); (grp[k] = grp[k] || []).push(x); });
+      Object.entries(grp).forEach(([k, xs]) => add('records', { test: 'Results dated after sign-off', loc: [...new Set(xs.map(x => locOf(x.L.u, x.L.ln)))].slice(0, 6).join('; '), req: `${J('Section III')} (p. 4210)`,
+        finding: `Dated ${k}, after the sign-off date ${fmtDate(signDate)}. Either the review came later than dated or results were added after signing.`, status: 'Records conflict', excerpt: clip(xs[0].L.text) }));
+    }
+    // calibration currency
+    const refDate = type === 'monthly' && pEnd ? pEnd : (signDate || (period ? new Date(period.y, period.m - 1, 15) : null));
+    if (refDate) lines.forEach(L => {
+      if (!/calibrat|ADCL|cal\.? date/i.test(L.text) || !instrWords.test(L.text + ' ' + L.u.lines.slice(Math.max(0, L.li - 2), L.li).map(x => x.text).join(' '))) return;
+      datesIn(L.text).forEach(d => { const yrs = (refDate - d.d) / (365.25 * 864e5); if (yrs > 2) add('records', { test: 'Dosimetry equipment calibration', loc: locOf(L.u, L.ln), req: 'Calibration within 2 years (TG-51 practice; check license conditions)',
+        finding: `Calibration dated ${fmtDate(d.d)} is ${yrs.toFixed(1)} years before ${fmtDate(refDate)}.`, status: 'Records', excerpt: clip(L.text) }); });
+    });
+    // template / formula errors
+    lines.forEach(L => {
+      const m = L.text.match(/Error! (Bookmark not defined|Reference source not found)|#REF!|#DIV\/0!|#VALUE!|#NAME\?|#N\/A|#NUM!/i);
+      if (m) add('records', { test: 'Template or formula error', loc: locOf(L.u, L.ln), req: 'Records', finding: `“${m[0]}” appears in the document.`, status: 'Formula error', excerpt: clip(L.text) });
+    });
+    // workbook summary rows: status copied from typed cells; results over their own tolerance
+    const cellMap = {}; doc.units.filter(u => u.kind === 'sheet' && u.cells).forEach(u => u.cells.forEach(c => cellMap[u.sheet + '!' + c.addr] = c));
+    const copies = {};
+    doc.units.filter(u => u.kind === 'sheet' && u.cells).forEach(u => {
+      const byRow = {}; u.cells.forEach(c => (byRow[c.row] = byRow[c.row] || []).push(c));
+      let hdr = null;
+      Object.keys(byRow).map(Number).sort((a, b) => a - b).forEach(rn => {
+        const cs = byRow[rn].sort((a, b) => a.col - b.col);
+        const tolC = cs.find(c => /^tol/i.test(c.v)), resC = cs.find(c => /^(results?|measured|values?|meas)\b/i.test(c.v)), stC = cs.find(c => /^(status|pass\/fail|result status)$/i.test(c.v));
+        if (tolC && (resC || stC)) { hdr = { tol: tolC.col, res: resC ? resC.col : null, st: stC ? stC.col : null }; return; }
+        if (!hdr) return;
+        const st = cs.find(c => c.col === hdr.st) || cs.find(c => /^(pass|fail)$/i.test(c.v));
+        const tolv = num((cs.find(c => c.col === hdr.tol) || {}).v), res = hdr.res ? num((cs.find(c => c.col === hdr.res) || {}).v) : null;
+        const txtCells = cs.filter(c => c.col !== hdr.st && c.col !== hdr.tol && c.col !== hdr.res && !/^(pass|fail)$/i.test(c.v) && !/^[-+]?\d*\.?\d+(e[-+]?\d+)?$/i.test(c.v));
+        const own = txtCells.map(c => c.v).join(' ');
+        if (txtCells.some(c => c.col <= 3)) hdr.last = txtCells.filter(c => c.col <= 3).map(c => c.v).pop();
+        const label = own && !txtCells.some(c => c.col <= 3) && hdr.last ? `${hdr.last} – ${own}` : (own || (hdr.last ? hdr.last : `row ${rn}`));
+        if (st && /^pass$/i.test(st.v) && res !== null && tolv !== null && tolv > 0 && Math.abs(res) > tolv * 1.0001 && Math.abs(res) / tolv < 5 && Math.abs(res) < 50)
+          add('fail', { test: label, loc: `${u.label}, row ${rn}`, req: 'Workbook’s own tolerance', finding: `Result ${res} exceeds the stated tolerance ${tolv}, but the status shows “Pass”.`, status: 'Fail', excerpt: clip(cs.map(c => c.v).join('  ')) });
+        if (st && st.f) {
+          const f0 = st.f.replace(/^=/, '').replace(/\$/g, '');
+          const refs = [...new Set([...f0.matchAll(/'?([A-Za-z][^'!(),=<>"]*?)'?!([A-Z]+\d+)/g)].map(m => m[1] + '!' + m[2]))];
+          if (refs.length === 1 && !/[<>]|ABS|AND\(|OR\(|MAX|MIN/i.test(f0.replace(/=""/g, ''))) {
+            const src = cellMap[refs[0]];
+            (copies[refs[0]] = copies[refs[0]] || []).push({ label, u, st });
+            if (src && !src.f && /^(pass|fail)$/i.test(src.v) && cs.some(c => num(c.v) !== null))
+              add('records', { test: label, loc: `${u.label}, ${st.addr}`, req: 'Records', finding: `The status “${st.v}” is copied from ${refs[0]}, which is typed in rather than calculated, so it can’t change if the result is out of tolerance.`, status: 'Verify' });
+          }
+        }
+      });
+    });
+    Object.entries(copies).forEach(([src, xs]) => { const labs = [...new Set(xs.map(x => x.label))]; if (labs.length > 1)
+      add('records', { test: 'Summary status formulas', loc: xs.map(x => `${x.u.label}, ${x.st.addr}`).join('; '), req: 'Records',
+        finding: `${labs.map(l => '“' + l + '”').join(' and ')} all take their status from the same cell (${src}), so at least one of them isn’t reporting its own result.`, status: 'Formula error' }); });
+    // typed status cells in workbooks (constant Pass among formula cells in the same column)
+    doc.units.filter(u => u.kind === 'sheet' && u.cells).forEach(u => {
+      const cols = {};
+      u.cells.forEach(c => { if (typeof c.v === 'string' && /^(pass|fail|ok)$/i.test(c.v.trim())) (cols[c.col] = cols[c.col] || []).push(c); });
+      Object.values(cols).forEach(cs => {
+        const fx = cs.filter(c => c.f), typed = cs.filter(c => !c.f);
+        if (fx.length >= 3 && typed.length && typed.length <= fx.length) typed.forEach(c => add('records', { test: 'Status typed in, not calculated', loc: `${u.label}, ${c.addr}`, req: 'Records',
+          finding: `“${c.v}” is typed into ${c.addr} while ${fx.length} other status cells in this column are formulas, so this result can’t fail automatically. Check the underlying value.`, status: 'Verify' }));
+      });
+    });
+  }
+
+  return { MACHINES, CAT, analyze, beamRx, tierName, tierIx, datesIn, numsIn, parseTables };
+})();
+if (typeof module !== 'undefined') module.exports = TGC;
+
+</script>
+<script>
+/* Document extraction: PDF (pdf.js) and Excel workbooks (JSZip + XML), including PDFs embedded in workbooks. */
+const TGX = (() => {
+  'use strict';
+  const decodeXml = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, d) => String.fromCharCode(+d)).replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCharCode(parseInt(h, 16))).replace(/&amp;/g, '&');
+  const colNum = c => { let n = 0; for (const ch of c) n = n * 26 + (ch.charCodeAt(0) - 64); return n; };
+  const attr = (tag, a) => { const m = tag.match(new RegExp('\\b' + a + '="([^"]*)"')); return m ? m[1] : null; };
+
+  function parseShared(xml) {
+    const out = []; if (!xml) return out;
+    const re = /<si>([\s\S]*?)<\/si>/g; let m;
+    while ((m = re.exec(xml))) { const ts = [...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join(''); out.push(decodeXml(ts)); }
+    return out;
+  }
+  function parseStyles(xml) {
+    const dateFmt = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 45, 46, 47]);
+    if (!xml) return { isDate: () => false };
+    const custom = {}; [...xml.matchAll(/<numFmt\b[^>]*>/g)].forEach(m => { const id = +attr(m[0], 'numFmtId'); const code = decodeXml(attr(m[0], 'formatCode') || ''); custom[id] = code; });
+    const xfsBlock = (xml.match(/<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/) || [])[1] || '';
+    const xfs = [...xfsBlock.matchAll(/<xf\b[^>]*\/?>/g)].map(m => +(attr(m[0], 'numFmtId') || 0));
+    const isDateId = id => dateFmt.has(id) || (custom[id] && /(^|[^\\"])[dmy]/i.test(custom[id].replace(/"[^"]*"/g, '').replace(/\[[^\]]*\]/g, '')) && !/^0|#/.test(custom[id]));
+    return { isDate: s => s !== null && s !== undefined && isDateId(xfs[+s] || 0) };
+  }
+  const excelDate = v => { const d = new Date(Math.round((v - 25569) * 864e5)); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()}`; };
+  const fmtNum = v => { const n = Number(v); if (!isFinite(n)) return String(v); if (Number.isInteger(n)) return String(n); return String(parseFloat(n.toPrecision(7))); };
+
+  function sheetToUnit(xml, shared, styles, name, hidden) {
+    const rows = {}; const cells = [];
+    const re = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g; let m;
+    while ((m = re.exec(xml))) {
+      const a = m[1], body = m[2] || '';
+      const r = attr(a, 'r'); if (!r) continue;
+      const mm = r.match(/^([A-Z]+)(\d+)$/); if (!mm) continue;
+      const col = colNum(mm[1]), row = +mm[2];
+      const t = attr(a, 't'), s = attr(a, 's');
+      const vM = body.match(/<v>([\s\S]*?)<\/v>/), fM = body.match(/<f\b[^>]*?(?:\/>|>([\s\S]*?)<\/f>)/);
+      let v = vM ? decodeXml(vM[1]) : null;
+      if (t === 'inlineStr') v = decodeXml([...body.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join(''));
+      if (v === null || v === '') continue;
+      let disp;
+      if (t === 's') disp = shared[+v] || '';
+      else if (t === 'str' || t === 'inlineStr') disp = v;
+      else if (t === 'b') disp = v === '1' ? 'TRUE' : 'FALSE';
+      else if (t === 'e') disp = v;
+      else disp = styles.isDate(s) && +v > 20000 && +v < 80000 ? excelDate(+v) : fmtNum(v);
+      disp = String(disp).replace(/\s+/g, ' ').trim(); if (!disp) continue;
+      const cell = { addr: r, row, col, v: disp, f: fM ? (fM[1] ? decodeXml(fM[1]) : '(shared)') : null };
+      cells.push(cell); (rows[row] = rows[row] || []).push(cell);
+    }
+    const lines = Object.keys(rows).map(Number).sort((a, b) => a - b).map(rn => {
+      const cs = rows[rn].sort((a, b) => a.col - b.col);
+      return { text: cs.map(c => c.v).join('  '), ref: `row ${rn}`, toks: cs.map(c => ({ t: c.v, x: c.col * 100, w: 80, addr: c.addr })) };
+    });
+    return { label: `Sheet “${name}”${hidden ? ' (hidden)' : ''}`, kind: 'sheet', title: name, lines, cells, sheet: name };
+  }
+
+  function findPdf(bytes) {
+    const n = bytes.length; let s = -1, e = -1;
+    for (let i = 0; i < n - 4; i++) if (bytes[i] === 0x25 && bytes[i + 1] === 0x50 && bytes[i + 2] === 0x44 && bytes[i + 3] === 0x46) { s = i; break; }
+    if (s < 0) return null;
+    for (let i = n - 5; i > s; i--) if (bytes[i] === 0x25 && bytes[i + 1] === 0x25 && bytes[i + 2] === 0x45 && bytes[i + 3] === 0x4f && bytes[i + 4] === 0x46) { e = i + 5; break; }
+    return bytes.slice(s, e > s ? e : n);
+  }
+
+  async function xlsxToDoc(buf, JSZip, name) {
+    const zip = await JSZip.loadAsync(buf);
+    const txt = async p => { const f = zip.file(p); return f ? f.async('string') : null; };
+    const wb = await txt('xl/workbook.xml'); if (!wb) throw new Error('Not an .xlsx/.xlsm workbook (old .xls files aren’t supported; save as .xlsx).');
+    const rels = await txt('xl/_rels/workbook.xml.rels') || '';
+    const relMap = {}; [...rels.matchAll(/<Relationship\b[^>]*>/g)].forEach(m => relMap[attr(m[0], 'Id')] = attr(m[0], 'Target'));
+    const shared = parseShared(await txt('xl/sharedStrings.xml'));
+    const styles = parseStyles(await txt('xl/styles.xml'));
+    const units = [], embedded = [];
+    const sheets = [...wb.matchAll(/<sheet\b[^>]*>/g)].map(m => ({ name: decodeXml(attr(m[0], 'name') || ''), rid: attr(m[0], 'r:id'), hidden: /state="(hidden|veryHidden)"/.test(m[0]) }));
+    for (const sh of sheets) {
+      let tgt = relMap[sh.rid] || ''; tgt = tgt.replace(/^\/?xl\//, ''); const path = 'xl/' + tgt.replace(/^\//, '');
+      const xml = await txt(path); if (!xml) continue;
+      units.push(sheetToUnit(xml, shared, styles, sh.name, sh.hidden));
+      const relPath = path.replace(/worksheets\/([^/]+)$/, 'worksheets/_rels/$1.rels');
+      const srels = await txt(relPath) || '';
+      const ole = [...srels.matchAll(/Target="([^"]*embeddings\/[^"]+)"/g)].map(m => m[1].replace(/^.*embeddings\//, 'xl/embeddings/'));
+      let k = 0;
+      for (const p of [...new Set(ole)].sort((a, b) => (+(a.match(/(\d+)\.\w+$/) || [0, 0])[1]) - (+(b.match(/(\d+)\.\w+$/) || [0, 0])[1]))) {
+        const f = zip.file(p); if (!f) continue;
+        const bytes = await f.async('uint8array');
+        const pdf = /\.pdf$/i.test(p) ? bytes : findPdf(bytes);
+        k++;
+        if (pdf) embedded.push({ sheet: sh.name, label: `Sheet “${sh.name}” – embedded report ${k}`, bytes: pdf });
+        else embedded.push({ sheet: sh.name, label: `Sheet “${sh.name}” – embedded object ${k} (not a PDF)`, bytes: null });
+      }
+    }
+    const media = Object.keys(zip.files).filter(p => /^xl\/media\//.test(p)).length;
+    return { doc: { name, units, imageUnits: [] }, embedded, media };
+  }
+
+  // pdf.js text content -> lines with column tokens
+  async function pdfToUnits(pdfjsLib, bytes, prefix, onPage) {
+    const pdf = await pdfjsLib.getDocument({ data: bytes, isEvalSupported: false }).promise;
+    const units = [], imageOnly = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      const items = tc.items.filter(it => it.str && it.str.trim()).map(it => {
+        const tr = it.transform; const fs = Math.hypot(tr[2], tr[3]) || Math.abs(tr[3]) || 10;
+        return { s: it.str, x: tr[4], y: tr[5], w: it.width || it.str.length * fs * 0.5, fs };
+      });
+      const label = prefix ? `${prefix}, p. ${p}` : `p. ${p}`;
+      if (!items.length) { imageOnly.push(label); units.push({ label, kind: prefix ? 'embedded' : 'page', lines: [] }); if (onPage) onPage(p, pdf.numPages); continue; }
+      items.sort((a, b) => b.y - a.y || a.x - b.x);
+      const rows = [];
+      items.forEach(it => { const r = rows.find(r => Math.abs(r.y - it.y) <= Math.max(2, it.fs * 0.35)); if (r) r.items.push(it); else rows.push({ y: it.y, items: [it] }); });
+      rows.sort((a, b) => b.y - a.y);
+      const lines = rows.map(r => {
+        const its = r.items.sort((a, b) => a.x - b.x); const toks = [];
+        its.forEach(it => {
+          const prev = toks[toks.length - 1]; const gap = prev ? it.x - (prev.x + prev.w) : 1e9; const cw = it.fs * 0.5;
+          const parts = it.s.split(/\s{2,}/);
+          if (prev && gap < cw * 1.2 && parts.length === 1) { prev.t += (gap > cw * 0.25 ? ' ' : '') + it.s.trim(); prev.w = it.x + it.w - prev.x; }
+          else if (parts.length > 1) { let off = 0; const per = it.w / Math.max(1, it.s.length); it.s.split(/(\s{2,})/).forEach(seg => { if (seg.trim()) toks.push({ t: seg.trim(), x: it.x + off * per, w: seg.length * per }); off += seg.length; }); }
+          else toks.push({ t: it.s.trim(), x: it.x, w: it.w });
+        });
+        return { text: toks.map(t => t.t).join('  '), toks };
+      }).filter(l => l.text.trim());
+      units.push({ label, kind: prefix ? 'embedded' : 'page', lines });
+      if (onPage) onPage(p, pdf.numPages);
+    }
+    return { units, imageOnly, numPages: pdf.numPages };
+  }
+
+  return { xlsxToDoc, pdfToUnits, findPdf };
+})();
+if (typeof module !== 'undefined') module.exports = TGX;
+
+</script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toast = msg => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); };
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/pdf.min.mjs', PDFJS_W = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/pdf.worker.min.mjs';
+const PH = ['4X', '6X', '6FFF', '8X', '10X', '10FFF', '15X', '16X', '18X', '20X', '23X'];
+const EL = ['4', '6', '7', '8', '9', '10', '12', '13', '15', '16', '18', '20', '22'];
+const FEATS = [['imrt', 'IMRT / VMAT'], ['srs', 'SRS / SBRT'], ['mlc', 'MLC'], ['gating', 'Respiratory gating'], ['light', 'Light field'], ['jaws', 'Asymmetric jaws'],
+  ['edw', 'Dynamic / virtual wedge'], ['pwedge', 'Physical wedges'], ['comp', 'Compensators'], ['tray', 'Accessory trays / blocks'], ['reticle', 'Cross-hair reticle'],
+  ['odi', 'ODI / front pointer'], ['couchRot', 'Couch rotation'], ['laserGuard', 'Laser guard interlock'], ['backup', 'Backup diaphragms'], ['tbi', 'TBI / TSET'],
+  ['kvPlanar', 'kV planar imaging'], ['kvCBCT', 'kV CBCT'], ['mvPlanar', 'MV planar (EPID)'], ['mvCBCT', 'MV CBCT'], ['epidTravel', 'EPID SDD travel used'], ['electrons', 'Electrons']];
+const SECS = [['fail', 'Failed or flagged results'], ['missing', 'Required TG-142 tests not found'], ['math', 'Calculation spot-checks'], ['looser', 'Tolerances looser than TG-142'], ['records', 'Records, identity and sign-off']];
+const STCOL = s => /fail|error/i.test(s) ? '#A83232' : /warning|looser|missing|conflict|incomplete/i.test(s) ? '#C27C1C' : /n\/a/i.test(s) ? '#7A7F88' : '#2A3D63';
+
+let state = { files: [], result: null, findings: [], profile: null, docs: null, deepUsed: false };
+let ph = new Set(), el = new Set(), phCustom = new Set(), elCustom = new Set();
+
+// ---------- unit setup ----------
+const modelSel = $('model');
+const vendors = [...new Set(TGC.MACHINES.map(m => m.vendor))];
+vendors.forEach(v => { const g = document.createElement('optgroup'); g.label = v; TGC.MACHINES.filter(m => m.vendor === v).forEach(m => { const o = document.createElement('option'); o.value = m.name; o.textContent = m.vendor === 'Other' ? m.name : `${m.vendor} ${m.name}`; g.appendChild(o); }); modelSel.appendChild(g); });
+modelSel.value = 'TrueBeam';
+const featBox = $('feats');
+FEATS.forEach(([k, l]) => { const lab = document.createElement('label'); lab.innerHTML = `<input type="checkbox" data-k="${k}"> ${esc(l)}`; featBox.appendChild(lab); });
+const feat = () => { const f = {}; featBox.querySelectorAll('input').forEach(i => f[i.dataset.k] = i.checked); return f; };
+function renderChips() {
+  const mk = (box, list, set, custom, suffix) => {
+    box.innerHTML = '';
+    [...new Set([...list, ...custom])].forEach(b => { const c = document.createElement('span'); c.className = 'chip' + (set.has(b) ? ' on' : '') + (custom.has(b) ? ' custom' : ''); c.textContent = b + suffix; c.tabIndex = 0;
+      c.onclick = ev => { if (custom.has(b) && ev.offsetX > c.offsetWidth - 16) { custom.delete(b); set.delete(b); } else set.has(b) ? set.delete(b) : set.add(b); renderChips(); tierNote(); };
+      c.onkeydown = ev => { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); c.onclick({ offsetX: 0 }); } };
+      box.appendChild(c); });
+  };
+  mk($('phChips'), PH, ph, phCustom, ''); mk($('elChips'), EL, el, elCustom, ' MeV');
+}
+function applyModel(name) {
+  const m = TGC.MACHINES.find(x => x.name === name); if (!m) return;
+  ph = new Set(m.photons); el = new Set(m.electrons); m.photons.forEach(b => { if (!PH.includes(b)) phCustom.add(b); }); m.electrons.forEach(b => { if (!EL.includes(b)) elCustom.add(b); });
+  featBox.querySelectorAll('input').forEach(i => i.checked = !!m.f[i.dataset.k]);
+  const n = $('modelNote'); if (m.note) { n.textContent = m.note; n.classList.remove('hidden'); } else n.classList.add('hidden');
+  renderChips(); tierNote();
+}
+function tierNote() { const f = feat(); $('tierNote').textContent = `Tolerance tier: ${f.srs ? 'SRS/SBRT' : f.imrt ? 'IMRT' : 'non-IMRT'}. Beams checked: ${[...ph].join(', ') || 'none'}${el.size && f.electrons ? '; electrons ' + [...el].join(', ') + ' MeV' : ''}.`; }
+modelSel.onchange = () => applyModel(modelSel.value);
+featBox.onchange = tierNote;
+const addBeam = (inp, set, custom, isEl) => { let v = inp.value.trim().toUpperCase().replace(/\s+/g, ''); if (isEl) v = v.replace(/MEV$|E$/i, ''); if (!v) return; custom.add(v); set.add(v); inp.value = ''; renderChips(); tierNote(); };
+$('phAddBtn').onclick = () => addBeam($('phAdd'), ph, phCustom, false); $('elAddBtn').onclick = () => addBeam($('elAdd'), el, elCustom, true);
+$('phAdd').onkeydown = e => { if (e.key === 'Enter') $('phAddBtn').click(); }; $('elAdd').onkeydown = e => { if (e.key === 'Enter') $('elAddBtn').click(); };
+
+
+// saved units (per-browser convenience)
+const LS = 'tg142.units.v1';
+const loadSaved = () => { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch (e) { return []; } };
+const storeSaved = a => { try { localStorage.setItem(LS, JSON.stringify(a)); return true; } catch (e) { return false; } };
+function fillSaved() { const s = $('savedSel'); const a = loadSaved(); s.innerHTML = '<option value="">' + (a.length ? '— choose a saved unit —' : '— none saved —') + '</option>' + a.map((u, i) => `<option value="${i}">${esc(u.label)}</option>`).join(''); }
+$('saveUnit').onclick = () => { const p = profile(); const label = `${p.model}${p.sn ? ' SN ' + p.sn : ''}${p.facility ? ' – ' + p.facility : ''}`; const a = loadSaved().filter(u => u.label !== label);
+  a.push({ label, model: p.model, sn: p.sn, facility: p.facility, photons: p.photons, electrons: p.electrons, f: p.f }); if (storeSaved(a)) { fillSaved(); toast('Unit saved in this browser'); } else toast('This browser blocked saving'); };
+$('savedSel').onchange = () => { const u = loadSaved()[+$('savedSel').value]; if (!u) return; modelSel.value = u.model; applyModel(u.model); $('sn').value = u.sn || ''; $('facility').value = u.facility || '';
+  ph = new Set(u.photons); el = new Set(u.electrons); u.photons.forEach(b => { if (!PH.includes(b)) phCustom.add(b); }); u.electrons.forEach(b => { if (!EL.includes(b)) elCustom.add(b); });
+  featBox.querySelectorAll('input').forEach(i => i.checked = !!u.f[i.dataset.k]); renderChips(); tierNote(); };
+$('delSaved').onclick = () => { const i = $('savedSel').value; if (i === '') return; const a = loadSaved(); a.splice(+i, 1); storeSaved(a); fillSaved(); };
+function profile() {
+  const f = feat();
+  return { model: modelSel.value, sn: $('sn').value.trim(), facility: $('facility').value.trim(), type: $('rtype').value,
+    period: $('rtype').value === 'annual' ? '' : $('period').value, photons: [...ph], electrons: f.electrons ? [...el] : [], f };
+}
+applyModel('TrueBeam'); fillSaved();
+
+// ---------- files ----------
+const drop = $('drop'), fileIn = $('file');
+drop.onclick = () => fileIn.click(); drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileIn.click(); } };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); };
+fileIn.onchange = () => { addFiles(fileIn.files); fileIn.value = ''; };
+function addFiles(list) { [...list].forEach(f => { if (/\.(pdf|xlsx|xlsm)$/i.test(f.name)) state.files.push(f); else toast(`${f.name}: only PDF, XLSX and XLSM are supported`); }); showFiles(); }
+function showFiles() {
+  $('files').innerHTML = state.files.map((f, i) => `<div><span>${esc(f.name)} <span style="color:var(--muted)">(${(f.size / 1024).toFixed(0)} KB)</span></span><span class="x" data-i="${i}" title="Remove">×</span></div>`).join('');
+  $('files').querySelectorAll('.x').forEach(x => x.onclick = () => { state.files.splice(+x.dataset.i, 1); showFiles(); });
+  $('run').disabled = !state.files.length;
+}
+let pdfjs = null;
+async function getPdfjs() {
+  if (pdfjs) return pdfjs;
+  const lib = await import(PDFJS);
+  try { const w = await import(PDFJS_W); globalThis.pdfjsWorker = w; } catch (e) { /* pdf.js falls back on its own */ }
+  lib.GlobalWorkerOptions.workerSrc = PDFJS_W; pdfjs = lib; return lib;
+}
+const prog = t => $('progress').textContent = t;
+
+async function extractAll() {
+  const doc = { name: state.files.map(f => f.name).join(' + '), units: [], imageUnits: [] }; let media = 0; const multi = state.files.length > 1;
+  for (const file of state.files) {
+    const buf = new Uint8Array(await file.arrayBuffer()); const pre = multi ? file.name + ', ' : '';
+    if (/\.pdf$/i.test(file.name)) {
+      prog(`Reading ${file.name}…`); const lib = await getPdfjs();
+      const r = await TGX.pdfToUnits(lib, buf, multi ? file.name : '', (p, n) => prog(`Reading ${file.name}: page ${p} of ${n}`));
+      r.units.forEach(u => { if (multi) u.kind = 'page'; doc.units.push(u); }); doc.imageUnits.push(...r.imageOnly);
+    } else {
+      prog(`Reading workbook ${file.name}…`);
+      const { doc: d, embedded, media: m } = await TGX.xlsxToDoc(buf, JSZip, file.name); media += m;
+      d.units.forEach(u => { if (multi) u.label = pre + u.label; doc.units.push(u); });
+      for (const e of embedded) {
+        if (!e.bytes) { doc.imageUnits.push(pre + e.label); continue; }
+        prog(`Reading ${e.label}…`);
+        try { const lib = await getPdfjs(); const r = await TGX.pdfToUnits(lib, e.bytes, pre + e.label); r.units.forEach(u => doc.units.push(u)); doc.imageUnits.push(...r.imageOnly); }
+        catch (err) { doc.imageUnits.push(pre + e.label + ' (could not be opened)'); }
+      }
+    }
+  }
+  return { doc, media };
+}
+
+$('run').onclick = async () => {
+  $('run').disabled = true;
+  try {
+    const p = profile(); const { doc, media } = await extractAll();
+    prog('Checking against TG-142…'); await new Promise(r => setTimeout(r, 20));
+    const res = TGC.analyze(doc, p);
+    if (media) res.findings.push({ sec: 'records', test: 'Pictures pasted into the workbook', loc: 'Workbook images', req: 'Records', finding: `${media} picture(s) are pasted into the workbook (screenshots or scans). Their contents weren’t read; review them by eye.`, status: 'Verify', src: 'rules', include: true });
+    res.findings.forEach((f, i) => { f.include = f.include !== false; f.src = f.src || 'rules'; f.id = 'r' + i; });
+    state.result = res; state.findings = res.findings; state.profile = p; state.doc = doc; state.deepUsed = false; if (sampleNS) $('deepStatus').textContent = '';
+    const nText = doc.units.reduce((a, u) => a + u.lines.length, 0);
+    prog(`Done: ${doc.units.length} pages/sheets read, ${nText} text lines${doc.imageUnits.length ? `, ${doc.imageUnits.length} image-only` : ''}.`);
+    render();
+  } catch (e) { console.error(e); prog('Could not read the file: ' + (e.message || e)); }
+  $('run').disabled = !state.files.length;
+};
+
+// ---------- results ----------
+const typeName = () => state.result ? (state.result.type === 'annual' ? 'Annual' : 'Monthly') : '';
+const periodName = () => { const r = state.result; if (!r || !r.period) return ''; const m = r.type === 'annual' ? 0 : r.period.m; return m ? new Date(r.period.y, m - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' }) : String(r.period.y); };
+function render() {
+  const r = state.result, p = state.profile; $('noResults').classList.add('hidden'); $('results').classList.remove('hidden');
+  $('meta').textContent = `${typeName()} report${periodName() ? ' · ' + periodName() : ''} · ${p.model}${p.sn ? ' SN ' + p.sn : ''} · TG-142 tier: ${r.tier} · ${state.doc.name}`;
+  const cnt = s => state.findings.filter(f => f.sec === s && f.include).length;
+  $('tiles').innerHTML = SECS.map(([k, l]) => `<div class="tile ${k === 'fail' || k === 'math' ? 'red' : k === 'missing' || k === 'looser' ? 'amb' : ''}" data-s="${k}"><div class="v">${cnt(k)}</div><div class="l">${esc(l)}</div></div>`).join('');
+  $('tiles').querySelectorAll('.tile').forEach(t => t.onclick = () => { const h = document.getElementById('sec_' + t.dataset.s); if (h) h.scrollIntoView({ behavior: 'smooth' }); });
+  let html = '';
+  SECS.forEach(([k, l], si) => {
+    const xs = state.findings.filter(f => f.sec === k);
+    html += `<div class="sec" id="sec_${k}"><h3>${si + 1}. ${esc(l)}</h3><span class="c">${xs.filter(f => f.include).length} included${xs.some(f => !f.include) ? `, ${xs.filter(f => !f.include).length} left out` : ''}</span></div>`;
+    if (!xs.length) { html += `<div class="empty">Nothing found by the checks in this section.</div>`; return; }
+    html += `<table class="res"><thead><tr><th style="width:26px"></th><th style="width:16%">Test</th><th style="width:15%">Where</th><th style="width:16%">TG-142 requirement</th><th>Finding</th><th style="width:96px">Status</th></tr></thead><tbody>`;
+    xs.forEach(f => { html += `<tr class="${f.include ? '' : 'off'}" data-id="${f.id}"><td><input type="checkbox" class="inc" ${f.include ? 'checked' : ''} title="Include in PDF"></td><td>${esc(f.test)}${f.src === 'claude' ? '<span class="src">Claude</span>' : ''}</td><td>${esc(f.loc)}</td><td>${esc(f.req)}</td><td><div class="fd" contenteditable="true" spellcheck="false">${esc(f.finding)}</div>${f.excerpt ? `<details class="ex"><summary>Report text</summary><code>${esc(f.excerpt)}</code></details>` : ''}${f.fp ? `<div style="font-size:11.5px;color:var(--red);margin-top:3px">Deep review: ${esc(f.fp)}</div>` : ''}</td><td><span class="st" style="background:${STCOL(f.status)}">${esc(f.status)}</span></td></tr>`; });
+    html += '</tbody></table>';
+  });
+  const na = state.findings.filter(f => f.sec === 'na');
+  if (na.length) html += `<div class="sec"><h3>Not applicable to this unit</h3><span class="c">${na.length} tests, from the unit setup</span></div><div class="na">${na.map(f => `<div><b>${esc(f.test)}</b> – ${esc(f.finding)}</div>`).join('')}</div>`;
+  $('sections').innerHTML = html;
+  $('sections').querySelectorAll('tr[data-id]').forEach(tr => { const f = state.findings.find(x => x.id === tr.dataset.id);
+    tr.querySelector('.inc').onchange = e => { f.include = e.target.checked; render(); };
+    tr.querySelector('.fd').oninput = e => { f.finding = e.target.textContent; }; });
+}
+$('addBtn').onclick = () => $('addForm').classList.toggle('hidden');
+$('af_cancel').onclick = () => $('addForm').classList.add('hidden');
+$('af_ok').onclick = () => { const f = { sec: $('af_sec').value, test: $('af_test').value.trim() || 'Inspector item', loc: $('af_loc').value.trim() || '—', req: $('af_req').value.trim() || '—', finding: $('af_find').value.trim(), status: $('af_status').value, src: 'inspector', include: true, id: 'u' + Date.now() };
+  state.findings.push(f); ['af_test', 'af_loc', 'af_req', 'af_find'].forEach(i => $(i).value = ''); $('addForm').classList.add('hidden'); render(); };
+
+function asText() {
+  const p = state.profile; let t = `TG-142 ${typeName()} QA review – ${p.model}${p.sn ? ' SN ' + p.sn : ''}${p.facility ? ', ' + p.facility : ''}\n${periodName() ? 'Period: ' + periodName() + '\n' : ''}Report: ${state.doc.name}\nTolerance tier: ${state.result.tier}\n`;
+  SECS.forEach(([k, l], i) => { const xs = state.findings.filter(f => f.sec === k && f.include); t += `\n${i + 1}. ${l} (${xs.length})\n`; xs.forEach((f, j) => t += `  ${j + 1}) [${f.status}] ${f.test} – ${f.loc}\n     ${f.finding}${f.req && f.req !== '—' ? '\n     Requirement: ' + f.req : ''}\n`); if (!xs.length) t += '  None found.\n'; });
+  if ($('notes').value.trim()) t += `\nInspector notes:\n${$('notes').value.trim()}\n`;
+  return t;
+}
+async function copy(text, okMsg) { try { await navigator.clipboard.writeText(text); toast(okMsg); } catch (e) { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast(okMsg); } catch (e2) { toast('Copy was blocked by the browser'); } ta.remove(); } }
+$('copyBtn').onclick = () => copy(asText(), 'Findings copied');
+
+// ---------- deep review ----------
+function buildPrompt(maxChars) {
+  const p = state.profile, r = state.result, tier = TGC.tierIx(p);
+  const tests = TGC.CAT.filter(t => t.freq === r.type).map(t => { let app = true; try { app = !!t.req(p); } catch (e) {} return `- ${t.name} [Table ${t.table}, ${t.page}]: ${t.tol[tier]}${app ? '' : ' (not applicable to this unit setup)'}`; }).join('\n');
+  const known = state.findings.filter(f => f.sec !== 'na').map((f, i) => `#${i} [${f.sec}/${f.status}] ${f.test} @ ${f.loc}: ${f.finding}`).join('\n');
+  let body = ''; let truncated = false;
+  for (const u of state.doc.units) { const chunk = `\n=== ${u.label}${u.title && u.kind !== 'sheet' ? ' (' + u.title + ')' : ''} ===\n` + u.lines.map(l => (l.ref ? `[${l.ref}] ` : '') + l.text).join('\n'); if (body.length + chunk.length > maxChars) { truncated = true; body += chunk.slice(0, Math.max(0, maxChars - body.length)); break; } body += chunk; }
+  return `You are an experienced therapy medical physicist helping a state radiation-control inspector review a linear accelerator ${r.type} QA report against AAPM TG-142 (Klein et al. 2009), which this inspector enforces as binding.
+
+UNIT: ${p.model}${p.sn ? ', serial ' + p.sn : ''}${p.facility ? ', ' + p.facility : ''}. Report period: ${periodName() || 'not stated'}. Tolerance tier: ${r.tier}.
+Photon beams in clinical use: ${p.photons.join(', ') || 'none'}. Electron energies: ${p.electrons.length ? p.electrons.join(', ') + ' MeV' : 'none'}.
+Equipment/techniques in use: ${Object.entries(p.f).filter(([, v]) => v).map(([k]) => k).join(', ')}.
+
+TG-142 ${r.type.toUpperCase()} TESTS AND TOLERANCES FOR THIS TIER:
+${tests}
+Other TG-142 rules: QMP must review and sign monthly QA (within about 15 days) and the annual report; repeatability is 2 SD of at least 3 readings; the report must cover every beam in clinical use where the test is per-beam.
+
+FINDINGS ALREADY PRODUCED BY A RULE-BASED SCREENER (may contain false positives):
+${known || '(none)'}
+
+YOUR TASK: Read the report text below. Find issues the screener missed: failed or out-of-tolerance results (including values the report marks Pass), required tests or beams not present, arithmetic you can re-derive and that is wrong (recompute it; show the numbers), tolerances in the report looser than TG-142 for this tier, and records problems (wrong unit/serial, dates outside the period, missing QMP sign-off, stale calibrations, copied or template text). Also review the screener's findings and list any that are clearly false positives, with a reason. Be concrete: cite the page/sheet label exactly as given in the === markers and the row reference if present. Do not repeat a screener finding unless you are correcting it. Image-only pages were not sent; do not guess their contents.
+
+Respond with ONLY a JSON object, no prose, in this form:
+{"findings":[{"sec":"fail|missing|math|looser|records","test":"short test name","loc":"page or sheet label","req":"TG-142 requirement (table and tolerance)","finding":"what is wrong and why, with numbers","status":"Fail|Possible fail|Missing|Error|Looser|Verify|Records conflict|Note","excerpt":"short verbatim text from the report"}],"false_positives":[{"index":0,"reason":"..."}],"summary":"two sentences"}
+${truncated ? '\nNOTE: The report text was cut off at the length limit; say in the summary which sections you could not see.\n' : ''}
+REPORT TEXT (${state.doc.name}):
+${body}`;
+}
+function parseJSON(t) { t = String(t || '').replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, ''); const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('No JSON in the answer'); return JSON.parse(t.slice(a, b + 1)); }
+let sampleNS = null, downloadsNS = null; const inArtifact = typeof window.claude !== 'undefined' && window.claude && typeof window.claude.use === 'function';
+if (inArtifact) {
+  window.claude.use('sample').then(s => { sampleNS = s; if (!s) noDeep('Deep review isn’t available in this view.'); }).catch(() => noDeep('Deep review isn’t available in this view.'));
+  window.claude.use('downloads').then(d => downloadsNS = d).catch(() => {});
+} else setTimeout(() => { noDeep('Deep review runs in the copy of this page published in Claude (sign-in required). Open it there and add the report again, or use “Copy review prompt” and paste it into a Claude chat.'); $('openClaude').classList.remove('hidden'); $('openClaudeTop').classList.remove('hidden'); }, 0);
+function noDeep(msg) { $('deepBtn').classList.add('hidden'); $('deepStatus').textContent = msg; }
+$('promptBtn').onclick = () => { if (!state.result) return; copy(buildPrompt(180000), 'Review prompt copied – paste it into a Claude chat'); };
+$('deepBtn').onclick = async () => {
+  if (!state.result) return; if (!sampleNS) { $('deepStatus').textContent = 'Deep review is still connecting, or isn’t available here. Try again in a moment.'; return; }
+  const btn = $('deepBtn'); btn.disabled = true; $('deepStatus').textContent = 'Sending to Claude…';
+  try {
+    const res = await sampleNS(buildPrompt(170000), { modelTier: 'complex', onText: ({ text }) => { $('deepStatus').textContent = text && text.length > 20 ? `Claude is reviewing… (${text.length.toLocaleString()} characters so far)` : 'Claude is reading the report…'; } });
+    const j = parseJSON(res.text); const base = state.findings.filter(f => f.sec !== 'na'); let added = 0, fp = 0;
+    (j.false_positives || []).forEach(x => { const f = base[+x.index]; if (f) { f.include = false; f.fp = 'likely false positive – ' + String(x.reason || ''); fp++; } });
+    (j.findings || []).forEach((f, i) => { if (!f || !f.finding) return; const sec = ['fail', 'missing', 'math', 'looser', 'records'].includes(f.sec) ? f.sec : 'records';
+      state.findings.push({ sec, test: String(f.test || 'Item'), loc: String(f.loc || '—'), req: String(f.req || '—'), finding: String(f.finding), status: String(f.status || 'Verify'), excerpt: f.excerpt ? String(f.excerpt) : '', src: 'claude', include: true, id: 'c' + Date.now() + i }); added++; });
+    state.deepUsed = true; render();
+    $('deepStatus').textContent = `Deep review added ${added} item(s) and marked ${fp} rule finding(s) as likely false positives (left out of the PDF; tick them to include).${j.summary ? '\n' + j.summary : ''}${res.truncated ? '\nThe answer was cut off; some items may be missing.' : ''}`;
+  } catch (e) {
+    const c = e && e.code; $('deepStatus').textContent = c === 'not_granted' ? 'Deep review wasn’t allowed.' : c === 'rate_limited' ? 'Claude is busy right now. Wait a minute and try again.' : 'Deep review failed: ' + ((e && e.message) || e);
+    if (c === 'not_granted') btn.classList.add('hidden');
+  }
+  btn.disabled = false;
+};
+
+// ---------- PDF export (pdf-lib, WinAnsi-safe text) ----------
+const CP1252 = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+function safe(s) {
+  s = String(s == null ? '' : s).replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/→/g, '->').replace(/←/g, '<-').replace(/−/g, '-').replace(/≈/g, '~').replace(/≠/g, '!=').replace(/Δ/g, 'delta ').replace(/σ/g, 'sigma').replace(/[   ]/g, ' ')
+    .replace(/[₀-₉]/g, c => String(c.charCodeAt(0) - 0x2080)).replace(/[⁰¹²³⁴-⁹]/g, c => ({ '⁰': '0', '¹': '1', '²': '2', '³': '3' }[c] || String(c.charCodeAt(0) - 0x2070))).replace(/\t/g, ' ');
+  let o = ''; for (const ch of s) { const c = ch.codePointAt(0); o += (c >= 32 && c <= 126) || (c >= 160 && c <= 255) || CP1252.includes(ch) ? ch : (c === 10 ? '\n' : '?'); } return o;
+}
+async function makePdf() {
+  const { PDFDocument, StandardFonts, rgb } = PDFLib; const hex = h => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
+  const C = { navy: hex('#1B2A4A'), amber: hex('#D9922E'), cream: hex('#FBF7EE'), cream2: hex('#F3ECDC'), ink: hex('#23272F'), muted: hex('#5E6470'), rule: hex('#D8D0BE'), white: rgb(1, 1, 1) };
+  const pdf = await PDFDocument.create(); const F = await pdf.embedFont(StandardFonts.Helvetica), B = await pdf.embedFont(StandardFonts.HelveticaBold), I = await pdf.embedFont(StandardFonts.HelveticaOblique);
+  const W = 792, H = 612, M = 32.4, CW = W - 2 * M; const p = state.profile, r = state.result;
+  const unitName = `${p.model}${p.sn ? ' SN ' + p.sn : ''}`; const title = `${unitName} ${typeName()} QA${periodName() ? ' – ' + periodName() : ''}: TG-142 Review`;
+  pdf.setTitle(safe(title)); pdf.setAuthor('TG-142 QA Report Checker'); pdf.setSubject('Inspection working notes');
+  const wrap = (text, font, size, width) => { const out = []; safe(text).split('\n').forEach(par => { let line = ''; par.split(/\s+/).filter(Boolean).forEach(w => {
+      while (font.widthOfTextAtSize(w, size) > width) { let k = w.length; while (k > 1 && font.widthOfTextAtSize(w.slice(0, k), size) > width) k--; if (line) { out.push(line); line = ''; } out.push(w.slice(0, k)); w = w.slice(k); }
+      const t = line ? line + ' ' + w : w; if (font.widthOfTextAtSize(t, size) <= width) line = t; else { out.push(line); line = w; } }); out.push(line); }); return out.length ? out : ['']; };
+  let page, y; const pages = [];
+  const newPage = first => { page = pdf.addPage([W, H]); pages.push(page);
+    if (first) { page.drawRectangle({ x: 0, y: H - 78, width: W, height: 78, color: C.navy }); page.drawRectangle({ x: 0, y: H - 82, width: W, height: 4, color: C.amber });
+      page.drawText(safe(title), { x: M, y: H - 38, size: title.length > 70 ? 16 : 20, font: B, color: C.white });
+      const sub = [p.facility, `Report: ${state.doc.name}`, `Tolerance tier: ${r.tier}`, `Generated ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}`].filter(Boolean).join('  ·  ');
+      page.drawText(wrap(sub, F, 9.5, CW - 150)[0], { x: M, y: H - 60, size: 9.5, font: F, color: hex('#D9DEEA') });
+      const tag = 'INSPECTION WORKING NOTES'; page.drawText(tag, { x: W - M - B.widthOfTextAtSize(tag, 8.5), y: H - 60, size: 8.5, font: B, color: C.amber }); y = H - 100; }
+    else { page.drawRectangle({ x: 0, y: H - 26, width: W, height: 26, color: C.navy }); page.drawRectangle({ x: 0, y: H - 28, width: W, height: 2, color: C.amber });
+      page.drawText(safe(`${unitName} ${typeName()} QA – TG-142 review`), { x: M, y: H - 17, size: 9, font: B, color: C.white }); y = H - 44; } };
+  const need = h => { if (y - h < 40) newPage(false); };
+  const text = (t, x, size, font, color, width) => { const ls = wrap(t, font, size, width); ls.forEach(l => { need(size * 1.3); page.drawText(l, { x, y: y - size, size, font, color }); y -= size * 1.3; }); };
+  newPage(true);
+  // at a glance
+  const counts = SECS.map(([k, l]) => [l, state.findings.filter(f => f.sec === k && f.include).length]);
+  const sev = f => /^fail$/i.test(f.status) ? 0 : /fail|error/i.test(f.status) ? 1 : /warning/i.test(f.status) ? 2 : 3;
+  const fails = state.findings.filter(f => f.sec === 'fail' && f.include).sort((a, b) => sev(a) - sev(b)).slice(0, 5);
+  const glance = [`Unit: ${p.model}${p.sn ? ', serial ' + p.sn : ''}. Photon beams checked: ${p.photons.join(', ') || 'none'}${p.electrons.length ? '; electrons ' + p.electrons.join(', ') + ' MeV' : ''}.`,
+    counts.map(([l, n]) => `${l}: ${n}`).join('   ·   '),
+    ...(fails.length ? ['Main items: ' + fails.map(f => `${f.test} (${f.loc})`).join('; ') + (state.findings.filter(f => f.sec === 'fail' && f.include).length > 5 ? '; and more below.' : '.')] : [])];
+  const gl = glance.flatMap(g => wrap(g, F, 9.5, CW - 24)); const gh = 26 + gl.length * 12.5;
+  page.drawRectangle({ x: M, y: y - gh, width: CW, height: gh, color: C.cream2, borderColor: C.rule, borderWidth: 0.7 }); page.drawRectangle({ x: M, y: y - gh, width: 3.5, height: gh, color: C.amber });
+  page.drawText('At a glance', { x: M + 12, y: y - 16, size: 11, font: B, color: C.navy }); let gy = y - 31; gl.forEach(l => { page.drawText(l, { x: M + 12, y: gy, size: 9.5, font: F, color: C.ink }); gy -= 12.5; }); y -= gh + 14;
+  // sections
+  const cols = [{ h: '#', w: 22 }, { h: 'Test', w: 120 }, { h: 'Where', w: 108 }, { h: 'TG-142 requirement', w: 118 }, { h: 'Finding', w: 0 }, { h: 'Status', w: 74 }];
+  cols[4].w = CW - cols.reduce((a, c) => a + c.w, 0); const PADX = 4, FS = 8, LH = 10;
+  const header = () => { need(18); let x = M; page.drawRectangle({ x: M, y: y - 16, width: CW, height: 16, color: C.navy }); cols.forEach(c => { page.drawText(c.h, { x: x + PADX, y: y - 11.5, size: 8, font: B, color: C.white }); x += c.w; }); y -= 16; };
+  SECS.forEach(([k, l], si) => {
+    const xs = state.findings.filter(f => f.sec === k && f.include);
+    need(60); page.drawText(safe(`${si + 1}  ${l}`), { x: M, y: y - 14, size: 13, font: B, color: C.navy }); page.drawText(`${xs.length} item${xs.length === 1 ? '' : 's'}`, { x: M + B.widthOfTextAtSize(safe(`${si + 1}  ${l}`), 13) + 10, y: y - 14, size: 9, font: F, color: C.muted }); y -= 22;
+    if (!xs.length) { text('No items found by the checks in this section.', M, 9, I, C.muted, CW); y -= 8; return; }
+    header();
+    xs.forEach((f, j) => {
+      const fin = f.finding + (f.src === 'claude' ? ' [Claude deep review]' : f.src === 'inspector' ? ' [Inspector]' : '');
+      const cells = [String(j + 1), f.test, f.loc, f.req, fin].map((t, ci) => wrap(t, ci === 1 ? B : F, FS, cols[ci].w - 2 * PADX));
+      const st = wrap(f.status, B, 7, cols[5].w - 14);
+      const rows = Math.max(...cells.map(c => c.length), st.length); const rh = rows * LH + 8;
+      if (y - rh < 40) { newPage(false); header(); }
+      if (j % 2 === 1) page.drawRectangle({ x: M, y: y - rh, width: CW, height: rh, color: C.cream });
+      page.drawLine({ start: { x: M, y: y - rh }, end: { x: M + CW, y: y - rh }, thickness: 0.5, color: C.rule });
+      let x = M; cells.forEach((ls, ci) => { ls.forEach((ln, li) => page.drawText(ln, { x: x + PADX, y: y - 4 - FS - li * LH, size: FS, font: ci === 1 ? B : F, color: C.ink })); x += cols[ci].w; });
+      const col = hex(STCOL(f.status)); const sw = Math.max(...st.map(s => B.widthOfTextAtSize(s, 7))) + 10, sh = st.length * 9 + 5;
+      page.drawRectangle({ x: x + PADX, y: y - 4 - sh, width: sw, height: sh, color: col });
+      st.forEach((s, si2) => page.drawText(s, { x: x + PADX + 5, y: y - 4 - 9 - si2 * 9 + 1.5, size: 7, font: B, color: C.white }));
+      y -= rh;
+    });
+    y -= 14;
+  });
+  const na = state.findings.filter(f => f.sec === 'na');
+  if (na.length) { need(50); page.drawText('Not applicable to this unit (from the unit setup)', { x: M, y: y - 12, size: 11, font: B, color: C.navy }); y -= 18;
+    const lines = wrap(na.map(f => f.test).join('; ') + '.', F, 8.5, CW - 20); const bh = lines.length * 11 + 10; need(bh);
+    page.drawRectangle({ x: M, y: y - bh, width: CW, height: bh, color: C.cream2, borderColor: C.rule, borderWidth: 0.6 }); let ny = y - 14; lines.forEach(l => { page.drawText(l, { x: M + 10, y: ny, size: 8.5, font: F, color: C.ink }); ny -= 11; }); y -= bh + 12; }
+  if ($('notes').value.trim()) { need(40); page.drawText('Inspector notes', { x: M, y: y - 12, size: 11, font: B, color: C.navy }); y -= 18; text($('notes').value.trim(), M, 9.5, F, C.ink, CW); y -= 8; }
+  need(40); text('Source: AAPM TG-142, Klein EE et al., Task Group 142 report: Quality assurance of medical accelerators, Med Phys 36(9):4197-4212 (2009); Tables II (monthly, p. 4200), III (annual, p. 4201), IV-V (wedges, MLC, p. 4202), VI (imaging, p. 4203). TG-51 factors per Almond et al., Med Phys 26(9) (1999).', M, 8, I, C.muted, CW);
+  text(`Method: rule-based text screening${state.deepUsed ? ' plus a Claude deep review' : ''} of the uploaded report. Image-only pages and pictures were not read. Items are leads for inspection and must be confirmed against the source document.`, M, 8, I, C.muted, CW);
+  pages.forEach((pg, i) => { pg.drawLine({ start: { x: M, y: 28 }, end: { x: W - M, y: 28 }, thickness: 0.5, color: C.rule });
+    pg.drawText(safe(`TG-142 QA review – ${unitName} – automated screening; verify each item against the source report.`), { x: M, y: 17, size: 7.5, font: F, color: C.muted });
+    const pn = `Page ${i + 1} of ${pages.length}`; pg.drawText(pn, { x: W - M - F.widthOfTextAtSize(pn, 7.5), y: 17, size: 7.5, font: F, color: C.muted }); });
+  return pdf.save();
+}
+$('pdfBtn').onclick = async () => {
+  if (!state.result) return; const btn = $('pdfBtn'); btn.disabled = true;
+  try {
+    const bytes = await makePdf(); const p = state.profile;
+    const fname = [p.model, p.sn ? 'SN' + p.sn : '', typeName(), 'QA', state.result.period ? (state.result.period.m && state.result.type !== 'annual' ? new Date(state.result.period.y, state.result.period.m - 1, 1).toLocaleString('en-US', { month: 'short' }) : '') + state.result.period.y : '', 'TG142_Review'].filter(Boolean).join('_').replace(/[^A-Za-z0-9_]+/g, '_').replace(/_+/g, '_') + '.pdf';
+    if (downloadsNS) { try { await downloadsNS.save({ filename: fname, data: new Blob([bytes], { type: 'application/pdf' }) }); toast('PDF saved'); } catch (e) { if (e && e.code !== 'declined') toast('Couldn’t save: ' + (e.message || e.code)); } }
+    else { const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })); const a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
+  } catch (e) { console.error(e); toast('PDF failed: ' + (e.message || e)); }
+  btn.disabled = false;
+};
+
+// ---------- TG-51 quick calculator ----------
+function calc() {
+  const v = id => { const x = parseFloat($(id).value); return isFinite(x) ? x : null; };
+  const T = v('c_T'), P = v('c_P'), pe = v('c_pe') || 1, Mp = v('c_Mp'), Mn = v('c_Mn'), ML = v('c_ML'), VH = v('c_VH'), VL = v('c_VL'), kQ = v('c_kQ'), N = v('c_N'), MU = v('c_MU'), Mr = v('c_Mr'), I50 = v('c_I50');
+  const o = []; let ptp = null, pion = null, ppol = 1;
+  if (T !== null && P) { ptp = (273.2 + T) / 295.2 * 760 / P; o.push(`PTP   = (273.2+${T})/295.2 × 760/${P} = ${ptp.toFixed(4)}`); }
+  if (Mp && ML && VH && VL) { const r = VH / VL; pion = (1 - r) / (Mp / ML - r); o.push(`Pion  = (1−${r.toFixed(3)})/(${(Mp / ML).toFixed(5)}−${r.toFixed(3)}) = ${pion.toFixed(4)}  (pulsed beam, two-voltage)`); if (pion > 1.05) o.push('      Pion > 1.05: TG-51 says use a different chamber.'); }
+  if (Mp && Mn) { ppol = (Math.abs(Mp) + Math.abs(Mn)) / (2 * Math.abs(Mp)); o.push(`Ppol  = (|${Mp}|+|${Mn}|)/(2|${Mp}|) = ${ppol.toFixed(4)}`); }
+  if (Mp && ptp) { const M = (pion || 1) * ptp * pe * ppol * Mp; o.push(`M     = Pion·PTP·Pelec·Ppol·Mraw = ${M.toPrecision(6)}${pion ? '' : '  (Pion not entered; taken as 1)'}`);
+    if (Mr) o.push(`      Report's Mcorr ${Mr} differs by ${((Mr / M - 1) * 100).toFixed(2)}%`);
+    if (kQ && N) { const D = M * kQ * N; o.push(`Dw    = M·kQ·ND,w = ${D.toFixed(2)} cGy${MU ? `  → ${(D / MU).toFixed(4)} cGy/MU` : ''}`); } }
+  if (I50) { const R50 = I50 <= 10 ? 1.029 * I50 - 0.06 : 1.059 * I50 - 0.37; o.push(`R50   = ${R50.toFixed(3)} cm,  dref = 0.6·R50−0.1 = ${(0.6 * R50 - 0.1).toFixed(3)} cm,  k'R50 (cyl.) = ${(0.9905 + 0.0710 * Math.exp(-R50 / 3.67)).toFixed(4)}`); }
+  $('calcOut').textContent = o.length ? o.join('\n') : 'Enter readings to see PTP, Pion, Ppol, corrected M and dose.';
+}
+$('calc').addEventListener('input', calc);
+})();
+</script>
+</body>
+</html>
