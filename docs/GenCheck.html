@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X-ray Generator Check</title>
+<meta name="description" content="X-ray generator performance check: exposure reproducibility (coefficient of variation), mA/mAs linearity with the federal test and a linearity graph, kVp and timer accuracy, and HVL against the federal minimum table.">
+<style>
+  :root{
+    --navy:#1B2A4A; --navy2:#2A3D63; --amber:#D9A441; --amberD:#9A7420; --cream:#FAF5EA;
+    --ink:#1A1A1A; --grey:#55595F; --line:#C9CFDA; --bg:#FFFFFF; --panel:#F7F8FA;
+    --grn:#2E7D32; --grnbg:#E8F2E9; --orng:#E07B00; --orngT:#B85600; --orngbg:#FFF1DF; --red:#E00000; --redT:#C40000; --redbg:#FFE5E5;
+    --chart1:#2A3D63; --chart2:#D9A441;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --navy:#0F1930; --navy2:#22345A; --cream:#2A2518; --ink:#E8EAED; --grey:#A7AEB8; --line:#39414F;
+           --bg:#121722; --panel:#1A2030; --amber:#E0B35C; --amberD:#E0B35C;
+           --grn:#7BC47F; --grnbg:#172B1A; --orngT:#FFB15C; --orngbg:#3A2608; --redT:#FF6B6B; --redbg:#3D1010; --chart1:#9DB4E0; --chart2:#E0B35C; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column;min-height:100vh}
+  header{background:var(--navy);color:#fff;padding:16px 24px 14px;border-bottom:4px solid var(--amber)}
+  .wrap{max-width:1120px;margin:0 auto}
+  .back{display:inline-block;color:var(--amber);text-decoration:none;font-size:13.5px;font-weight:600;margin-bottom:6px}
+  .back:hover{text-decoration:underline}
+  header h1{margin:0;font-size:24px;line-height:1.25}
+  header p{margin:5px 0 0;color:#C6CDD8;font-size:14px}
+  main{flex:1;padding:18px 24px 34px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:16px}
+  .card h2{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .card h2 .n{background:var(--navy2);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+  .card h2 .chip{margin-left:auto}
+  .hint{font-size:12.5px;color:var(--grey);margin:2px 0 8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 12px}
+  .f{display:flex;flex-direction:column;justify-content:flex-end}
+  .f label{font-size:11.5px;font-weight:600;color:var(--grey);margin-bottom:2px;line-height:1.3}
+  .f.wide{grid-column:span 2}
+  input,select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:14px;background:var(--bg);color:var(--ink)}
+  input:focus,select:focus{outline:2px solid var(--amber);border-color:var(--amber)}
+  button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--navy);background:var(--bg);color:var(--ink);padding:6px 12px;font-weight:600}
+  @media (prefers-color-scheme: dark){ button{border-color:#5A6B8F} }
+  button.amb{background:var(--amber);border-color:var(--amber);color:#1b1b1b}
+  button.sm{padding:2px 8px;font-size:12.5px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+  .tw{overflow-x:auto}
+  table.t{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+  table.t th{background:var(--navy);color:#fff;text-align:left;font-weight:600;padding:5px 6px;font-size:12px;white-space:nowrap}
+  table.t td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:middle}
+  table.t td input{padding:4px 6px;font-size:13.5px;min-width:64px}
+  table.t td.num{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13px;white-space:nowrap;text-align:right}
+  .chip{display:inline-block;font-size:12px;font-weight:700;border-radius:12px;padding:2px 10px;white-space:nowrap}
+  .c-ok{background:var(--grn);color:#fff} .c-near{background:var(--orng);color:#fff} .c-fail{background:var(--red);color:#fff} .c-na{background:var(--cream);color:var(--grey)}
+  .t-ok{color:var(--grn);font-weight:700} .t-near{color:var(--orngT);font-weight:700} .t-fail{color:var(--redT);font-weight:700}
+  .big{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:2px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px;background:var(--bg)}
+  .big .v{font-size:26px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+  .big .d{font-size:12.5px;color:var(--grey)}
+  .big.ok{border-color:var(--grn);background:var(--grnbg)} .big.ok .v{color:var(--grn)}
+  .big.near{border-color:var(--orng);background:var(--orngbg)} .big.near .v{color:var(--orngT)}
+  .big.fail{border-color:var(--red);background:var(--redbg)} .big.fail .v{color:var(--redT)}
+  .charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  @media (max-width:820px){ .charts{grid-template-columns:1fr} .f.wide{grid-column:span 1} }
+  .chart{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 8px 4px}
+  .chart h3{margin:2px 6px 2px;font-size:13.5px}
+  .chart svg{width:100%;height:auto;display:block}
+  .chart .lg{font-size:11.5px;color:var(--grey);margin:0 6px 4px}
+  .msg{margin-top:8px;border-radius:7px;padding:7px 10px;font-size:13px;border:1px solid var(--line);background:var(--cream)}
+  .msg.warn{background:var(--orngbg);border-color:var(--orng);color:var(--orngT)} .msg.err{background:var(--redbg);border-color:var(--red);color:var(--redT)}
+  #summary ul{margin:6px 0 0;padding-left:20px} #summary li{margin:3px 0}
+  .muted{color:var(--grey)}
+  .cites{margin-top:10px;border:2px solid var(--red);background:var(--redbg);border-radius:8px;padding:8px 12px;font-size:13px}
+  .cites .h{font-weight:700;color:var(--redT);margin-bottom:4px}
+  .cites ul{margin:0;padding-left:18px} .cites li{margin:2px 0} .cites b{white-space:nowrap}
+  .cites .nt{color:var(--ink);margin-top:4px}
+  .cites.info{border-color:var(--line);background:var(--cream)} .cites.info .h{color:var(--ink)}
+  .cites:empty{display:none}
+  a.reg{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+  a.reg:hover{color:var(--amberD)}
+  a.reg::after{content:"↗";font-size:.8em;margin-left:1px;text-decoration:none;display:inline-block}
+  .minbox{margin-top:10px;border:1px solid var(--navy2);border-left:5px solid var(--navy2);border-radius:0 8px 8px 0;background:var(--bg);padding:10px 14px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .minbox .mv{font-size:26px;font-weight:700;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .minbox .ml{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--grey)}
+  .minbox .md{font-size:12.5px;color:var(--grey);flex:1;min-width:240px}
+  .minbox.empty .mv{color:var(--grey)}
+  footer{border-top:4px solid var(--amber);background:var(--navy);color:#C6CDD8;padding:14px 24px;font-size:13px}
+  footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  footer a{color:#C6CDD8} footer .copy{color:#fff}
+  #flT select.mode, #flIQ select.mode{min-width:180px} #flIQ select.hu{min-width:140px} #flT td.num{font-size:12px}
+  #flT input{min-width:58px} #flIQ input{min-width:70px}
+  .hidden{display:none!important}
+  h3.sub{font-size:13.5px;margin:16px 0 6px;color:var(--ink);border-bottom:1px solid var(--line);padding-bottom:3px}
+  #report{display:none}
+  @media print{
+    @page{size:letter;margin:0.45in}
+    body{background:#fff!important;color:#1A1A1A!important;font-size:10.5px}
+    body > header, body > main, body > footer{display:none!important}
+    #report{display:block}
+    .rp-band{background:#1B2A4A!important;color:#fff;padding:12px 14px;border-bottom:4px solid #D9A441;display:flex;justify-content:space-between;align-items:flex-end;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .rp-t{font-size:19px;font-weight:700} .rp-s{font-size:10.5px;color:#D9DEEA;margin-top:3px} .rp-tag{font-size:9px;font-weight:700;letter-spacing:1.4px;color:#D9A441}
+    .rp-glance{background:#F3ECDC!important;border-left:4px solid #D9A441;padding:8px 10px;margin:10px 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .rp-h{font-size:13.5px;color:#1B2A4A;margin:14px 0 6px}
+    table.rp{width:100%;border-collapse:collapse;font-size:9.5px}
+    table.rp th{background:#1B2A4A!important;color:#fff;text-align:left;padding:4px 5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    table.rp td{border-top:1px solid #D8D0BE;padding:4px 5px;vertical-align:top}
+    table.rp tr{break-inside:avoid}
+    table.rp tr:nth-child(even) td{background:#FBF7EE!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .rp-reg{margin-bottom:4px} .rp-reg a{color:#1B2A4A} .rp-url{font-size:8px;color:#5E6470;word-break:break-all}
+    .chip{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .rp-notes{font-size:9.5px;color:#5E6470;padding-left:16px} .rp-foot{margin-top:10px;font-size:9px;color:#5E6470;border-top:1px solid #D8D0BE;padding-top:4px}
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="back" href="./">← All tools</a>
+  <h1>X-ray Generator Check</h1>
+  <p>Reproducibility, linearity, kVp and timer accuracy, HVL, collimation and field size, entrance skin exposure and fluoroscopy, with pass/fail against Pennsylvania and federal regulations and a PDF report.</p>
+</div></header>
+
+<main><div class="wrap">
+  <div class="card">
+    <h2>Unit and measurement setup</h2>
+    <div class="grid">
+      <div class="f wide"><label for="u_name">Facility / unit</label><input id="u_name" placeholder="optional"></div>
+      <div class="f wide"><label for="u_type">Unit type</label><select id="u_type"><option value="intraoral">Dental intraoral</option><option value="pan">Dental panoramic</option><option value="cbct">CBCT (cone beam CT)</option><option value="rad">General radiography</option><option value="rf">R/F (combination radiographic / fluoroscopic)</option><option value="fluoro">Fluoroscopy</option><option value="ct">CT</option><option value="dxa">DXA (bone densitometry)</option><option value="other">Other</option></select></div>
+      <div class="f"><label for="u_date">Survey date</label><input id="u_date" type="date"></div>
+      <div class="f"><label for="u_make">Make (manufacturer)</label><input id="u_make" placeholder="e.g. Planmeca"></div>
+      <div class="f"><label for="u_model">Model</label><input id="u_model" placeholder="e.g. ProX"></div>
+      <div class="f"><label for="u_sn">Unit / control serial number</label><input id="u_sn"></div>
+      <div class="f"><label for="u_tsn">Tube serial number</label><input id="u_tsn"></div>
+      <div class="f"><label for="u_mfg">Manufacture date</label><input id="u_mfg" type="date" title="Sets the HVL table column and the fluoroscopy manufacture range; both can still be changed by hand."></div>
+      <div class="f"><label for="u_units">Reading units</label><select id="u_units"><option>µR</option><option selected>mR</option><option>R</option><option>µGy</option><option>mGy</option></select></div>
+      <div class="f wide"><label for="u_cert">Certification</label><select id="u_cert"><option value="cert">Certified (has certified components): 21 CFR 1020 applies</option><option value="non">Noncertified</option></select></div>
+      <div class="f"><label for="u_maxkv">Maximum rated kVp <span class="muted">(optional)</span></label><input id="u_maxkv" inputmode="decimal" type="number" step="any"></div>
+    </div>
+  </div>
+
+  <!-- 1 Reproducibility -->
+  <div class="card" id="secRep">
+    <h2><span class="n">1</span>Exposure reproducibility <span class="chip c-na" id="repChip">Not checked</span></h2>
+    <p class="hint" id="repHint"></p>
+    <div class="grid">
+      <div class="f"><label>kVp</label><input id="rp_kv" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label>mA</label><input id="rp_ma" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label>Time (s)</label><input id="rp_t" type="number" step="any" inputmode="decimal"></div>
+      <div class="f wide"><label for="rp_cert">Unit certification (sets the limit)</label><select id="rp_cert"><option value="cert">Certified: CV ≤ 5% (21 CFR 1020.31(b))</option><option value="non">Noncertified: CV ≤ 10% (25 Pa. Code § 221.30)</option></select></div>
+    </div>
+    <div class="grid" id="rpReads" style="margin-top:8px"></div>
+    <div class="btns"><button class="sm" id="rpAdd">+ Reading</button><button class="sm" id="rpDel">− Reading</button><span class="muted" id="rpCount" style="font-size:12.5px"></span></div>
+    <div class="big" id="repBig"><div><div class="v" id="repV">—</div><div class="d" id="repD">Enter two or more readings</div></div><span class="chip c-na" id="repChip2">—</span></div>
+    <div class="cites" id="repCite"></div>
+  </div>
+
+  <!-- 2 Linearity -->
+  <div class="card" id="secLin">
+    <h2><span class="n">2</span>mA / mAs linearity <span class="chip c-na" id="linChip">Not checked</span></h2>
+    <p class="hint">Enter each mA or time station at one fixed kVp, in selector order. Up to 4 readings per station; one is enough. Each pair of consecutive stations is tested: |X₁ − X₂| ≤ 0.10 (X₁ + X₂), where X is the average output per mAs (21 CFR 1020.31(c), applied to certified systems by 25 Pa. Code § 221.21(a)). Pennsylvania has no linearity requirement for noncertified systems, so for those the result is shown for reference.</p>
+    <div class="grid" style="max-width:520px">
+      <div class="f"><label>kVp for all stations</label><input id="ln_kv" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label>Selector</label><select id="ln_mode"><option value="ma">mA and time</option><option value="mas">mAs (combined)</option></select></div>
+      <div class="f"><label>Sort stations</label><select id="ln_sort"><option value="mas">by mAs</option><option value="entry">as entered</option></select></div>
+    </div>
+    <div class="tw"><table class="t" id="linT"><thead><tr><th>#</th><th class="cma">mA</th><th class="cma">Time (s)</th><th>mAs</th><th>Rdg 1</th><th>Rdg 2</th><th>Rdg 3</th><th>Rdg 4</th><th>Average</th><th>Output per mAs (X)</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="btns"><button class="sm" id="linAdd">+ Station</button></div>
+    <div class="tw"><table class="t" id="pairT"><thead><tr><th>Consecutive stations</th><th>X₁</th><th>X₂</th><th>|X₁ − X₂|</th><th>0.10 (X₁ + X₂)</th><th>|X₁ − X₂| ÷ (X₁ + X₂)</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+    <div id="linMsgs"></div>
+    <div class="cites" id="linCite"></div>
+    <div class="charts">
+      <div class="chart"><h3>Output per mAs at each station</h3><div id="chA"></div><div class="lg">Points: average (bars show the range of readings). Line colour between points: green passes, orange is within 20% of the limit, red fails. Shaded band: ±10% of the mean, as a visual guide.</div></div>
+      <div class="chart"><h3>Average reading vs. mAs</h3><div id="chB"></div><div class="lg">A linear generator gives points on a straight line through zero. Dashed line: best fit through the origin.</div></div>
+    </div>
+  </div>
+
+  <!-- 3 kVp -->
+  <div class="card" id="secKv">
+    <h2><span class="n">3</span>kVp accuracy <span class="chip c-na" id="kvChip">Not checked</span></h2>
+    <p class="hint">Compare measured kVp with the set value. Pennsylvania limits the deviation to 10% for units with variable kV and 20% for fixed-kV units (25 Pa. Code § 221.29); a tighter manufacturer tolerance can be added.</p>
+    <div class="grid" style="max-width:640px"><div class="f wide"><label for="kv_ctl">kV control</label><select id="kv_ctl"><option value="var">Variable kV (± 10%)</option><option value="fix">Fixed kV (± 20%)</option></select></div><div class="f wide"><label for="kv_tol">Manufacturer tolerance (± %, optional)</label><input id="kv_tol" type="number" step="any" inputmode="decimal" placeholder="optional"></div></div>
+    <div class="tw"><table class="t" id="kvT"><thead><tr><th>Set kVp</th><th>Meas. 1</th><th>Meas. 2</th><th>Meas. 3</th><th>Meas. 4</th><th>Average</th><th>Deviation</th><th>Result</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="btns"><button class="sm" id="kvAdd">+ Row</button></div>
+    <div class="cites" id="kvCite"></div>
+  </div>
+
+  <!-- 4 Timer -->
+  <div class="card" id="secTm">
+    <h2><span class="n">4</span>Timer accuracy <span class="chip c-na" id="tmChip">Not checked</span></h2>
+    <p class="hint">Compare measured exposure time with the set time, using the manufacturer's stated tolerance (percent, plus an optional fixed allowance in ms). Pennsylvania has no separate timer-accuracy limit; for certified systems the manufacturer's limits apply through 21 CFR 1020.31(a)(4).</p>
+    <div class="grid" style="max-width:520px">
+      <div class="f"><label>Time units</label><select id="tm_u"><option value="s">seconds</option><option value="ms">milliseconds</option><option value="imp">pulses (1/60 s)</option></select></div>
+      <div class="f"><label>Tolerance (± %)</label><input id="tm_tol" type="number" step="any" inputmode="decimal" placeholder="manufacturer spec"></div>
+      <div class="f"><label>Plus fixed (± ms)</label><input id="tm_abs" type="number" step="any" inputmode="decimal" placeholder="optional"></div>
+    </div>
+    <div class="tw"><table class="t" id="tmT"><thead><tr><th>Set time</th><th>Meas. 1</th><th>Meas. 2</th><th>Meas. 3</th><th>Meas. 4</th><th>Average</th><th>Deviation</th><th>Result</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="btns"><button class="sm" id="tmAdd">+ Row</button></div>
+    <div class="cites" id="tmCite"></div>
+  </div>
+
+  <!-- 5 HVL -->
+  <div class="card" id="secHvl">
+    <h2><span class="n">5</span>Half-value layer <span class="chip c-na" id="hvChip">Not checked</span></h2>
+    <p class="hint">Enter the HVL directly, or readings with added aluminum to have it calculated. The minimum comes from 25 Pa. Code § 221.25(a) Table II (the same values as 21 CFR 1020.30(m)(1) Table 1) and appears as soon as the kVp is entered, with linear interpolation or extrapolation for kVp values not listed.</p>
+    <div class="grid">
+      <div class="f"><label>Measured kVp</label><input id="hv_kv" type="number" step="any" inputmode="decimal"></div>
+      <div class="f wide"><label>System category (table column)</label><select id="hv_col"><option value="d">Dental intraoral, made after Dec 1, 1980</option><option value="i">I: intraoral on/before Dec 1, 1980; other systems made before June 10, 2006</option><option value="ii">II: other systems made on/after June 10, 2006</option></select></div>
+      <div class="f"><label>Designed operating range</label><select id="hv_rng"><option value="auto">from measured kVp</option><option value="lo">below 51 kVp</option><option value="mid">51 to 70 kVp</option><option value="hi">above 70 kVp</option></select></div>
+      <div class="f"><label>HVL measured directly (mm Al)</label><input id="hv_direct" type="number" step="any" inputmode="decimal" placeholder="or use the table"></div>
+    </div>
+    <div class="minbox empty" id="hvMin" aria-live="polite"><div><div class="ml">Minimum HVL required</div><div class="mv" id="hvMinV">—</div></div><div class="md" id="hvMinD">Enter the measured kVp to see the regulatory minimum.</div></div>
+    <div class="tw"><table class="t" id="hvT" style="max-width:520px"><thead><tr><th>Added Al (mm)</th><th>Reading</th><th>Fraction of open</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="btns"><button class="sm" id="hvAdd">+ Row</button></div>
+    <div class="big" id="hvBig"><div><div class="v" id="hvV">—</div><div class="d" id="hvD">Enter the kVp and an HVL or attenuation readings</div></div><span class="chip c-na" id="hvChip2">—</span></div>
+    <div class="cites" id="hvCite"></div>
+  </div>
+
+  <!-- 6 Collimation -->
+  <div class="card" id="secCol">
+    <h2><span class="n">6</span>Collimation and field size <span class="chip c-na" id="colChip">Not checked</span></h2>
+    <div id="colRad">
+      <p class="hint">Radiographic beam limitation. Each check is made per axis (long and lat) against 2% of the SID: indicated vs. measured field size (25 Pa. Code § 221.32a(f); 21 CFR 1020.31(e)(3) for stationary general-purpose equipment), light field vs. x-ray field edges (25 Pa. Code § 221.32a(b)(2); 21 CFR 1020.31(d)(2)(i)), and centering of the x-ray field on the image receptor (25 Pa. Code § 221.32a(d)(2)). Enter distances in cm.</p>
+      <div class="grid">
+        <div class="f wide"><label for="col_sys">System</label><select id="col_sys"><option value="stat">Stationary general-purpose</option><option value="mob">Mobile or portable</option></select></div>
+        <div class="f"><label for="col_sid">SID, measured (cm)</label><input id="col_sid" type="number" step="any" inputmode="decimal" value="100"></div>
+        <div class="f"><label for="col_sidind">SID indicator reads (cm, optional)</label><input id="col_sidind" type="number" step="any" inputmode="decimal"></div>
+      </div>
+      <div class="tw"><table class="t" id="colT">
+        <thead><tr><th>Check</th><th>Axis</th><th>Entry 1</th><th>Entry 2</th><th>Difference / total</th><th>Limit (2% SID)</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr data-k="fs-long"><td>Indicated vs. measured field size</td><td>Long</td><td><input id="fs_ind_long" type="number" step="any" inputmode="decimal" placeholder="indicated"></td><td><input id="fs_meas_long" type="number" step="any" inputmode="decimal" placeholder="x-ray field"></td><td class="num v"></td><td class="num l"></td><td class="r"></td></tr>
+          <tr data-k="fs-lat"><td>Indicated vs. measured field size</td><td>Lat</td><td><input id="fs_ind_lat" type="number" step="any" inputmode="decimal" placeholder="indicated"></td><td><input id="fs_meas_lat" type="number" step="any" inputmode="decimal" placeholder="x-ray field"></td><td class="num v"></td><td class="num l"></td><td class="r"></td></tr>
+          <tr data-k="lx-long"><td>Light field vs. x-ray field edges</td><td>Long</td><td><input id="lx_long_1" type="number" step="any" inputmode="decimal" placeholder="edge 1 (top)"></td><td><input id="lx_long_2" type="number" step="any" inputmode="decimal" placeholder="edge 2 (bottom)"></td><td class="num v"></td><td class="num l"></td><td class="r"></td></tr>
+          <tr data-k="lx-lat"><td>Light field vs. x-ray field edges</td><td>Lat</td><td><input id="lx_lat_1" type="number" step="any" inputmode="decimal" placeholder="edge 1 (left)"></td><td><input id="lx_lat_2" type="number" step="any" inputmode="decimal" placeholder="edge 2 (right)"></td><td class="num v"></td><td class="num l"></td><td class="r"></td></tr>
+          <tr data-k="ct-long"><td>X-ray field centering on receptor</td><td>Long</td><td><input id="ct_long" type="number" step="any" inputmode="decimal" placeholder="center offset"></td><td></td><td class="num v"></td><td class="num l"></td><td class="r"></td></tr>
+          <tr data-k="ct-lat"><td>X-ray field centering on receptor</td><td>Lat</td><td><input id="ct_lat" type="number" step="any" inputmode="decimal" placeholder="center offset"></td><td></td><td class="num v"></td><td class="num l"></td><td class="r"></td></tr>
+          <tr data-k="sid"><td>SID indicator accuracy</td><td>—</td><td class="muted" style="font-size:12px">uses the two SID fields above</td><td></td><td class="num v"></td><td class="num l"></td><td class="r"></td></tr>
+        </tbody></table></div>
+      <p class="hint" style="margin-top:6px">Light vs. x-ray: enter how far each x-ray field edge lies from the matching light-field edge (magnitude, cm); the two edges on an axis are added. Centering: distance between the x-ray field center and the image receptor center along that axis.</p>
+    </div>
+    <div id="colDental" class="hidden">
+      <p class="hint">Intraoral dental: minimum source-to-skin distance (25 Pa. Code § 221.32a(e); 21 CFR 1020.31(i)(1)) and field size at the cone end (25 Pa. Code § 221.32a(g); 21 CFR 1020.31(f)(1)).</p>
+      <div class="grid">
+        <div class="f"><label for="dn_ssd">Minimum SSD, cone end (cm)</label><input id="dn_ssd" type="number" step="any" inputmode="decimal"></div>
+        <div class="f"><label for="dn_50">Operable above 50 kVp?</label><select id="dn_50"><option value="yes">Yes (18 cm minimum)</option><option value="no">No (10 cm minimum)</option></select></div>
+        <div class="f"><label for="dn_dia">Field diameter at cone end (cm)</label><input id="dn_dia" type="number" step="any" inputmode="decimal" placeholder="largest dimension"></div>
+      </div>
+      <div class="tw"><table class="t" id="dnT"><thead><tr><th>Check</th><th>Measured</th><th>Requirement</th><th>Result</th></tr></thead><tbody>
+        <tr data-k="dssd"><td>Minimum source-to-skin distance</td><td class="num v"></td><td class="num l"></td><td class="r"></td></tr>
+        <tr data-k="ddia"><td>Field size at minimum SSD</td><td class="num v"></td><td class="num l"></td><td class="r"></td></tr>
+      </tbody></table></div>
+    </div>
+    <div class="cites" id="colCite"></div>
+  </div>
+
+  <!-- 7 ESE -->
+  <div class="card" id="secEse">
+    <h2><span class="n">7</span>Entrance skin exposure (inverse square) <span class="chip c-na" id="eseChip">Not checked</span></h2>
+    <p class="hint">Average up to four readings taken at the detector distance (SDD) and correct them to the skin entrance point (SSD): ESE = average × correction factor × (SDD ÷ SSD)². No regulatory ESE limit is applied; enter a reference value to compare against.</p>
+    <div class="grid">
+      <div class="f"><label for="es_u">Reading units</label><select id="es_u"><option>µR</option><option selected>mR</option><option>R</option><option>µGy</option><option>mGy</option></select></div>
+      <div class="f"><label>Reading 1</label><input class="es_r" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label>Reading 2</label><input class="es_r" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label>Reading 3</label><input class="es_r" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label>Reading 4</label><input class="es_r" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="es_cf">Meter correction factor</label><input id="es_cf" type="number" step="any" inputmode="decimal" placeholder="1.000"></div>
+      <div class="f"><label for="es_sdd">SDD: source to detector (cm)</label><input id="es_sdd" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="es_ssd">SSD: source to skin (cm)</label><input id="es_ssd" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="es_kv">kVp</label><input id="es_kv" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="es_mas">mAs (optional)</label><input id="es_mas" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="es_ref">Reference value (optional)</label><input id="es_ref" type="number" step="any" inputmode="decimal" placeholder="same units"></div>
+    </div>
+    <div class="big" id="eseBig"><div><div class="v" id="eseV">—</div><div class="d" id="eseD">Enter at least one reading and both distances</div></div><span class="chip c-na" id="eseChip2">—</span></div>
+    <div class="cites" id="eseCite"></div>
+  </div>
+
+  <!-- 8 Fluoroscopy -->
+  <div class="card" id="secFl">
+    <h2><span class="n">8</span>Fluoroscopy <span class="chip c-na" id="flChip">Not checked</span></h2>
+    <p class="hint">Entrance exposure rate (25 Pa. Code § 221.38a; 21 CFR 1020.32(d)), half-value layer (25 Pa. Code § 221.25(a)), minimum source-to-skin distance (25 Pa. Code § 221.36a(e); 21 CFR 1020.32(g)), five-minute timer (25 Pa. Code § 221.41a; 21 CFR 1020.32(h)), field limitation (25 Pa. Code § 221.36a), image quality and QMP evaluation (25 Pa. Code § 221.35a(c)).</p>
+    <h3 class="sub">System</h3>
+    <div class="grid">
+      <div class="f wide"><label for="fl_type">Geometry</label><select id="fl_type"><option value="under">Source below the table</option><option value="over">Source above the table</option><option value="carm">C-arm</option><option value="carm45">C-arm, maximum SID under 45 cm (mini C-arm)</option><option value="lat">Lateral fluoroscope</option></select></div>
+      <div class="f"><label for="fl_mob">Installation</label><select id="fl_mob"><option value="stat">Stationary</option><option value="mob">Mobile or portable</option></select></div>
+      <div class="f wide"><label for="fl_mfg">Manufactured</label><select id="fl_mfg"><option value="post06">On or after June 10, 2006</option><option value="mid">May 19, 1995 to June 9, 2006</option><option value="pre95">Before May 19, 1995</option></select></div>
+      <div class="f"><label for="fl_aerc">Automatic exposure rate control</label><select id="fl_aerc"><option value="yes">Yes</option><option value="no">No</option></select></div>
+      <div class="f"><label for="fl_hlc">High-level control available</label><select id="fl_hlc"><option value="yes">Yes</option><option value="no">No</option></select></div>
+    </div>
+    <div class="minbox" id="flPoint"><div><div class="ml">Measurement point</div></div><div class="md" id="flPointD"></div></div>
+
+    <h3 class="sub">Entrance exposure rate, exposure and HVL</h3>
+    <div class="grid">
+      <div class="f"><label for="fl_ru">Rate units</label><select id="fl_ru"><option value="R/min">R/min</option><option value="mR/min">mR/min</option><option value="mGy/min">mGy/min</option></select></div>
+      <div class="f"><label for="fl_eu">Exposure units</label><select id="fl_eu"><option value="mR">mR</option><option value="R">R</option><option value="mGy">mGy</option></select></div>
+      <div class="f"><label for="fl_dm">Chamber distance from source (cm, optional)</label><input id="fl_dm" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="fl_dr">Required point distance from source (cm, optional)</label><input id="fl_dr" type="number" step="any" inputmode="decimal"></div>
+    </div>
+    <div class="tw"><table class="t" id="flT"><thead><tr><th>Setting</th><th>kVp</th><th>mA</th><th>Rate 1</th><th>Rate 2</th><th>Rate 3</th><th>Exposure</th><th>Time (s)</th><th>HVL (mm Al)</th><th style="min-width:210px">Results</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="btns"><button class="sm" id="flAdd">+ Setting</button><span class="muted" style="font-size:12.5px">Rates are averaged; if no rate is entered, exposure ÷ time is used. The distance fields apply an inverse square correction to the required measurement point.</span></div>
+
+    <h3 class="sub">Source-to-skin distance, timer and field limitation</h3>
+    <div class="grid">
+      <div class="f"><label for="fl_ssd">Minimum SSD measured (cm)</label><input id="fl_ssd" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="fl_tlim">Timer alarm / preset (minutes)</label><input id="fl_tlim" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="fl_tsig">Audible signal at limit</label><select id="fl_tsig"><option value="">not tested</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+      <div class="f wide"><label for="fl_tdisp">Irradiation time displayed at fluoroscopist's position</label><select id="fl_tdisp"><option value="">not tested</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+      <div class="f"><label for="fl_sid">SID for field check (cm)</label><input id="fl_sid" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="fl_exl">X-ray field beyond visible area, length (cm)</label><input id="fl_exl" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="fl_exw">X-ray field beyond visible area, width (cm)</label><input id="fl_exw" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="fl_minf">Minimum field at greatest SID, larger side (cm)</label><input id="fl_minf" type="number" step="any" inputmode="decimal"></div>
+    </div>
+    <div class="tw"><table class="t" id="flChk"><thead><tr><th>Check</th><th>Measured</th><th>Requirement</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+
+    <h3 class="sub">Image quality</h3>
+    <div class="tw"><table class="t" id="flIQ"><thead><tr><th>Mode</th><th>Field of view</th><th>High-contrast: finest pattern seen</th><th>Units</th><th>Acceptance (min)</th><th>Low-contrast: objects seen</th><th>Acceptance (min)</th><th>Result</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="btns"><button class="sm" id="flIQAdd">+ Mode</button></div>
+
+    <h3 class="sub">Evaluation and instrument dates</h3>
+    <div class="grid">
+      <div class="f"><label for="fl_qmp">Last QMP evaluation</label><input id="fl_qmp" type="date"></div>
+      <div class="f"><label for="fl_cal">Facility dosimeter calibration date</label><input id="fl_cal" type="date"></div>
+    </div>
+    <div class="cites" id="flCite"></div>
+  </div>
+
+  <div class="card" id="summary"><h2>Summary</h2><div class="muted">Results appear here as sections are filled in.</div></div>
+  <div class="btns" style="margin-top:-6px"><button class="amb" id="copyBtn">Copy summary</button><button id="printBtn">Create PDF report</button><button id="clearBtn" style="margin-left:auto">Clear all</button></div>
+
+  <div class="card" style="margin-top:16px;font-size:13px">
+    <h2>Criteria used</h2>
+    <ul style="margin:4px 0 0;padding-left:20px">
+      <li><b>Reproducibility</b>: certified systems, coefficient of variation no greater than 0.05 (21 CFR 1020.31(b), applied by 25 Pa. Code § 221.21(a)); green up to 4%, orange over 4%, red over 5%. Noncertified systems, no greater than 0.10, met with four exposures (25 Pa. Code § 221.30); orange over 8%, red over 10%.</li>
+      <li><b>Linearity</b> (21 CFR 1020.31(c)): average output per mAs at two consecutive selector settings must satisfy |X₁ − X₂| ≤ 0.10 (X₁ + X₂), at a fixed kVp between 40% and 100% of the maximum rated. With a continuous selector, the two settings should differ by no more than a factor of 2. Shown green up to 0.08, orange 0.08–0.10, red over 0.10.</li>
+      <li><b>HVL</b>: not below the minimum for the kVp, column and designed range in 25 Pa. Code § 221.25(a) Table II (the same values as 21 CFR 1020.30(m)(1) Table 1). Under § 221.25(a), total filtration meeting Table I also satisfies the requirement.</li>
+      <li><b>kVp accuracy</b>: 25 Pa. Code § 221.29, 10% (variable kV) or 20% (fixed kV); for certified systems, also the manufacturer's stated limits (21 CFR 1020.31(a)(4)).</li>
+      <li><b>Timer accuracy</b>: the manufacturer's stated limits for certified systems (21 CFR 1020.31(a)(4), via 25 Pa. Code § 221.21(a)).</li>
+      <li><b>Linearity</b> for noncertified systems has no Pennsylvania requirement; the federal test is shown for reference.</li>
+      <li><b>Collimation</b>: indicated vs. measured field size, light vs. x-ray field edge misalignment (sum per axis), x-ray field centering and SID indication, each within 2% of the SID (25 Pa. Code § 221.32a(b), (d), (f); 21 CFR 1020.31(d)(2)(i), (e)). Intraoral: minimum SSD 18 cm (10 cm if not operable above 50 kVp) and field diameter 7 cm (6 cm below 18 cm SSD) (25 Pa. Code § 221.32a(e), (g); 21 CFR 1020.31(f)(1), (i)(1)).</li>
+      <li><b>Entrance skin exposure</b>: inverse square correction from the detector to the skin; compared only with a reference value you enter.</li>
+      <li><b>Fluoroscopy</b>: entrance exposure rate 10 R/min normal and 20 R/min with high-level control (25 Pa. Code § 221.38a); for certified systems 88 mGy/min and 176 mGy/min (21 CFR 1020.32(d)), or 44 mGy/min for pre-1995 systems without automatic exposure rate control. Minimum SSD (25 Pa. Code § 221.36a(e); 21 CFR 1020.32(g)); 5-minute timer (25 Pa. Code § 221.41a; 21 CFR 1020.32(h)); field beyond the visible area 3% of SID per dimension, 4% combined, and minimum field 5 × 5 cm (25 Pa. Code § 221.36a(d), (f)); HVL (25 Pa. Code § 221.25(a)); QMP evaluation every 14 months, dosimeter calibrated within 2 years, and image quality evaluation (25 Pa. Code § 221.35a(c)). 1 R = 8.76 mGy air kerma.</li>
+      <li>Federal compliance testing uses 10 exposures per setting within an hour with line voltage within limits; fewer readings make this a screen. Pennsylvania citations are from 25 Pa. Code Chapter 221; confirm against the current Pennsylvania Code before citing.</li>
+    </ul>
+  </div>
+</div></main>
+
+<div id="report"></div>
+<footer><div class="wrap">
+  <span class="copy">&copy; 2026, Nicholas Bakken, MS, RHPII</span>
+  <a href="./">nbakken81.github.io</a>
+</div></footer>
+
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function num(v){ var x = parseFloat(v); return isFinite(x) ? x : null; }
+function sig(v){ if (v === null || !isFinite(v)) return '—'; if (v === 0) return '0'; var a = Math.abs(v); return a >= 1000 ? v.toFixed(0) : a >= 100 ? v.toFixed(1) : a >= 10 ? v.toFixed(2) : a >= 1 ? v.toFixed(3) : v.toPrecision(3); }
+function stats(arr){ var r = arr.filter(function(x){ return x !== null; }); if (!r.length) return null; var m = r.reduce(function(a,b){ return a + b; }, 0) / r.length;
+  var sd = r.length > 1 ? Math.sqrt(r.reduce(function(a,b){ return a + (b - m) * (b - m); }, 0) / (r.length - 1)) : null;
+  return { n: r.length, mean: m, sd: sd, min: Math.min.apply(null, r), max: Math.max.apply(null, r), vals: r }; }
+var RANK = { na: -1, ok: 0, near: 1, fail: 2 }; function worse(a, b){ return RANK[b] > RANK[a] ? b : a; }
+var CIT = {
+  pa21: ['25 Pa. Code § 221.21(a)', 'Diagnostic systems with one or more certified components must comply with 21 CFR 1020.30–1020.33.'],
+  cfrRep: ['21 CFR 1020.31(b)(1)', 'The estimated coefficient of variation of air kerma shall be no greater than 0.05 for any specific combination of selected technique factors.'],
+  paRep: ['25 Pa. Code § 221.30', 'Noncertified systems: the coefficient of variation of exposure reproducibility may not exceed 0.10 with technique factors held constant (deemed met with four exposures).'],
+  cfrLin: ['21 CFR 1020.31(c)', 'Average air kerma per mAs at two consecutive settings shall not differ by more than 0.10 times their sum: |X₁ − X₂| ≤ 0.10 (X₁ + X₂).'],
+  cfrAcc: ['21 CFR 1020.31(a)(4)', 'Deviation of technique factors from indicated values shall not exceed the limits in the manufacturer\u2019s information provided under 21 CFR 1020.30(h)(3).'],
+  paKv: ['25 Pa. Code § 221.29', 'kV output may not vary from the set-indicated value by more than 10% (variable kV, subsection (a)) or 20% (fixed kV, subsection (b)); discrepancies must be investigated by a qualified expert or service agent and appropriate action taken.'],
+  paHvl: ['25 Pa. Code § 221.25(a)', 'Filtration must meet Table I (total filtration), or the half-value layer must not be less than Table II.'],
+  cfrHvl: ['21 CFR 1020.30(m)(1)', 'The HVL of the useful beam for a given tube potential shall not be less than the value in Table 1.']
+};
+function citeBox(id, list, note, info){ var el = $(id); if (!list || !list.length) { el.innerHTML = ''; el.className = 'cites'; return; }
+  el.className = 'cites' + (info ? ' info' : '');
+  el.innerHTML = '<div class="h">' + (info ? 'For reference' : 'Regulations not met') + '</div><ul>' + list.map(function(c){ return '<li><b>' + esc(c[0]) + '</b>: ' + esc(c[1]) + '</li>'; }).join('') + '</ul>' + (note ? '<div class="nt">' + esc(note) + '</div>' : ''); }
+function isCert(){ return $('u_cert').value === 'cert'; }
+// ---- links to the official text of cited regulations ----
+function paUrl(sec){ return 'https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/025/chapter221/s' + sec + '.html&d=reduce'; }
+function cfrUrl(sec, paras){ return 'https://www.ecfr.gov/current/title-21/chapter-I/subchapter-J/part-1020/section-' + sec + (paras ? '#p-' + sec + paras : ''); }
+var RE_PA = /(25 Pa\. Code\s*)?(§§?\s*)?\b(221\.\d+[a-z]?)((?:\([a-z0-9]+\))*)/g, RE_CFR = /(21 CFR\s*)?\b(1020\.3[0-4])(?!\d)((?:\([a-zA-Z0-9]+\))*)/g;
+function linkifyText(t){
+  var out = [], last = 0, hits = [];
+  if (/Pa\. Code|§/.test(t)) { var m, seen = false; RE_PA.lastIndex = 0; while ((m = RE_PA.exec(t))) { if (!seen && !m[1] && !m[2] && !/Pa\. Code|§/.test(t.slice(0, m.index))) continue; seen = true; hits.push({ i: m.index, j: m.index + m[0].length, url: paUrl(m[3]), txt: m[0], title: '25 Pa. Code § ' + m[3] + m[4] + ' (Pennsylvania Code, official text)' }); } }
+  if (/CFR/.test(t)) { var c; RE_CFR.lastIndex = 0; while ((c = RE_CFR.exec(t))) { if (!c[1] && t.slice(0, c.index).indexOf('CFR') < 0) continue; hits.push({ i: c.index, j: c.index + c[0].length, url: cfrUrl(c[2], c[3]), txt: c[0], title: '21 CFR ' + c[2] + c[3] + ' (eCFR, official text)' }); } }
+  if (!hits.length) return null;
+  hits.sort(function(a, b){ return a.i - b.i; });
+  var frag = document.createDocumentFragment();
+  hits.forEach(function(h){ if (h.i < last) return; if (h.i > last) frag.appendChild(document.createTextNode(t.slice(last, h.i)));
+    var a = document.createElement('a'); a.className = 'reg'; a.href = h.url; a.target = '_blank'; a.rel = 'noopener'; a.title = h.title; a.textContent = h.txt; frag.appendChild(a); last = h.j; });
+  if (last < t.length) frag.appendChild(document.createTextNode(t.slice(last)));
+  return frag;
+}
+function linkify(root){
+  var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function(n){ var p = n.parentNode; while (p && p !== root) { if (/^(A|SELECT|OPTION|INPUT|TEXTAREA|SCRIPT|STYLE|BUTTON)$/.test(p.nodeName)) return NodeFilter.FILTER_REJECT; p = p.parentNode; } return /1020\.3|221\.\d/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP; } });
+  var nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(function(n){ var f = linkifyText(n.nodeValue); if (f) n.parentNode.replaceChild(f, n); });
+}
+function refUrls(text){ var seen = {}, out = [], m;
+  RE_PA.lastIndex = 0; while ((m = RE_PA.exec(text))) { if (!(m[1] || m[2])) continue; var k = '25 Pa. Code § ' + m[3]; if (!seen[k]) { seen[k] = 1; out.push(k + ': ' + paUrl(m[3])); } }
+  RE_CFR.lastIndex = 0; while ((m = RE_CFR.exec(text))) { var k2 = '21 CFR ' + m[2]; if (!seen[k2]) { seen[k2] = 1; out.push(k2 + ': ' + cfrUrl(m[2], '')); } }
+  return out; }
+var RP_MAX = 10, RP_MIN = 2;
+function rpBoxes(){ return document.querySelectorAll('#rpReads .rp_r'); }
+function rpAddBox(){ var n = rpBoxes().length; if (n >= RP_MAX) return; var d = document.createElement('div'); d.className = 'f';
+  d.innerHTML = '<label for="rp_r' + (n + 1) + '">Reading ' + (n + 1) + '</label><input id="rp_r' + (n + 1) + '" class="rp_r" type="number" step="any" inputmode="decimal">';
+  $('rpReads').appendChild(d); d.querySelector('input').addEventListener('input', calc); rpButtons(); }
+function rpButtons(){ var n = rpBoxes().length; $('rpAdd').disabled = n >= RP_MAX; $('rpDel').disabled = n <= RP_MIN; $('rpCount').textContent = n + ' of ' + RP_MAX + ' boxes'; }
+$('rpAdd').onclick = function(){ rpAddBox(); var b = rpBoxes(); b[b.length - 1].focus(); calc(); };
+$('rpDel').onclick = function(){ var b = rpBoxes(); if (b.length <= RP_MIN) return; b[b.length - 1].parentNode.remove(); rpButtons(); calc(); };
+function syncCert(from){ var v = $(from).value; $('u_cert').value = v; $('rp_cert').value = v; }
+$('u_cert').addEventListener('change', function(){ syncCert('u_cert'); }); $('rp_cert').addEventListener('change', function(){ syncCert('rp_cert'); });
+for (var _i = 0; _i < 4; _i++) rpAddBox();
+var CHIP = { ok: ['c-ok','Pass'], near: ['c-near','Near limit'], fail: ['c-fail','Fail'], na: ['c-na','Not checked'], ref: ['c-na','Reference only'] };
+function setChip(el, st, text){ el.className = 'chip ' + CHIP[st][0]; el.textContent = text || CHIP[st][1]; }
+function unitU(){ return $('u_units').value; }
+
+// ---------- table row factories ----------
+function rowInputs(n, cls){ var h = ''; for (var i = 0; i < n; i++) h += '<td><input class="' + cls + '" type="number" step="any" inputmode="decimal"></td>'; return h; }
+function addLin(vals){
+  var tb = document.querySelector('#linT tbody'), tr = document.createElement('tr');
+  tr.innerHTML = '<td class="idx"></td><td class="cma"><input class="ma" type="number" step="any" inputmode="decimal"></td><td class="cma"><input class="tm" type="number" step="any" inputmode="decimal"></td><td><input class="mas" type="number" step="any" inputmode="decimal"></td>' + rowInputs(4, 'rd') + '<td class="num avg"></td><td class="num x"></td><td><button class="sm rm" aria-label="Remove station">×</button></td>';
+  tb.appendChild(tr); wire(tr);
+  if (vals) { ['ma','tm','mas'].forEach(function(k){ if (vals[k] !== undefined) tr.querySelector('.' + k).value = vals[k]; }); (vals.r || []).forEach(function(v, i){ tr.querySelectorAll('.rd')[i].value = v; }); }
+}
+function addAcc(tableId){ var tb = document.querySelector('#' + tableId + ' tbody'), tr = document.createElement('tr');
+  tr.innerHTML = '<td><input class="set" type="number" step="any" inputmode="decimal"></td>' + rowInputs(4, 'rd') + '<td class="num avg"></td><td class="num dev"></td><td class="res"></td><td><button class="sm rm" aria-label="Remove row">×</button></td>';
+  tb.appendChild(tr); wire(tr); }
+function addHvl(){ var tb = document.querySelector('#hvT tbody'), tr = document.createElement('tr');
+  tr.innerHTML = '<td><input class="al" type="number" step="any" inputmode="decimal"></td><td><input class="rd" type="number" step="any" inputmode="decimal"></td><td class="num fr"></td><td><button class="sm rm" aria-label="Remove row">×</button></td>';
+  tb.appendChild(tr); wire(tr); }
+function wire(tr){ tr.querySelectorAll('input').forEach(function(i){ i.addEventListener('input', calc); }); tr.querySelector('.rm').addEventListener('click', function(){ tr.remove(); calc(); }); }
+$('flAdd').onclick = function(){ addFl('other'); calc(); }; $('flIQAdd').onclick = function(){ addIQ(); calc(); };
+$('linAdd').onclick = function(){ addLin(); calc(); }; $('kvAdd').onclick = function(){ addAcc('kvT'); calc(); }; $('tmAdd').onclick = function(){ addAcc('tmT'); calc(); }; $('hvAdd').onclick = function(){ addHvl(); calc(); };
+document.querySelectorAll('main input, main select').forEach(function(i){ i.addEventListener('input', calc); i.addEventListener('change', calc); });
+
+// ---------- 1 reproducibility ----------
+var R = {};
+function calcRep(){
+  var s = stats([].map.call(document.querySelectorAll('.rp_r'), function(e){ return num(e.value); }));
+  var big = $('repBig'); big.className = 'big';
+  $('repHint').textContent = isCert() ? 'Repeat exposures at one fixed technique (4 boxes to start, up to 10). Certified systems: coefficient of variation no greater than 0.05 (21 CFR 1020.31(b), applied by 25 Pa. Code § 221.21(a)). The federal compliance test uses 10 consecutive exposures within an hour, so fewer is a screen.' : 'Repeat exposures at one fixed technique (4 boxes to start, up to 10). Noncertified systems: coefficient of variation may not exceed 0.10, and the test is deemed met with four exposures (25 Pa. Code § 221.30).';
+  if (!s || s.n < 2) { citeBox('repCite', null); $('repV').textContent = '—'; $('repD').textContent = s ? 'Enter at least one more reading' : 'Enter two or more readings'; setChip($('repChip'), 'na'); setChip($('repChip2'), 'na', '—'); R.rep = null; return; }
+  var cert = isCert(), lim = cert ? 0.05 : 0.10, nr = cert ? 0.04 : 0.08;
+  var cv = s.sd / Math.abs(s.mean), st = cv > lim ? 'fail' : cv > nr ? 'near' : 'ok';
+  big.classList.add(st);
+  $('repV').textContent = 'CV ' + (cv * 100).toFixed(2) + '%';
+  $('repD').textContent = 'Mean ' + sig(s.mean) + ' ' + unitU() + ', SD ' + sig(s.sd) + ', ' + s.n + ' readings (sample SD). CV = ' + cv.toFixed(4) + '.';
+  var lab = st === 'fail' ? 'Exceeds ' + (lim * 100) + '% limit' : st === 'near' ? 'Approaching limit (over ' + (nr * 100) + '%)' : 'Within ' + (lim * 100) + '% limit';
+  setChip($('repChip'), st, st === 'ok' ? 'Pass' : st === 'near' ? 'Near limit' : 'Fail'); setChip($('repChip2'), st, lab);
+  R.rep = { st: st, cv: cv, s: s, lim: lim, cites: st === 'fail' ? (cert ? [CIT.cfrRep, CIT.pa21] : [CIT.paRep]) : [] };
+  citeBox('repCite', R.rep.cites, cert && s.n < 10 ? 'Federal compliance is based on 10 consecutive exposures within one hour; with fewer, repeat before citing.' : '');
+}
+
+// ---------- 2 linearity ----------
+function calcLin(){
+  var mode = $('ln_mode').value; document.querySelectorAll('#linT .cma').forEach(function(c){ c.style.display = mode === 'ma' ? '' : 'none'; });
+  var rows = []; var trs = document.querySelectorAll('#linT tbody tr');
+  trs.forEach(function(tr, i){
+    tr.querySelector('.idx').textContent = i + 1;
+    var ma = num(tr.querySelector('.ma').value), tm = num(tr.querySelector('.tm').value), masIn = tr.querySelector('.mas');
+    var mas = mode === 'ma' && ma !== null && tm !== null ? ma * tm : num(masIn.value);
+    if (mode === 'ma') { masIn.readOnly = true; masIn.value = (ma !== null && tm !== null) ? +(ma * tm).toPrecision(6) : ''; } else masIn.readOnly = false;
+    var s = stats([].map.call(tr.querySelectorAll('.rd'), function(e){ return num(e.value); }));
+    tr.querySelector('.avg').textContent = s ? sig(s.mean) : '';
+    var x = (s && mas) ? s.mean / mas : null;
+    tr.querySelector('.x').textContent = x !== null ? sig(x) + ' ' + unitU() + '/mAs' : '';
+    if (x !== null) rows.push({ i: i + 1, ma: ma, tm: tm, mas: mas, s: s, x: x, xmin: s.min / mas, xmax: s.max / mas });
+  });
+  if ($('ln_sort').value === 'mas') rows.sort(function(a, b){ return a.mas - b.mas; });
+  var tb = document.querySelector('#pairT tbody'); tb.innerHTML = ''; var pairs = []; var worst = 'na'; var msgs = [];
+  for (var k = 0; k + 1 < rows.length; k++) {
+    var a = rows[k], b = rows[k + 1], d = Math.abs(a.x - b.x), lim = 0.10 * (a.x + b.x), q = d / (a.x + b.x);
+    var st = q > 0.10 ? 'fail' : q > 0.08 ? 'near' : 'ok'; pairs.push({ a: a, b: b, q: q, st: st });
+    worst = worse(worst, st);
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>#' + a.i + ' (' + sig(a.mas) + ' mAs) → #' + b.i + ' (' + sig(b.mas) + ' mAs)</td><td class="num">' + sig(a.x) + '</td><td class="num">' + sig(b.x) + '</td><td class="num">' + sig(d) + '</td><td class="num">' + sig(lim) + '</td><td class="num t-' + st + '">' + q.toFixed(3) + '</td><td><span class="chip ' + CHIP[st][0] + '">' + (st === 'ok' ? 'Pass' : st === 'near' ? 'Pass, near limit' : 'Fail') + '</span></td>';
+    tb.appendChild(tr);
+    if (b.mas / a.mas > 2.0001) msgs.push(['', 'Stations #' + a.i + ' and #' + b.i + ' differ by more than a factor of 2 in mAs. The federal test compares consecutive selector settings; with a continuous selector, choose settings no more than a factor of 2 apart.']);
+    if (Math.abs(b.mas - a.mas) < 1e-12) msgs.push(['warn', 'Stations #' + a.i + ' and #' + b.i + ' have the same mAs.']);
+  }
+  var kv = num($('ln_kv').value), mx = num($('u_maxkv').value);
+  if (kv !== null && mx) { var f = kv / mx; if (f < 0.4 || f > 1.0001) msgs.push(['warn', 'The linearity kVp is ' + (f * 100).toFixed(0) + '% of the maximum rated. The federal test is done at a fixed kVp between 40% and 100% of the maximum.']); }
+  rows.forEach(function(r){ if (r.s.n >= 2 && r.s.sd / r.s.mean > 0.05) msgs.push(['warn', 'Station #' + r.i + ': readings vary by more than 5% (CV ' + (r.s.sd / r.s.mean * 100).toFixed(1) + '%), which makes the linearity result less reliable.']); });
+  $('linMsgs').innerHTML = msgs.map(function(m){ return '<div class="msg ' + m[0] + '">' + esc(m[1]) + '</div>'; }).join('');
+  var cert = isCert();
+  if (!pairs.length) setChip($('linChip'), 'na', 'Not checked');
+  else if (!cert) setChip($('linChip'), 'ref', worst === 'fail' ? 'Reference only: outside federal criterion' : 'Reference only');
+  else setChip($('linChip'), worst, worst === 'ok' ? 'Pass' : worst === 'near' ? 'Pass, near limit' : 'Fail');
+  var lcites = (pairs.length && worst === 'fail') ? (cert ? [CIT.cfrLin, CIT.pa21] : [CIT.cfrLin]) : [];
+  citeBox('linCite', lcites, !cert && lcites.length ? 'This system is noncertified, and Pennsylvania has no linearity requirement for noncertified systems, so this is not a violation. The federal criterion is shown for reference.' : (cert && lcites.length ? 'Federal compliance is based on 10 exposures within one hour at each of the two settings; with fewer, repeat before citing.' : ''), !cert);
+  R.lin = { rows: rows, pairs: pairs, st: pairs.length ? (cert ? worst : 'ref') : 'na', worst: worst, kv: kv, cites: cert ? lcites : [] };
+  drawCharts(rows, pairs);
+}
+
+// ---------- charts (inline SVG) ----------
+function axisTicks(lo, hi, n){ var span = hi - lo || Math.abs(hi) || 1, step = Math.pow(10, Math.floor(Math.log10(span / n))), err = span / n / step;
+  if (err >= 7.5) step *= 10; else if (err >= 3.5) step *= 5; else if (err >= 1.5) step *= 2;
+  var t = [], s = Math.ceil(lo / step) * step; for (var v = s; v <= hi + step * 1e-9; v += step) t.push(+v.toPrecision(10)); return t; }
+function fmtTick(v){ var a = Math.abs(v); return a >= 1000 ? v.toFixed(0) : a >= 10 ? +v.toFixed(1) + '' : +v.toPrecision(3) + ''; }
+var W = 520, H = 300, PL = 58, PR = 14, PT = 14, PB = 42;
+function frame(xlab, ylab, xt, yt, X, Y){
+  var g = '';
+  yt.forEach(function(v){ g += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (PL - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="11" fill="var(--grey)">' + fmtTick(v) + '</text>'; });
+  xt.forEach(function(v){ g += '<line x1="' + X(v) + '" x2="' + X(v) + '" y1="' + (H - PB) + '" y2="' + (H - PB + 4) + '" stroke="var(--grey)"/><text x="' + X(v) + '" y="' + (H - PB + 16) + '" text-anchor="middle" font-size="11" fill="var(--grey)">' + fmtTick(v) + '</text>'; });
+  g += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + (H - PB) + '" y2="' + (H - PB) + '" stroke="var(--grey)"/><line x1="' + PL + '" x2="' + PL + '" y1="' + PT + '" y2="' + (H - PB) + '" stroke="var(--grey)"/>';
+  g += '<text x="' + ((PL + W - PR) / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" fill="var(--ink)">' + esc(xlab) + '</text>';
+  g += '<text transform="translate(14,' + ((PT + H - PB) / 2) + ') rotate(-90)" text-anchor="middle" font-size="12" fill="var(--ink)">' + esc(ylab) + '</text>';
+  return g; }
+var COL = { ok: '#2E7D32', near: '#E07B00', fail: '#E00000' };
+function drawCharts(rows, pairs){
+  var u = unitU();
+  if (!rows.length) { $('chA').innerHTML = $('chB').innerHTML = '<div class="muted" style="padding:40px 10px;text-align:center;font-size:13px">Enter stations with mAs and at least one reading.</div>'; return; }
+  // chart A: X vs mAs (log x if wide)
+  var masMin = Math.min.apply(null, rows.map(function(r){ return r.mas; })), masMax = Math.max.apply(null, rows.map(function(r){ return r.mas; }));
+  var logx = masMax / masMin > 8;
+  var lx = function(v){ return logx ? Math.log10(v) : v; };
+  var x0 = logx ? Math.floor(Math.log10(masMin) * 10) / 10 - 0.1 : 0, x1 = logx ? Math.log10(masMax) + 0.1 : masMax * 1.08;
+  var mean = rows.reduce(function(a, r){ return a + r.x; }, 0) / rows.length;
+  var ylo = Math.min(mean * 0.85, Math.min.apply(null, rows.map(function(r){ return r.xmin; })) * 0.97), yhi = Math.max(mean * 1.15, Math.max.apply(null, rows.map(function(r){ return r.xmax; })) * 1.03);
+  var X = function(v){ return PL + (lx(v) - x0) / (x1 - x0) * (W - PL - PR); }, Y = function(v){ return H - PB - (v - ylo) / (yhi - ylo) * (H - PT - PB); };
+  var xt = logx ? [] : axisTicks(0, x1, 6);
+  if (logx) { var d0 = Math.floor(x0), d1 = Math.ceil(x1); for (var dd = d0; dd <= d1; dd++) [1, 2, 5].forEach(function(m){ var v = m * Math.pow(10, dd); if (Math.log10(v) >= x0 && Math.log10(v) <= x1) xt.push(v); }); }
+  var g = frame('mAs' + (logx ? ' (log scale)' : ''), 'Output per mAs (' + u + '/mAs)', xt, axisTicks(ylo, yhi, 5), X, Y);
+  g += '<rect x="' + PL + '" width="' + (W - PL - PR) + '" y="' + Y(mean * 1.10) + '" height="' + (Y(mean * 0.90) - Y(mean * 1.10)) + '" fill="var(--chart2)" opacity="0.15"/>';
+  g += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + Y(mean) + '" y2="' + Y(mean) + '" stroke="var(--chart2)" stroke-dasharray="5 4" stroke-width="1.5"/>';
+  g += '<text x="' + (W - PR - 4) + '" y="' + (Y(mean) - 5) + '" text-anchor="end" font-size="11" fill="var(--amberD)">mean ' + sig(mean) + '</text>';
+  pairs.forEach(function(p){ g += '<line x1="' + X(p.a.mas) + '" y1="' + Y(p.a.x) + '" x2="' + X(p.b.mas) + '" y2="' + Y(p.b.x) + '" stroke="' + COL[p.st] + '" stroke-width="3"/>'; });
+  rows.forEach(function(r){ var cx = X(r.mas);
+    if (r.s.n > 1) g += '<line x1="' + cx + '" x2="' + cx + '" y1="' + Y(r.xmax) + '" y2="' + Y(r.xmin) + '" stroke="var(--chart1)" stroke-width="1.5"/><line x1="' + (cx - 4) + '" x2="' + (cx + 4) + '" y1="' + Y(r.xmax) + '" y2="' + Y(r.xmax) + '" stroke="var(--chart1)"/><line x1="' + (cx - 4) + '" x2="' + (cx + 4) + '" y1="' + Y(r.xmin) + '" y2="' + Y(r.xmin) + '" stroke="var(--chart1)"/>';
+    g += '<circle cx="' + cx + '" cy="' + Y(r.x) + '" r="5" fill="var(--chart1)" stroke="var(--bg)" stroke-width="1.5"><title>#' + r.i + ': ' + sig(r.mas) + ' mAs, ' + sig(r.x) + ' ' + u + '/mAs</title></circle>';
+    g += '<text x="' + cx + '" y="' + (Y(r.xmax) - 7) + '" text-anchor="middle" font-size="10.5" fill="var(--grey)">#' + r.i + '</text>'; });
+  $('chA').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Output per mAs at each station">' + g + '</svg>';
+  // chart B: reading vs mAs with fit through origin
+  var sxy = 0, sxx = 0, syy = 0; rows.forEach(function(r){ sxy += r.mas * r.s.mean; sxx += r.mas * r.mas; syy += r.s.mean * r.s.mean; });
+  var slope = sxy / sxx; var ssr = rows.reduce(function(a, r){ return a + Math.pow(r.s.mean - slope * r.mas, 2); }, 0);
+  var my = rows.reduce(function(a, r){ return a + r.s.mean; }, 0) / rows.length; var sst = rows.reduce(function(a, r){ return a + Math.pow(r.s.mean - my, 2); }, 0);
+  var r2 = sst > 0 ? 1 - ssr / sst : null;
+  var bx1 = masMax * 1.08, by1 = Math.max(slope * bx1, Math.max.apply(null, rows.map(function(r){ return r.s.max; }))) * 1.05;
+  var X2 = function(v){ return PL + v / bx1 * (W - PL - PR); }, Y2 = function(v){ return H - PB - v / by1 * (H - PT - PB); };
+  var g2 = frame('mAs', 'Average reading (' + u + ')', axisTicks(0, bx1, 6), axisTicks(0, by1, 5), X2, Y2);
+  g2 += '<line x1="' + X2(0) + '" y1="' + Y2(0) + '" x2="' + X2(bx1) + '" y2="' + Y2(slope * bx1) + '" stroke="var(--chart2)" stroke-width="2" stroke-dasharray="6 4"/>';
+  rows.forEach(function(r){ g2 += '<circle cx="' + X2(r.mas) + '" cy="' + Y2(r.s.mean) + '" r="5" fill="var(--chart1)" stroke="var(--bg)" stroke-width="1.5"><title>#' + r.i + ': ' + sig(r.mas) + ' mAs, ' + sig(r.s.mean) + ' ' + u + '</title></circle>'; });
+  g2 += '<text x="' + (PL + 8) + '" y="' + (PT + 14) + '" font-size="12" fill="var(--ink)">slope ' + sig(slope) + ' ' + esc(u) + '/mAs' + (r2 !== null && rows.length > 2 ? ',  R² = ' + r2.toFixed(4) : '') + '</text>';
+  $('chB').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Average reading versus mAs">' + g2 + '</svg>';
+  R.fit = { slope: slope, r2: r2 };
+}
+
+// ---------- 3/4 accuracy tables ----------
+function calcAcc(tableId, chipId, tol, absMs, conv, unitLabel, paPct){
+  var worst = 'na', out = [], failPA = false, failMfr = false;
+  document.querySelectorAll('#' + tableId + ' tbody tr').forEach(function(tr){
+    var set = num(tr.querySelector('.set').value); var s = stats([].map.call(tr.querySelectorAll('.rd'), function(e){ return num(e.value); }));
+    var avgC = tr.querySelector('.avg'), devC = tr.querySelector('.dev'), resC = tr.querySelector('.res');
+    avgC.textContent = s ? sig(s.mean) : ''; devC.textContent = ''; resC.innerHTML = '';
+    if (!s || set === null || !set) return;
+    var dev = (s.mean - set) / set * 100; devC.textContent = (dev >= 0 ? '+' : '') + dev.toFixed(1) + '%';
+    var st = 'na', diff = Math.abs(s.mean - set), why = [];
+    if (paPct) { var aPA = Math.abs(set) * paPct / 100; var sPA = diff > aPA ? 'fail' : diff > aPA * 0.8 ? 'near' : 'ok'; if (sPA === 'fail') { failPA = true; why.push('PA ±' + paPct + '%'); } st = worse(st, sPA); }
+    if (tol !== null) { var allow = Math.abs(set) * tol / 100 + (absMs !== null && conv ? absMs / conv : 0);
+      var sM = diff > allow ? 'fail' : diff > allow * 0.8 ? 'near' : 'ok'; if (sM === 'fail') { failMfr = true; why.push('mfr ±' + tol + '%'); } st = worse(st, sM); }
+    if (st !== 'na') { resC.innerHTML = '<span class="chip ' + CHIP[st][0] + '">' + (st === 'ok' ? 'Pass' : st === 'near' ? 'Pass, near limit' : 'Fail' + (why.length ? ' (' + why.join(', ') + ')' : '')) + '</span>'; worst = worse(worst, st); }
+    else resC.innerHTML = '<span class="chip c-na">Enter tolerance</span>';
+    out.push({ set: set, mean: s.mean, n: s.n, dev: dev, st: st });
+  });
+  setChip($(chipId), worst, worst === 'na' ? 'Not checked' : worst === 'ok' ? 'Pass' : worst === 'near' ? 'Pass, near limit' : 'Fail');
+  return { rows: out, st: worst, tol: tol, unit: unitLabel, failPA: failPA, failMfr: failMfr, pa: paPct };
+}
+
+// ---------- 5 HVL ----------
+var T1 = { // kVp rows per designed range; columns d, i, ii (21 CFR 1020.30(m)(1) Table 1)
+  lo: [[30, 1.5, 0.3, 0.3], [40, 1.5, 0.4, 0.4], [50, 1.5, 0.5, 0.5]],
+  mid: [[51, 1.5, 1.2, 1.3], [60, 1.5, 1.3, 1.5], [70, 1.5, 1.5, 1.8]],
+  hi: [[71, 2.1, 2.1, 2.5], [80, 2.3, 2.3, 2.9], [90, 2.5, 2.5, 3.2], [100, 2.7, 2.7, 3.6], [110, 3.0, 3.0, 3.9], [120, 3.2, 3.2, 4.3], [130, 3.5, 3.5, 4.7], [140, 3.8, 3.8, 5.0], [150, 4.1, 4.1, 5.4]] };
+function minHvl(kv, col, rng){
+  var rows = T1[rng], c = { d: 1, i: 2, ii: 3 }[col];
+  if (kv <= rows[0][0]) { if (rows.length < 2) return rows[0][c]; var a = rows[0], b = rows[1]; return a[c] + (kv - a[0]) * (b[c] - a[c]) / (b[0] - a[0]); }
+  for (var k = 0; k + 1 < rows.length; k++) if (kv >= rows[k][0] && kv <= rows[k + 1][0]) { var p = rows[k], q = rows[k + 1]; return p[c] + (kv - p[0]) * (q[c] - p[c]) / (q[0] - p[0]); }
+  var y = rows[rows.length - 2], z = rows[rows.length - 1]; return z[c] + (kv - z[0]) * (z[c] - y[c]) / (z[0] - y[0]);
+}
+function calcHvl(){
+  var kv = num($('hv_kv').value), col = $('hv_col').value, rng = $('hv_rng').value, direct = num($('hv_direct').value);
+  var auto = rng === 'auto';
+  if (rng === 'auto') rng = kv === null ? 'hi' : kv < 51 ? 'lo' : kv <= 70 ? 'mid' : 'hi';
+  // regulatory minimum info box (shown as soon as kVp is entered)
+  var colName = { d: 'Dental intraoral (made after Dec 1, 1980)', i: 'Column I (intraoral on/before Dec 1, 1980; other systems made before June 10, 2006)', ii: 'Column II (other systems made on/after June 10, 2006)' }[col];
+  var rngName = { lo: 'below 51 kVp', mid: '51 to 70 kVp', hi: 'above 70 kVp' }[rng];
+  if (kv === null) { $('hvMin').className = 'minbox empty'; $('hvMinV').textContent = '—'; $('hvMinD').textContent = 'Enter the measured kVp to see the regulatory minimum.'; }
+  else { var mn0 = minHvl(kv, col, rng), rows0 = T1[rng], c0 = { d: 1, i: 2, ii: 3 }[col];
+    var listed = rows0.some(function(r){ return r[0] === kv; }), inside = kv >= rows0[0][0] && kv <= rows0[rows0.length - 1][0];
+    var how = listed ? 'listed in the table' : inside ? 'linear interpolation between table values' : 'linear extrapolation from the nearest table values';
+    var tf = { lo: '0.5', mid: '1.5', hi: '2.5' }[rng];
+    $('hvMin').className = 'minbox'; $('hvMinV').textContent = mn0.toFixed(2) + ' mm Al';
+    $('hvMinD').textContent = 'At ' + kv + ' kVp, ' + colName + ', designed range ' + rngName + (auto ? ' (from the kVp)' : '') + '; ' + how + '. 25 Pa. Code § 221.25(a) Table II and 21 CFR 1020.30(m)(1) Table 1. Pennsylvania alternative: total filtration of at least ' + tf + ' mm Al equivalent (Table I).'; }
+  var pts = []; document.querySelectorAll('#hvT tbody tr').forEach(function(tr){ var al = num(tr.querySelector('.al').value), rd = num(tr.querySelector('.rd').value); tr.querySelector('.fr').textContent = ''; if (al !== null && rd !== null) pts.push({ al: al, rd: rd, tr: tr }); });
+  var open = pts.find(function(p){ return p.al === 0; }); var hvl = null, how = '';
+  if (open) { pts.forEach(function(p){ p.tr.querySelector('.fr').textContent = (p.rd / open.rd).toFixed(3); });
+    var sorted = pts.slice().sort(function(a, b){ return a.al - b.al; }); var half = open.rd / 2;
+    for (var k = 0; k + 1 < sorted.length; k++) { var a = sorted[k], b = sorted[k + 1]; if (a.rd >= half && b.rd <= half && a.rd > 0 && b.rd > 0 && a.rd !== b.rd) { hvl = a.al + (b.al - a.al) * Math.log(a.rd / half) / Math.log(a.rd / b.rd); how = 'log-linear interpolation between ' + a.al + ' and ' + b.al + ' mm Al'; break; } }
+    if (hvl === null && sorted.length >= 2) how = 'the readings don’t bracket half of the open-beam reading; add more aluminum'; }
+  if (direct !== null) { hvl = direct; how = 'entered directly'; }
+  var big = $('hvBig'); big.className = 'big';
+  if (kv === null || hvl === null) { citeBox('hvCite', null); $('hvV').textContent = hvl !== null ? 'HVL ' + hvl.toFixed(2) + ' mm Al' : '—'; $('hvD').textContent = kv === null ? 'Enter the measured kVp' + (how ? '; HVL from ' + how : '') : (how ? 'HVL: ' + how : 'Enter an HVL, or readings with 0 mm Al (open beam) and added aluminum'); setChip($('hvChip'), 'na'); setChip($('hvChip2'), 'na', '—'); R.hvl = null; return; }
+  var mn = minHvl(kv, col, rng), st = hvl < mn ? 'fail' : hvl < mn * 1.05 ? 'near' : 'ok';
+  big.classList.add(st);
+  $('hvV').textContent = 'HVL ' + hvl.toFixed(2) + ' mm Al';
+  $('hvD').textContent = 'Minimum at ' + kv + ' kVp: ' + mn.toFixed(2) + ' mm Al (Table 1, ' + { d: 'dental intraoral column', i: 'column I', ii: 'column II' }[col] + ', designed range ' + { lo: 'below 51 kVp', mid: '51–70 kVp', hi: 'above 70 kVp' }[rng] + '). HVL ' + how + '.';
+  setChip($('hvChip'), st, st === 'ok' ? 'Pass' : st === 'near' ? 'Pass, near limit' : 'Fail'); setChip($('hvChip2'), st, st === 'fail' ? 'Below minimum' : st === 'near' ? 'Within 5% of minimum' : 'Meets minimum');
+  var hc = st === 'fail' ? (isCert() ? [CIT.paHvl, CIT.cfrHvl, CIT.pa21] : [CIT.paHvl]) : [];
+  var tf = { lo: 0.5, mid: 1.5, hi: 2.5 }[rng];
+  citeBox('hvCite', hc, st === 'fail' ? 'Under § 221.25(a), the requirement is also met if total filtration (inherent plus added) is at least ' + tf + ' mm Al equivalent for this kVp range (Table I: 0.5 mm below 50 kVp, 1.5 mm at 50–70 kVp, 2.5 mm above 70 kVp). Check the documented filtration before citing.' : '');
+  R.hvl = { st: st, hvl: hvl, min: mn, kv: kv, cites: hc };
+}
+
+// ---------- summary ----------
+function calc(){
+  calcRep(); calcLin();
+  var tu = $('tm_u').value, conv = tu === 'ms' ? 1 : tu === 'imp' ? 1000 / 60 : 1000; // ms per unit
+  var cert = isCert(), fixed = $('kv_ctl').value === 'fix';
+  R.kv = calcAcc('kvT', 'kvChip', num($('kv_tol').value), null, null, 'kVp', fixed ? 20 : 10);
+  R.kv.cites = []; if (R.kv.failPA) R.kv.cites.push([CIT.paKv[0] + (fixed ? '(b)' : '(a)'), 'kV output may not vary from the set-indicated value by more than ' + (fixed ? '20% (fixed-kV units)' : '10% (variable-kV units)') + ' over the range of technique factors normally used; discrepancies must be investigated by a qualified expert or service agent and appropriate action taken.']); if (R.kv.failMfr && cert) R.kv.cites.push(CIT.cfrAcc, CIT.pa21);
+  citeBox('kvCite', R.kv.cites, R.kv.failMfr && !R.kv.failPA ? (cert ? 'The deviation is within the Pennsylvania limit but outside the manufacturer\u2019s stated tolerance.' : 'Outside the manufacturer\u2019s tolerance but within the Pennsylvania limit; for a noncertified system this is not a regulatory violation.') : '', R.kv.failMfr && !R.kv.failPA && !cert);
+  R.tm = calcAcc('tmT', 'tmChip', num($('tm_tol').value), num($('tm_abs').value), conv, { s: 's', ms: 'ms', imp: 'pulses' }[tu], null);
+  R.tm.cites = R.tm.failMfr ? (cert ? [CIT.cfrAcc, CIT.pa21] : []) : [];
+  citeBox('tmCite', R.tm.failMfr ? (cert ? R.tm.cites : [['Manufacturer specification', 'Measured time is outside the stated tolerance.']]) : null, R.tm.failMfr && !cert ? 'Pennsylvania has no separate timer-accuracy requirement, and federal accuracy limits apply only to certified systems, so this is a performance finding rather than a cited violation.' : '', R.tm.failMfr && !cert);
+  calcHvl(); calcCol(); calcEse(); calcFluoro(); summary(); save(); linkify(document.querySelector('main'));
+}
+// ======== sections 6–8 and report ========
+function fd(v){ return String(Math.round(v * 100) / 100); }
+function lim8(v, lim){ return v > lim + 1e-9 ? 'fail' : v > lim * 0.8 ? 'near' : 'ok'; }
+function chipHtml(st, txt){ return '<span class="chip ' + CHIP[st][0] + '">' + esc(txt || (st === 'ok' ? 'Pass' : st === 'near' ? 'Pass, near limit' : st === 'fail' ? 'Fail' : '—')) + '</span>'; }
+var C2 = {
+  pa32f: ['25 Pa. Code § 221.32a(f)', 'With the beam axis perpendicular to the image receptor, aperture adjustments must produce x-ray field dimensions that match the indicated size within 2% of the SID.'],
+  pa32b2: ['25 Pa. Code § 221.32a(b)(2)', 'Misalignment of the edges of the visually defined (light) field with the x-ray field may not exceed 2% of the distance from the source to the center of the visually defined field.'],
+  pa32d2: ['25 Pa. Code § 221.32a(d)(2)', 'The x-ray field center must align with the image receptor center within 2% of the SID.'],
+  pa32d3: ['25 Pa. Code § 221.32a(d)(3)', 'The SID must be indicated within 2%.'],
+  pa32e: ['25 Pa. Code § 221.32a(e)', 'Intraoral dental systems must limit source-to-skin distance to at least 18 cm if operable above 50 kVp, or 10 cm if not.'],
+  pa32g: ['25 Pa. Code § 221.32a(g)', 'Intraoral dental field at minimum SSD must fit within a circle of 7 cm diameter (SSD 18 cm or more) or 6 cm diameter (SSD under 18 cm).'],
+  cfr31d2: ['21 CFR 1020.31(d)(2)(i)', 'Total misalignment of the edges of the visually defined field with the x-ray field along the length or width shall not exceed 2% of the distance from the source to the center of the visually defined field.'],
+  cfr31e3: ['21 CFR 1020.31(e)(3)', 'Stationary general-purpose equipment: field dimensions must match the indicated values within 2% of the SID.'],
+  cfr31e1: ['21 CFR 1020.31(e)(1)', 'Stationary general-purpose equipment: means to center the x-ray field on the image receptor within 2% of the SID and to indicate the SID within 2%.'],
+  cfr31i1: ['21 CFR 1020.31(i)(1)', 'Intraoral systems: source-skin distance not less than 18 cm if operable above 50 kVp, or 10 cm if not.'],
+  cfr31f1: ['21 CFR 1020.31(f)(1)', 'Intraoral systems: field at minimum SSD containable in a circle of no more than 7 cm (SSD 18 cm or more) or 6 cm (SSD under 18 cm) diameter.'],
+  pa38a: ['25 Pa. Code § 221.38a(a)', 'Entrance exposure rate may not exceed 10 R (2.58 mC/kg) per minute, except during recording of fluoroscopic images.'],
+  pa38b1: ['25 Pa. Code § 221.38a(b)(1)', 'With high-level control activated, entrance exposure rate may not exceed 20 R (5.16 mC/kg) per minute.'],
+  cfr32d2ii: ['21 CFR 1020.32(d)(2)(ii)', 'Equipment made on or after May 19, 1995 shall not be operable at an air kerma rate above 88 mGy/min, except with high-level control.'],
+  cfr32d2iiiC: ['21 CFR 1020.32(d)(2)(iii)(C)', 'With optional high-level control activated, equipment shall not be operable in excess of 176 mGy/min.'],
+  cfr32d1i: ['21 CFR 1020.32(d)(1)(i)', 'Equipment made before May 19, 1995 with automatic exposure rate control: not operable above 88 mGy/min.'],
+  cfr32d1ii: ['21 CFR 1020.32(d)(1)(ii)', 'Equipment made before May 19, 1995 without automatic exposure rate control: not operable above 44 mGy/min.'],
+  pa36e: ['25 Pa. Code § 221.36a(e)', 'Fluoroscopic equipment may not be operated at a source-to-skin distance of less than 30 cm, or as 21 CFR 1020.32(g) requires.'],
+  cfr32g1: ['21 CFR 1020.32(g)(1)', 'Source-skin distance not less than 38 cm on stationary and 30 cm on mobile or portable fluoroscopes (special surgical applications: no less than 20 cm).'],
+  cfr32g2: ['21 CFR 1020.32(g)(2)', 'C-arms made on or after June 10, 2006 with maximum SID under 45 cm: source-skin distance not less than 19 cm.'],
+  pa41a: ['25 Pa. Code § 221.41a', 'A cumulative timing device activated by the fluoroscope switch must signal, audibly or by interrupting the exposure, when irradiation time exceeds a preset limit not exceeding 5 minutes.'],
+  cfr32h1: ['21 CFR 1020.32(h)(1)(i)', 'Equipment made before June 10, 2006: the cumulative irradiation timer shall not exceed 5 minutes without resetting, with an audible signal at completion.'],
+  cfr32h2a: ['21 CFR 1020.32(h)(2)(i)(A)', 'Equipment made on or after June 10, 2006: fluoroscopic irradiation time displayed at the fluoroscopist’s working position.'],
+  cfr32h2b: ['21 CFR 1020.32(h)(2)(ii)', 'Equipment made on or after June 10, 2006: an audible signal for each passage of 5 minutes of irradiation time.'],
+  pa36f: ['25 Pa. Code § 221.36a(f)', 'The x-ray field may extend beyond the visible image area by no more than 3% of the SID in length or in width, and the sum of the excess length and width may not exceed 4% of the SID.'],
+  pa36d: ['25 Pa. Code § 221.36a(d)', 'At the greatest SID, the minimum field size must be containable in a 5 cm by 5 cm square.'],
+  pa35c3: ['25 Pa. Code § 221.35a(c)(3)', 'The QMP evaluation must include high-contrast and low-contrast resolution in fluoroscopic and spot-film or digital acquisition modes.'],
+  pa35c: ['25 Pa. Code § 221.35a(c)', 'QMP evaluation within 30 days after installation, after maintenance that may affect exposure rate, and at intervals not to exceed 14 months.'],
+  pa35c1: ['25 Pa. Code § 221.35a(c)(1)', 'Entrance exposure rate measurements must be made with a dosimetry system calibrated within the 2 years preceding the measurements.']
+};
+function uniq(list){ var seen = {}, out = []; list.forEach(function(c){ if (c && !seen[c[0]]) { seen[c[0]] = 1; out.push(c); } }); return out; }
+
+// ---- 6 collimation ----
+function calcCol(){
+  var cert = isCert(), dental = $('u_type').value === 'intraoral', stat = $('col_sys').value === 'stat';
+  $('colRad').classList.toggle('hidden', dental); $('colDental').classList.toggle('hidden', !dental);
+  var items = [], worst = 'na';
+  function setRow(tb, k, v, l, st, txt){ var tr = document.querySelector('#' + tb + ' tr[data-k="' + k + '"]'); tr.querySelector('.v').textContent = v; tr.querySelector('.l').textContent = l; tr.querySelector('.r').innerHTML = st ? chipHtml(st, txt) : ''; }
+  if (!dental) {
+    var sid = num($('col_sid').value), lim = sid ? 0.02 * sid : null;
+    [['long', 'Long'], ['lat', 'Lat']].forEach(function(ax){
+      var a = ax[0], A = ax[1];
+      var ind = num($('fs_ind_' + a).value), me = num($('fs_meas_' + a).value);
+      if (ind !== null && me !== null && lim) { var d = Math.abs(me - ind), st = lim8(d, lim); setRow('colT', 'fs-' + a, fd(d) + ' cm', fd(lim) + ' cm', st);
+        items.push({ st: st, t: 'Collimation – indicated vs. measured field size, ' + A + ' axis: indicated ' + ind + ' cm, measured ' + me + ' cm, difference ' + fd(d) + ' cm (limit ' + fd(lim) + ' cm, 2% of ' + sid + ' cm SID).', c: st === 'fail' ? [C2.pa32f].concat(cert && stat ? [C2.cfr31e3, CIT.pa21] : []) : [] }); }
+      else setRow('colT', 'fs-' + a, '', lim ? fd(lim) + ' cm' : '', null);
+      var e1 = num($('lx_' + a + '_1').value), e2 = num($('lx_' + a + '_2').value);
+      if ((e1 !== null || e2 !== null) && lim) { var tot = Math.abs(e1 || 0) + Math.abs(e2 || 0), st2 = lim8(tot, lim); setRow('colT', 'lx-' + a, fd(tot) + ' cm', fd(lim) + ' cm', st2);
+        items.push({ st: st2, t: 'Collimation – light field vs. x-ray field, ' + A + ' axis: edge misalignments ' + Math.abs(e1 || 0) + ' + ' + Math.abs(e2 || 0) + ' = ' + fd(tot) + ' cm (limit ' + fd(lim) + ' cm, 2% of ' + sid + ' cm SID).', c: st2 === 'fail' ? [C2.pa32b2].concat(cert ? [C2.cfr31d2, CIT.pa21] : []) : [] }); }
+      else setRow('colT', 'lx-' + a, '', lim ? fd(lim) + ' cm' : '', null);
+      var off = num($('ct_' + a).value);
+      if (off !== null && lim) { var o = Math.abs(off), st3 = lim8(o, lim); setRow('colT', 'ct-' + a, fd(o) + ' cm', fd(lim) + ' cm', st3);
+        items.push({ st: st3, t: 'Collimation – x-ray field centering on the receptor, ' + A + ' axis: offset ' + fd(o) + ' cm (limit ' + fd(lim) + ' cm, 2% of ' + sid + ' cm SID).', c: st3 === 'fail' ? [C2.pa32d2].concat(cert && stat ? [C2.cfr31e1, CIT.pa21] : []) : [] }); }
+      else setRow('colT', 'ct-' + a, '', lim ? fd(lim) + ' cm' : '', null);
+    });
+    var si = num($('col_sidind').value);
+    if (si !== null && sid) { var ds = Math.abs(si - sid), ls = 0.02 * sid, st4 = lim8(ds, ls); setRow('colT', 'sid', fd(ds) + ' cm (' + (ds / sid * 100).toFixed(1) + '%)', fd(ls) + ' cm (2%)', st4);
+      items.push({ st: st4, t: 'Collimation – SID indicator: reads ' + si + ' cm, measured ' + sid + ' cm, difference ' + (ds / sid * 100).toFixed(1) + '% (limit 2%).', c: st4 === 'fail' ? [C2.pa32d3].concat(cert && stat ? [C2.cfr31e1, CIT.pa21] : []) : [] }); }
+    else setRow('colT', 'sid', '', '2% of SID', null);
+  } else {
+    var ssd = num($('dn_ssd').value), hi = $('dn_50').value === 'yes', dia = num($('dn_dia').value);
+    var mn = hi ? 18 : 10;
+    if (ssd !== null) { var s1 = ssd < mn ? 'fail' : 'ok'; setRow('dnT', 'dssd', ssd + ' cm', '≥ ' + mn + ' cm', s1, s1 === 'fail' ? 'Fail' : 'Pass');
+      items.push({ st: s1, t: 'Intraoral minimum SSD: ' + ssd + ' cm (minimum ' + mn + ' cm' + (hi ? ', operable above 50 kVp' : '') + ').', c: s1 === 'fail' ? [C2.pa32e].concat(cert ? [C2.cfr31i1, CIT.pa21] : []) : [] }); }
+    else setRow('dnT', 'dssd', '', '≥ ' + mn + ' cm', null);
+    var dl = ssd !== null && ssd < 18 ? 6 : 7;
+    if (dia !== null) { var s2 = lim8(dia, dl); setRow('dnT', 'ddia', dia + ' cm', '≤ ' + dl + ' cm diameter', s2);
+      items.push({ st: s2, t: 'Intraoral field size at the cone end: ' + dia + ' cm (maximum ' + dl + ' cm diameter' + (ssd !== null ? ' at SSD ' + ssd + ' cm' : '') + ').', c: s2 === 'fail' ? [C2.pa32g].concat(cert ? [C2.cfr31f1, CIT.pa21] : []) : [] }); }
+    else setRow('dnT', 'ddia', '', '≤ ' + dl + ' cm diameter', null);
+  }
+  items.forEach(function(i){ worst = worse(worst, i.st); });
+  setChip($('colChip'), worst, worst === 'na' ? 'Not checked' : worst === 'ok' ? 'Pass' : worst === 'near' ? 'Pass, near limit' : 'Fail');
+  var fails = items.filter(function(i){ return i.st === 'fail'; });
+  citeBox('colCite', uniq([].concat.apply([], fails.map(function(i){ return i.c; }))), fails.length ? 'Failed: ' + fails.map(function(i){ return i.t.split(':')[0].replace('Collimation – ', '').replace(/, (Long|Lat) axis/, ' ($1 axis)'); }).join('; ') + '.' : '');
+  R.col = items;
+}
+
+// ---- 7 ESE ----
+function calcEse(){
+  var u = $('es_u').value, s = stats([].map.call(document.querySelectorAll('.es_r'), function(e){ return num(e.value); }));
+  var sdd = num($('es_sdd').value), ssd = num($('es_ssd').value), cf = num($('es_cf').value) || 1, mas = num($('es_mas').value), ref = num($('es_ref').value), kv = num($('es_kv').value);
+  var big = $('eseBig'); big.className = 'big'; R.ese = null; citeBox('eseCite', null);
+  if (!s || !sdd || !ssd) { $('eseV').textContent = '—'; $('eseD').textContent = s ? 'Enter both distances' : 'Enter at least one reading and both distances'; setChip($('eseChip'), 'na'); setChip($('eseChip2'), 'na', '—'); return; }
+  var isq = Math.pow(sdd / ssd, 2), ese = s.mean * cf * isq, cv = s.n > 1 ? s.sd / Math.abs(s.mean) : null;
+  var st = 'ok', lab = 'Calculated';
+  if (ref) { st = ese > ref ? 'fail' : ese > ref * 0.9 ? 'near' : 'ok'; lab = st === 'fail' ? 'Above reference' : st === 'near' ? 'Within 10% of reference' : 'Below reference'; }
+  if (cv !== null && cv > (isCert() ? 0.05 : 0.10)) st = worse(st, 'near');
+  big.classList.add(ref ? st : 'ok');
+  $('eseV').textContent = 'ESE ' + sig(ese) + ' ' + u;
+  $('eseD').textContent = 'Average ' + sig(s.mean) + ' ' + u + ' of ' + s.n + ' reading' + (s.n > 1 ? 's' : '') + (cv !== null ? ' (CV ' + (cv * 100).toFixed(2) + '%)' : '') + ' × ' + cf + ' × (' + sdd + ' / ' + ssd + ')² = ' + sig(ese) + ' ' + u + '. Inverse square factor ' + isq.toFixed(4) + '.' + (mas ? ' Output ' + sig(ese / mas) + ' ' + u + '/mAs at the skin.' : '') + (ref ? ' Reference ' + ref + ' ' + u + ' (' + (ese / ref * 100).toFixed(0) + '%).' : '');
+  setChip($('eseChip'), ref ? st : 'ok', ref ? (st === 'fail' ? 'Above reference' : st === 'near' ? 'Near reference' : 'Below reference') : 'Calculated'); setChip($('eseChip2'), ref ? st : 'ok', lab);
+  if (ref && st === 'fail') citeBox('eseCite', [['Reference value', 'ESE ' + sig(ese) + ' ' + u + ' exceeds the entered reference of ' + ref + ' ' + u + '. No regulatory ESE limit is applied by this page.']], '', true);
+  R.ese = { st: ref ? st : 'ok', t: 'ESE: ' + sig(ese) + ' ' + u + (kv ? ' at ' + kv + ' kVp' : '') + (mas ? ', ' + mas + ' mAs' : '') + ' (average of ' + s.n + ', corrected from SDD ' + sdd + ' cm to SSD ' + ssd + ' cm' + (cf !== 1 ? ', CF ' + cf : '') + ')' + (ref ? '; reference ' + ref + ' ' + u : '') + '.', c: [] };
+}
+
+// ---- 8 fluoroscopy ----
+var GY_R = 8.76; // mGy air kerma per R
+var RATE_TO_R = { 'R/min': 1, 'mR/min': 0.001, 'mGy/min': 1 / GY_R }, EXP_TO_R = { mR: 0.001, R: 1, mGy: 1 / GY_R };
+function addFl(mode){ var tb = document.querySelector('#flT tbody'), tr = document.createElement('tr');
+  tr.innerHTML = '<td><select class="mode"><option value="normal">Normal mode, maximum</option><option value="hlc">High-level control, maximum</option><option value="typical">Typical patient (phantom)</option><option value="other">Other / low setting</option></select></td>' +
+    '<td><input class="kv" type="number" step="any" inputmode="decimal"></td><td><input class="ma" type="number" step="any" inputmode="decimal"></td>' + rowInputs(3, 'rr') +
+    '<td><input class="ex" type="number" step="any" inputmode="decimal"></td><td><input class="et" type="number" step="any" inputmode="decimal"></td><td><input class="hv" type="number" step="any" inputmode="decimal"></td>' +
+    '<td><div class="num rate" style="text-align:left"></div><div class="lim muted" style="font-size:11.5px"></div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px"><span class="rres"></span><span class="hres"></span></div></td><td><button class="sm rm" aria-label="Remove setting">×</button></td>';
+  tb.appendChild(tr); wire(tr); tr.querySelector('.mode').addEventListener('change', calc); if (mode) tr.querySelector('.mode').value = mode; }
+function addIQ(mode){ var tb = document.querySelector('#flIQ tbody'), tr = document.createElement('tr');
+  tr.innerHTML = '<td><select class="mode"><option>Fluoroscopy, normal</option><option>Fluoroscopy, high-level</option><option>Spot film / digital acquisition</option><option>Cine / other</option></select></td>' +
+    '<td><input class="fov" placeholder="e.g. 23 cm"></td><td><input class="hc" type="number" step="any" inputmode="decimal"></td><td><select class="hu"><option value="lines/inch">mesh lines/inch</option><option value="lp/mm">lp/mm</option></select></td>' +
+    '<td><input class="hca" type="number" step="any" inputmode="decimal"></td><td><input class="lc" type="number" step="any" inputmode="decimal"></td><td><input class="lca" type="number" step="any" inputmode="decimal"></td><td class="res"></td><td><button class="sm rm" aria-label="Remove mode">×</button></td>';
+  tb.appendChild(tr); wire(tr); tr.querySelectorAll('select').forEach(function(sl){ sl.addEventListener('change', calc); }); if (mode) tr.querySelector('.mode').value = mode; }
+function monthsBetween(a, b){ return (b - a) / (30.4375 * 864e5); }
+function calcFluoro(){
+  var cert = isCert(), type = $('fl_type').value, mob = $('fl_mob').value === 'mob', mfg = $('fl_mfg').value, aerc = $('fl_aerc').value === 'yes', hlcAvail = $('fl_hlc').value === 'yes';
+  var POINT = { under: '1 cm above the tabletop or cradle, at the center of the useful beam, with the image receptor 30 cm above the tabletop (25 Pa. Code § 221.38a(d)(1); 21 CFR 1020.32(d)(3)(i)).',
+    over: '30 cm above the tabletop, with the beam-limiting device or spacer as close as possible to the measurement point (25 Pa. Code § 221.38a(d)(2); 21 CFR 1020.32(d)(3)(ii)).',
+    carm: '30 cm from the input surface of the image receptor assembly (25 Pa. Code § 221.38a(d)(3); 21 CFR 1020.32(d)(3)(iii)).',
+    carm45: 'At the minimum source-to-skin distance (21 CFR 1020.32(d)(3)(iv)); Pennsylvania specifies 30 cm from the input surface for C-arms (25 Pa. Code § 221.38a(d)(3)).',
+    lat: '15 cm from the centerline of the table, toward the source (21 CFR 1020.32(d)(3)(v)).' };
+  $('flPointD').textContent = POINT[type] + ' Set kVp and mA for the maximum possible rate; with automatic control, put at least 3 mm of lead between the chamber and the image receptor (25 Pa. Code § 221.38a(d)(4)).';
+  var items = [], dm = num($('fl_dm').value), dr = num($('fl_dr').value), f = (dm && dr) ? Math.pow(dm / dr, 2) : 1;
+  var ru = $('fl_ru').value, eu = $('fl_eu').value, worstAll = 'na';
+  // federal normal-mode limit (R/min)
+  var fedNorm = !cert ? null : mfg === 'pre95' ? (aerc ? 88 : 44) : 88, fedNormCite = mfg === 'pre95' ? (aerc ? C2.cfr32d1i : C2.cfr32d1ii) : C2.cfr32d2ii;
+  document.querySelectorAll('#flT tbody tr').forEach(function(tr){
+    var mode = tr.querySelector('.mode').value, kv = num(tr.querySelector('.kv').value);
+    var rs = stats([].map.call(tr.querySelectorAll('.rr'), function(e){ return num(e.value); }));
+    var ex = num(tr.querySelector('.ex').value), et = num(tr.querySelector('.et').value);
+    var rateR = rs ? rs.mean * RATE_TO_R[ru] : (ex !== null && et ? ex * EXP_TO_R[eu] / et * 60 : null);
+    var rc = tr.querySelector('.rate'), lc = tr.querySelector('.lim'), rr = tr.querySelector('.rres'), hr = tr.querySelector('.hres');
+    rc.textContent = ''; lc.textContent = ''; rr.innerHTML = ''; hr.innerHTML = '';
+    var label = tr.querySelector('.mode').selectedOptions[0].textContent;
+    if (rateR !== null) {
+      rateR *= f; var mgy = rateR * GY_R;
+      rc.textContent = sig(rateR) + ' R/min (' + sig(mgy) + ' mGy/min)';
+      var paLim = mode === 'normal' ? 10 : mode === 'hlc' ? 20 : null, fedLim = mode === 'normal' ? fedNorm : (mode === 'hlc' && cert && mfg !== 'pre95' ? 176 : null);
+      if (paLim !== null) {
+        var st = lim8(rateR, paLim), cites = [];
+        if (st === 'fail') cites.push(mode === 'normal' ? C2.pa38a : C2.pa38b1);
+        if (fedLim !== null) { var sf = lim8(mgy, fedLim); if (sf === 'fail') cites.push(mode === 'normal' ? fedNormCite : C2.cfr32d2iiiC, CIT.pa21); st = worse(st, sf); }
+        lc.textContent = 'Limit ' + paLim + ' R/min' + (fedLim !== null ? ' (' + fedLim + ' mGy/min)' : '');
+        rr.innerHTML = chipHtml(st, 'Rate: ' + (st === 'ok' ? 'Pass' : st === 'near' ? 'Near limit' : 'Fail'));
+        items.push({ st: st, t: 'Fluoroscopy entrance exposure rate, ' + label.toLowerCase() + (kv ? ' (' + kv + ' kVp)' : '') + ': ' + sig(rateR) + ' R/min = ' + sig(mgy) + ' mGy/min' + (f !== 1 ? ' after inverse square correction ×' + f.toFixed(3) : '') + ' (limit ' + paLim + ' R/min' + (fedLim !== null ? ', ' + fedLim + ' mGy/min' : '') + ').', c: cites });
+        if (mode === 'hlc' && !hlcAvail) items.push({ st: 'near', t: 'Fluoroscopy: a high-level control reading was entered, but the system is marked as having no high-level control.', c: [] });
+      } else { lc.textContent = 'No limit for this setting'; rr.innerHTML = '<span class="chip c-na">Rate recorded</span>'; items.push({ st: 'ref', t: 'Fluoroscopy exposure rate, ' + label.toLowerCase() + (kv ? ' (' + kv + ' kVp)' : '') + ': ' + sig(rateR) + ' R/min = ' + sig(mgy) + ' mGy/min (recorded; no limit for this setting).', c: [] }); }
+    }
+    var hv = num(tr.querySelector('.hv').value);
+    if (hv !== null && kv) { var col = mfg === 'post06' ? 'ii' : 'i', rng = kv < 51 ? 'lo' : kv <= 70 ? 'mid' : 'hi', mn = minHvl(kv, col, rng), sh = hv < mn ? 'fail' : hv < mn * 1.05 ? 'near' : 'ok';
+      hr.innerHTML = chipHtml(sh, 'HVL ' + (sh === 'fail' ? 'below ' : '≥ ') + mn.toFixed(2) + ' mm');
+      items.push({ st: sh, t: 'Fluoroscopy HVL, ' + label.toLowerCase() + ': ' + hv + ' mm Al at ' + kv + ' kVp (minimum ' + mn.toFixed(2) + ' mm Al, column ' + (col === 'ii' ? 'II' : 'I') + ').', c: sh === 'fail' ? [CIT.paHvl].concat(cert ? [CIT.cfrHvl, CIT.pa21] : []) : [] }); }
+    else if (hv !== null) hr.innerHTML = '<span class="chip c-na">HVL: enter kVp</span>';
+  });
+  // other checks
+  var chk = [];
+  var ssd = num($('fl_ssd').value);
+  if (ssd !== null) { var req = cert ? (type === 'carm45' && mfg === 'post06' ? 19 : mob ? 30 : 38) : 30;
+    var s1 = ssd < req ? 'fail' : 'ok', c1 = s1 === 'fail' ? (ssd < 30 ? [C2.pa36e] : []).concat(cert ? [type === 'carm45' && mfg === 'post06' ? C2.cfr32g2 : C2.cfr32g1, CIT.pa21] : []) : [];
+    if (s1 === 'fail' && !c1.length) c1 = [C2.pa36e];
+    chk.push(['Minimum source-to-skin distance', ssd + ' cm', '≥ ' + req + ' cm', s1]); items.push({ st: s1, t: 'Fluoroscopy minimum SSD: ' + ssd + ' cm (minimum ' + req + ' cm).', c: c1 }); }
+  var tl = num($('fl_tlim').value);
+  if (tl !== null) { var s2 = tl > 5 ? 'fail' : 'ok'; var c2 = s2 === 'fail' ? [C2.pa41a].concat(cert ? [mfg === 'post06' ? C2.cfr32h2b : C2.cfr32h1, CIT.pa21] : []) : [];
+    chk.push(['Timer limit', tl + ' min', '≤ 5 min', s2]); items.push({ st: s2, t: 'Fluoroscopy timer: alarm/preset at ' + tl + ' minutes (maximum 5).', c: c2 }); }
+  var sg = $('fl_tsig').value;
+  if (sg) { var s3 = sg === 'no' ? 'fail' : 'ok'; chk.push(['Audible signal at timer limit', sg === 'yes' ? 'Yes' : 'No', 'Required', s3]);
+    items.push({ st: s3, t: 'Fluoroscopy timer audible signal: ' + (sg === 'yes' ? 'present' : 'not present') + '.', c: s3 === 'fail' ? [C2.pa41a].concat(cert ? [mfg === 'post06' ? C2.cfr32h2b : C2.cfr32h1, CIT.pa21] : []) : [] }); }
+  var dp = $('fl_tdisp').value;
+  if (dp) { var need = cert && mfg === 'post06', s4 = dp === 'no' && need ? 'fail' : 'ok';
+    chk.push(['Irradiation time display', dp === 'yes' ? 'Yes' : 'No', need ? 'Required (made on/after June 10, 2006)' : 'Not required for this system', s4]);
+    items.push({ st: s4, t: 'Fluoroscopy irradiation time display: ' + (dp === 'yes' ? 'present' : 'not present') + (need ? '' : ' (not required for this system)') + '.', c: s4 === 'fail' ? [C2.cfr32h2a, CIT.pa21] : [] }); }
+  var fsid = num($('fl_sid').value), exl = num($('fl_exl').value), exw = num($('fl_exw').value);
+  if (fsid && (exl !== null || exw !== null)) { var l3 = 0.03 * fsid, l4 = 0.04 * fsid;
+    [['length', exl], ['width', exw]].forEach(function(p){ if (p[1] === null) return; var s5 = lim8(Math.abs(p[1]), l3);
+      chk.push(['Field beyond visible area, ' + p[0], Math.abs(p[1]) + ' cm', '≤ ' + fd(l3) + ' cm (3% SID)', s5]); items.push({ st: s5, t: 'Fluoroscopy field beyond the visible area, ' + p[0] + ': ' + Math.abs(p[1]) + ' cm (limit ' + fd(l3) + ' cm, 3% of ' + fsid + ' cm SID).', c: s5 === 'fail' ? [C2.pa36f] : [] }); });
+    if (exl !== null && exw !== null) { var sm = Math.abs(exl) + Math.abs(exw), s6 = lim8(sm, l4); chk.push(['Field beyond visible area, length + width', fd(sm) + ' cm', '≤ ' + fd(l4) + ' cm (4% SID)', s6]);
+      items.push({ st: s6, t: 'Fluoroscopy field beyond the visible area, length + width: ' + fd(sm) + ' cm (limit ' + fd(l4) + ' cm, 4% of SID).', c: s6 === 'fail' ? [C2.pa36f] : [] }); } }
+  var mf = num($('fl_minf').value);
+  if (mf !== null) { var s7 = mf > 5 ? 'fail' : 'ok'; chk.push(['Minimum field at greatest SID', mf + ' cm', '≤ 5 cm × 5 cm', s7]); items.push({ st: s7, t: 'Fluoroscopy minimum field at the greatest SID: ' + mf + ' cm (must fit in 5 cm × 5 cm).', c: s7 === 'fail' ? [C2.pa36d] : [] }); }
+  var refDate = $('u_date').value ? new Date($('u_date').value) : new Date();
+  if ($('fl_qmp').value) { var mo = monthsBetween(new Date($('fl_qmp').value), refDate), s8 = mo > 14 ? 'fail' : mo > 12 ? 'near' : 'ok';
+    chk.push(['Time since last QMP evaluation', mo.toFixed(1) + ' months', '≤ 14 months', s8]); items.push({ st: s8, t: 'Fluoroscopy QMP evaluation: ' + mo.toFixed(1) + ' months before the survey date (maximum 14).', c: s8 === 'fail' ? [C2.pa35c] : [] }); }
+  if ($('fl_cal').value) { var yr = monthsBetween(new Date($('fl_cal').value), refDate) / 12, s9 = yr > 2 ? 'fail' : yr > 1.75 ? 'near' : 'ok';
+    chk.push(['Dosimeter calibration age', yr.toFixed(1) + ' years', '≤ 2 years', s9]); items.push({ st: s9, t: 'Fluoroscopy dosimetry system calibration: ' + yr.toFixed(1) + ' years before the survey date (maximum 2).', c: s9 === 'fail' ? [C2.pa35c1] : [] }); }
+  document.querySelector('#flChk tbody').innerHTML = chk.length ? chk.map(function(r){ return '<tr><td>' + esc(r[0]) + '</td><td class="num">' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + chipHtml(r[3]) + '</td></tr>'; }).join('') : '<tr><td colspan="4" class="muted">Enter values above to check them.</td></tr>';
+  // image quality
+  document.querySelectorAll('#flIQ tbody tr').forEach(function(tr){
+    var md = tr.querySelector('.mode').value, hc = num(tr.querySelector('.hc').value), hca = num(tr.querySelector('.hca').value), lc = num(tr.querySelector('.lc').value), lca = num(tr.querySelector('.lca').value), hu = tr.querySelector('.hu').value, fov = tr.querySelector('.fov').value;
+    var res = tr.querySelector('.res'); res.innerHTML = '';
+    if (hc === null && lc === null) return;
+    var st = 'ok', parts = [];
+    if (hc !== null) { parts.push('high-contrast ' + hc + ' ' + hu + (hca !== null ? ' (acceptance ' + hca + ')' : '')); if (hca !== null && hc < hca) st = 'fail'; }
+    if (lc !== null) { parts.push('low-contrast ' + lc + ' objects' + (lca !== null ? ' (acceptance ' + lca + ')' : '')); if (lca !== null && lc < lca) st = 'fail'; }
+    var hasAcc = hca !== null || lca !== null;
+    res.innerHTML = hasAcc ? chipHtml(st, st === 'fail' ? 'Below acceptance' : 'Meets acceptance') : '<span class="chip c-na">Recorded</span>';
+    items.push({ st: hasAcc ? st : 'ref', t: 'Fluoroscopy image quality, ' + md.toLowerCase() + (fov ? ' (' + fov + ')' : '') + ': ' + parts.join('; ') + '.', c: st === 'fail' ? [C2.pa35c3] : [], perf: true });
+  });
+  items.forEach(function(i){ if (i.st !== 'ref') worstAll = worse(worstAll, i.st); });
+  setChip($('flChip'), worstAll, worstAll === 'na' ? (items.length ? 'Recorded' : 'Not checked') : worstAll === 'ok' ? 'Pass' : worstAll === 'near' ? 'Pass, near limit' : 'Fail');
+  var fails = items.filter(function(i){ return i.st === 'fail'; });
+  var iqOnly = fails.length && fails.every(function(i){ return i.perf; });
+  citeBox('flCite', uniq([].concat.apply([], fails.map(function(i){ return i.c; }))), fails.some(function(i){ return i.perf; }) ? 'Image quality below the facility or manufacturer acceptance value is a performance finding: § 221.35a(c)(3) requires the evaluation but sets no numeric limit.' : '', iqOnly);
+  R.fl = items;
+}
+
+// ---- report (print to PDF) ----
+function unitId(){ var parts = [];
+  var mm = [$('u_make').value.trim(), $('u_model').value.trim()].filter(Boolean).join(' ');
+  if (mm) parts.push(mm); if ($('u_sn').value.trim()) parts.push('Unit S/N ' + $('u_sn').value.trim()); if ($('u_tsn').value.trim()) parts.push('Tube S/N ' + $('u_tsn').value.trim()); if ($('u_mfg').value) parts.push('Manufactured ' + $('u_mfg').value);
+  return parts.join(' · '); }
+function buildReport(){
+  var L = summaryLines(), fails = L.filter(function(l){ return l[0] === 'fail'; }), near = L.filter(function(l){ return l[0] === 'near'; });
+  var d = $('u_date').value || new Date().toISOString().slice(0, 10);
+  var h = '<div class="rp-band"><div><div class="rp-t">X-ray Equipment Inspection Results</div><div class="rp-s">' + esc($('u_name').value || 'Unit not named') + ' · ' + esc($('u_type').selectedOptions[0].textContent) + ' · ' + (isCert() ? 'Certified (21 CFR 1020 applies)' : 'Noncertified') + ' · Survey date ' + esc(d) + '</div>' + (unitId() ? '<div class="rp-s">' + esc(unitId()) + '</div>' : '') + '</div><div class="rp-tag">INSPECTION WORKING NOTES</div></div>';
+  h += '<div class="rp-glance"><b>At a glance:</b> ' + L.length + ' results recorded; <span class="t-fail">' + fails.length + ' not in compliance</span>; ' + near.length + ' near a limit; ' + L.filter(function(l){ return l[0] === 'ok'; }).length + ' pass.</div>';
+  function regCell(cites){ return (cites || []).map(function(c){ var u = regUrl(c[0]); return '<div class="rp-reg"><b>' + (u ? '<a href="' + u + '">' + esc(c[0]) + '</a>' : esc(c[0])) + '</b>: ' + esc(c[1]) + (u ? '<div class="rp-url">' + esc(u) + '</div>' : '') + '</div>'; }).join(''); }
+  function split(t){ var i = t.indexOf(':'); return i > 0 ? [t.slice(0, i), t.slice(i + 1).trim()] : ['', t]; }
+  h += '<h2 class="rp-h">1. Items not in compliance</h2>';
+  h += fails.length ? '<table class="rp"><thead><tr><th style="width:4%">#</th><th style="width:22%">Test</th><th style="width:30%">Finding</th><th>Regulation(s)</th></tr></thead><tbody>' + fails.map(function(l, i){ var s = split(l[1]); return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(s[0]) + '</b></td><td>' + esc(s[1]) + '</td><td>' + (regCell(l[2]) || '<span class="muted">No regulation cited (performance or reference finding)</span>') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p>No items out of compliance were found in the tests recorded.</p>';
+  h += '<h2 class="rp-h">2. All results</h2><table class="rp"><thead><tr><th style="width:4%">#</th><th style="width:24%">Test</th><th style="width:12%">Result</th><th>Details</th></tr></thead><tbody>' + L.map(function(l, i){ var s = split(l[1]); return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(s[0]) + '</b></td><td>' + chipHtml(l[0], STW[l[0]]) + '</td><td>' + esc(s[1]) + '</td></tr>'; }).join('') + '</tbody></table>';
+  h += '<h2 class="rp-h">3. Notes</h2><ul class="rp-notes"><li>Results from fewer readings than a regulation’s compliance method requires (for example, 10 exposures for federal reproducibility and linearity) are screening results; repeat before citing.</li><li>Pennsylvania citations: 25 Pa. Code Chapter 221 (pacodeandbulletin.gov). Federal citations: 21 CFR Part 1020 (ecfr.gov). Confirm against the current official text before citing.</li><li>Generated ' + new Date().toLocaleString() + ' with the X-ray Generator Check tool, nbakken81.github.io.</li></ul>';
+  h += '<div class="rp-foot">&copy; 2026, Nicholas Bakken, MS, RHPII</div>';
+  $('report').innerHTML = h;
+}
+function regUrl(code){ var m = code.match(/221\.(\d+[a-z]?)/); if (/Pa\. Code/.test(code) && m) return paUrl('221.' + m[1]);
+  var c = code.match(/(1020\.3[0-4])((?:\([a-zA-Z0-9]+\))*)/); if (/CFR/.test(code) && c) return cfrUrl(c[1], c[2]); return null; }
+
+var STW = { ok: 'Pass', near: 'Pass, near limit', fail: 'FAIL', na: 'not checked', ref: 'Reference' };
+function summaryLines(){
+  var L = [], u = unitU();
+  if (R.rep) L.push([R.rep.st, 'Reproducibility: CV ' + (R.rep.cv * 100).toFixed(2) + '% from ' + R.rep.s.n + ' readings (limit ' + (R.rep.lim * 100) + '%' + (isCert() ? '' : ', noncertified') + ')' + (isCert() && R.rep.s.n < 10 ? ', screening with fewer than 10 exposures' : '') + '.', R.rep.cites]);
+  if (R.lin && R.lin.pairs.length) { var bad = R.lin.pairs.filter(function(p){ return p.st !== 'ok'; });
+    L.push([R.lin.st, 'Linearity: ' + R.lin.pairs.length + ' consecutive pair' + (R.lin.pairs.length > 1 ? 's' : '') + ' tested' + (R.lin.kv ? ' at ' + R.lin.kv + ' kVp' : '') + '; largest |X₁ − X₂| ÷ (X₁ + X₂) = ' + Math.max.apply(null, R.lin.pairs.map(function(p){ return p.q; })).toFixed(3) + ' (limit 0.100).' + (bad.length ? ' ' + bad.map(function(p){ return '#' + p.a.i + '→#' + p.b.i + ' ' + p.q.toFixed(3) + (p.st === 'fail' ? ' fails' : ' near limit'); }).join('; ') + '.' : '') + (R.fit && R.fit.r2 !== null && R.lin.rows.length > 2 ? ' Fit through origin: ' + sig(R.fit.slope) + ' ' + u + '/mAs, R² ' + R.fit.r2.toFixed(4) + '.' : '') + (isCert() ? '' : ' Noncertified: shown for reference, no Pennsylvania linearity requirement.'), R.lin.cites]); }
+  if (R.kv && R.kv.rows.length) L.push([R.kv.st, 'kVp accuracy (PA ±' + R.kv.pa + '%' + (R.kv.tol !== null ? ', manufacturer ±' + R.kv.tol + '%' : '') + '): ' + R.kv.rows.map(function(r){ return r.set + ' kVp → ' + sig(r.mean) + ' (' + (r.dev >= 0 ? '+' : '') + r.dev.toFixed(1) + '%)'; }).join('; ') + '.', R.kv.cites]);
+  if (R.tm && R.tm.rows.length) L.push([R.tm.st, 'Timer accuracy' + (R.tm.tol !== null ? ' (±' + R.tm.tol + '%' + (num($('tm_abs').value) ? ' + ' + num($('tm_abs').value) + ' ms' : '') + ')' : ' (no tolerance entered)') + ': ' + R.tm.rows.map(function(r){ return r.set + ' → ' + sig(r.mean) + ' ' + R.tm.unit + ' (' + (r.dev >= 0 ? '+' : '') + r.dev.toFixed(1) + '%)'; }).join('; ') + '.' + (R.tm.failMfr && !isCert() ? ' Outside the manufacturer\u2019s tolerance; noncertified system with no Pennsylvania timer requirement, so not a cited violation.' : ''), R.tm.cites]);
+  if (R.hvl) L.push([R.hvl.st, 'HVL: ' + R.hvl.hvl.toFixed(2) + ' mm Al at ' + R.hvl.kv + ' kVp; minimum ' + R.hvl.min.toFixed(2) + ' mm Al (25 Pa. Code § 221.25(a) Table II; 21 CFR 1020.30(m)(1)).', R.hvl.cites]);
+  (R.col || []).forEach(function(i){ L.push([i.st, i.t, i.c]); });
+  if (R.ese) L.push([R.ese.st, R.ese.t, R.ese.c]);
+  (R.fl || []).forEach(function(i){ L.push([i.st, i.t, i.c]); });
+  return L;
+}
+function summary(){
+  var L = summaryLines(), box = $('summary');
+  if (!L.length) { box.innerHTML = '<h2>Summary</h2><div class="muted">Results appear here as sections are filled in.</div>'; return; }
+  var nf = L.filter(function(l){ return l[0] === 'fail'; }).length, nn = L.filter(function(l){ return l[0] === 'near'; }).length;
+  var head = nf ? '<span class="t-fail">' + nf + ' test' + (nf > 1 ? 's' : '') + ' failed</span>' : nn ? '<span class="t-near">All checked tests pass; ' + nn + ' near the limit</span>' : '<span class="t-ok">All checked tests pass</span>';
+  box.innerHTML = '<h2>Summary</h2><div style="font-size:17px;font-weight:700">' + head + '</div>' + ($('u_name').value ? '<div class="muted">' + esc($('u_name').value) + ($('u_date').value ? ' · ' + esc($('u_date').value) : '') + '</div>' : '') +
+    '<ul>' + L.map(function(l){ return '<li><span class="chip ' + CHIP[l[0]][0] + '">' + STW[l[0]] + '</span> ' + esc(l[1]) + (l[2] && l[2].length ? '<div class="t-fail" style="font-size:12.5px;margin-top:2px">Cite: ' + esc(l[2].map(function(c){ return c[0]; }).join('; ')) + '</div>' : '') + '</li>'; }).join('') + '</ul>';
+}
+$('copyBtn').onclick = function(){ var t = 'X-ray generator check' + ($('u_name').value ? ' – ' + $('u_name').value : '') + ($('u_date').value ? ' (' + $('u_date').value + ')' : '') + '\nUnit type: ' + $('u_type').selectedOptions[0].textContent + (unitId() ? '\nUnit: ' + unitId() : '') + '\n' + summaryLines().map(function(l){ return '[' + STW[l[0]] + '] ' + l[1] + (l[2] && l[2].length ? '\n    Cite: ' + l[2].map(function(c){ return c[0]; }).join('; ') : ''); }).join('\n') + '\nCertification: ' + (isCert() ? 'certified (21 CFR 1020.30-1020.33 via 25 Pa. Code § 221.21(a))' : 'noncertified') + '\nCriteria: 21 CFR 1020.31(a)(4),(b),(c); 1020.30(m)(1); 25 Pa. Code §§ 221.21, 221.25, 221.29, 221.30. Screening aid; confirm against the current regulations before citing.';
+  var refs = refUrls(t.replace(/§§ ([\d., ]+)/g, function(m0, list){ return list.split(',').map(function(x){ return '§ ' + x.trim(); }).join(', '); })); if (refs.length) t += '\n\nOfficial text:\n' + refs.join('\n');
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(function(){ $('copyBtn').textContent = 'Copied'; setTimeout(function(){ $('copyBtn').textContent = 'Copy summary'; }, 1500); }, function(){}); };
+$('printBtn').onclick = function(){ buildReport(); window.print(); };
+window.addEventListener('beforeprint', buildReport);
+$('clearBtn').onclick = function(){ document.querySelectorAll('main input').forEach(function(i){ if (!['kv_tol', 'tm_tol', 'tm_abs'].includes(i.id)) i.value = ''; }); ['linT', 'kvT', 'tmT', 'hvT', 'flT', 'flIQ'].forEach(function(t){ document.querySelector('#' + t + ' tbody').innerHTML = ''; }); $('rpReads').innerHTML = ''; for (var q = 0; q < 4; q++) rpAddBox(); init(); calc(); };
+
+// unit-type defaults
+function applyMfg(){ var v = $('u_mfg').value, t = $('u_type').value; if (!v) { $('hv_col').value = t === 'intraoral' ? 'd' : 'ii'; return; }
+  var d = new Date(v + 'T12:00:00');
+  $('hv_col').value = t === 'intraoral' ? (d > new Date('1980-12-01T23:59:59') ? 'd' : 'i') : (d >= new Date('2006-06-10T00:00:00') ? 'ii' : 'i');
+  $('fl_mfg').value = d < new Date('1995-05-19T00:00:00') ? 'pre95' : d < new Date('2006-06-10T00:00:00') ? 'mid' : 'post06'; }
+$('u_type').addEventListener('change', function(){ var t = $('u_type').value; applyMfg(); $('ln_mode').value = t === 'intraoral' ? 'ma' : $('ln_mode').value; calc(); });
+$('u_mfg').addEventListener('change', function(){ applyMfg(); calc(); });
+function save(){ try { localStorage.setItem('gen.prefs', JSON.stringify({ units: $('u_units').value, kvTol: $('kv_tol').value, tmTol: $('tm_tol').value, tmAbs: $('tm_abs').value, tmU: $('tm_u').value, kvCtl: $('kv_ctl').value })); } catch (e) {} }
+function init(){ addFl('normal'); addFl('hlc'); addIQ('Fluoroscopy, normal'); addIQ('Spot film / digital acquisition'); for (var i = 0; i < 4; i++) addLin(); for (var j = 0; j < 3; j++) addAcc('kvT'); for (var k = 0; k < 3; k++) addAcc('tmT'); [0, 1, 2, 3, 4].forEach(function(){ addHvl(); }); document.querySelector('#hvT tbody tr .al').value = '0'; }
+try { var s = JSON.parse(localStorage.getItem('gen.prefs') || 'null'); if (s) { if (s.units) $('u_units').value = s.units; $('kv_tol').value = s.kvTol || ''; $('tm_tol').value = s.tmTol || ''; $('tm_abs').value = s.tmAbs || ''; if (s.tmU) $('tm_u').value = s.tmU; if (s.kvCtl) $('kv_ctl').value = s.kvCtl; } } catch (e) {}
+init(); calc();
+})();
+</script>
+</body>
+</html>
