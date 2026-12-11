@@ -107,6 +107,19 @@
     .chip{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .rp-notes{font-size:9.5px;color:#5E6470;padding-left:16px} .rp-foot{margin-top:10px;font-size:9px;color:#5E6470;border-top:1px solid #D8D0BE;padding-top:4px}
   }
+
+  /* Banner: shared with the landing page, docs/images/banner.png (1600x400; artwork in the right ~73%).
+     Wide screens: artwork pinned to the right, title on the plain navy left side.
+     Narrow screens: title on top, artwork as a strip underneath. */
+  header{background:#1B2A4A url("images/banner.png") no-repeat right center/auto 180px;color:#fff;min-height:180px;
+     padding:20px 560px 20px max(24px, calc((100vw - 1120px) / 2))}
+  header > .wrap{max-width:none;margin:0;padding:0}
+  @media (min-width:1101px){ header{display:flex;align-items:center} header > .wrap{flex:1} }
+  @media (max-width:1100px){
+    header{min-height:0;background-position:right bottom;background-size:auto min(140px, 33vw);
+       padding:18px 24px calc(min(140px, 33vw) + 6px)}
+  }
+  @media print{ header{background-image:none;min-height:0;padding:12px 0} }
 </style>
 </head>
 <body>

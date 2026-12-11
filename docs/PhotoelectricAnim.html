@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scattering example animations</title>
+<meta name="description" content="Slow, step-by-step animations of the photoelectric effect, Compton scattering, and pair production with positron annihilation, plus a chart of which interaction dominates by energy and atomic number. Photoelectric: an incident photon is absorbed by a K-shell electron, the photoelectron is ejected, an L-shell electron fills the vacancy and a characteristic x-ray leaves with a longer wavelength. Play, pause, scrub or jump to each step, and change the target element and photon energy. Drawn as a simplified Bohr atom on a navy panel with energy readouts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a teaching diagram for medical physics, clinical and exact
+   IDEA the textbook Bohr-atom figure, set in motion one event at a time
+   PICTURE the atom, large, with photon, photoelectron, transition and x-ray drawn as they happen
+   COLOUR navy figure field (matches the tools site banner), amber incident photon, sky-blue x-ray, white electrons
+   TYPE IBM Plex Sans throughout
+   LAYOUT laptop: animation two-thirds left, steps and energies right; phone: title, animation, controls, steps */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1524);--ink:light-dark(#18202e,#e5eaf2);--mut:light-dark(#566175,#9ba7b9);--pan:light-dark(#f2f4f8,#152038);--line:light-dark(#d6dce7,#2a3650);--navy:#1B2A4A;--amb:#E8A33D;--sky:#8fd3ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:600}
+h2{font-size:18px;margin:0 0 10px;font-weight:600}
+.lede{color:var(--mut);margin:0;max-width:70ch}
+button,select,input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* Site header with the shared banner (docs/images/banner.png), as on the other tool pages */
+.site{background:#1B2A4A url("images/banner.png") no-repeat right center/auto 180px;color:#fff;min-height:180px;border-bottom:4px solid var(--amb);display:flex;align-items:center;padding:20px 560px 20px max(16px,4vw,calc((100vw - 1320px) / 2 + 4vw))}
+.site .back{display:inline-block;color:var(--amb);text-decoration:none;font-size:13.5px;font-weight:600;margin-bottom:6px}
+.site .back:hover{text-decoration:underline}
+.site h1{font-size:clamp(24px,3vw,30px);color:#fff;margin:0 0 6px}
+.site .lede{color:#C6CDD8;font-size:15px}
+@media (max-width:1100px){.site{display:block;min-height:0;background-position:right bottom;background-size:auto min(140px,33vw);padding:18px max(16px,4vw) calc(min(140px,33vw) + 6px)}}
+@media print{.site{background-image:none;min-height:0;padding:12px 0;color:#000}}
+</style>
+<header class="site"><div>
+  <a class="back" href="index.html">← All tools</a>
+  <h1>Scattering example animations</h1>
+  <p class="lede">Step-by-step animations of the photoelectric effect, Compton scattering and pair production, with a chart of which interaction dominates from diagnostic and orthovoltage to megavoltage energies.</p>
+</div></header>
+<style>
+.jump{display:flex;flex-wrap:wrap;gap:8px}
+.jump a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--pan);color:var(--ink);text-decoration:none;font-weight:500}
+.jump a:hover{border-color:var(--mut)}
+.sec{border-top:1px solid var(--line);padding-bottom:0}
+.sec .big{font-size:clamp(26px,3vw,34px);letter-spacing:-.02em;line-height:1.1;margin:0 0 6px}
+</style>
+<nav class="band jump" aria-label="Animations" style="padding-bottom:0"><a href="#photoelectric">Photoelectric effect</a><a href="#compton">Compton scattering</a><a href="#pair">Pair production</a><a href="#dominance">Which dominates</a></nav>
+<section class="band sec" id="photoelectric" style="border-top:0">
+  <h2 class="big">Photoelectric effect</h2>
+  <p class="lede">A photon is absorbed by an inner-shell electron, which is ejected. An outer electron fills the vacancy, and the energy difference leaves as a characteristic x-ray.</p>
+</section>
+
+<style>
+.main{display:grid;gap:24px}
+@media(min-width:900px){.main{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);align-items:start}}
+.fig{position:relative;height:clamp(400px,46vw,580px);background:var(--navy);border-radius:10px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:14px "IBM Plex Sans",system-ui,sans-serif;fill:#e4e9f2;paint-order:stroke;stroke:#1B2A4A;stroke-width:4px;stroke-linejoin:round}
+.fig .sym{font-weight:600;fill:#1B2A4A;stroke:none}
+.shell{fill:none;stroke:rgba(198,205,216,.42);stroke-width:1.5}
+.el{fill:#fff}
+.vac{fill:none;stroke:#fff;stroke-width:1.5;stroke-dasharray:3 3}
+.ph{fill:none;stroke:var(--amb);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.xr{fill:none;stroke:var(--sky);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.trail{stroke:rgba(255,255,255,.65);stroke-width:1.5;stroke-dasharray:4 5}
+.guide{stroke:rgba(255,255,255,.55);stroke-width:1.5;stroke-dasharray:5 4}
+.cap{font-size:18px;line-height:1.45;min-height:4.4em;margin:14px 0 4px}
+.cap b{font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--pan);color:var(--ink);border-radius:8px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--mut)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,.steps button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
+.btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.seg{display:flex}.seg .btn{border-radius:0}.seg .btn:first-child{border-radius:8px 0 0 8px}.seg .btn:last-child{border-radius:0 8px 8px 0;margin-left:-1px}
+.scrub{flex:1 1 200px;display:flex;align-items:center;gap:10px}
+.scrub input{flex:1;accent-color:var(--amb);height:44px}
+.scrub output{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap;font-size:14px}
+</style>
+<main class="band main">
+  <section>
+    <div class="fig" id="fig"><svg role="img" aria-label="Animated Bohr atom showing the photoelectric effect and characteristic x-ray emission"></svg></div>
+    <p class="cap" id="cap" aria-live="polite"></p>
+    <div class="ctl">
+      <button class="btn on" id="play" type="button">Pause</button>
+      <button class="btn" id="restart" type="button">Restart</button>
+      <div class="seg" role="group" aria-label="Speed">
+        <button class="btn" type="button" data-s="0.5">0.5×</button>
+        <button class="btn on" type="button" data-s="1">1×</button>
+      </div>
+      <label class="scrub"><span class="vh" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Time</span><input id="scrub" type="range" min="0" max="20" step="0.05" value="0"><output id="clock">0.0 s</output></label>
+    </div>
+  </section>
+
+<style>
+aside{display:grid;gap:22px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.steps button{width:100%;text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center;min-height:44px;padding:6px 10px;border:0;border-radius:8px;background:transparent;color:var(--mut);cursor:pointer}
+.steps .n{width:26px;height:26px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-size:13px;font-weight:600}
+.steps .done{color:var(--ink)}
+.steps .now{background:var(--pan);color:var(--ink);font-weight:600}
+.steps .now .n{background:var(--amb);border-color:var(--amb);color:#1B2A4A}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.pick label{display:grid;gap:4px;font-size:14px;color:var(--mut);align-content:end}
+.pick select{height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.pick input{accent-color:var(--amb);height:44px}
+.pick .v{color:var(--ink);font-weight:600;white-space:nowrap}
+.nums{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.card{background:var(--pan);border-radius:8px;padding:10px 12px;border-left:3px solid transparent;opacity:.55}
+.card.lit{opacity:1}
+.card.p{border-color:var(--amb)}.card.x{border-color:var(--sky)}.card.e{border-color:var(--ink)}.card.b{border-color:var(--mut)}
+.card .k{font-size:13px;color:var(--mut)}
+.card .big{font-size:22px;font-weight:600;line-height:1.2;white-space:nowrap}
+.card .sm{font-size:13px;color:var(--mut)}
+</style>
+  <aside>
+    <div>
+      <h2>Sequence</h2>
+      <ol class="steps" id="steps">
+        <li><button type="button" data-i="0"><span class="n">1</span><span>Photon approaches a K-shell electron</span></button></li>
+        <li><button type="button" data-i="1"><span class="n">2</span><span>Photon is absorbed</span></button></li>
+        <li><button type="button" data-i="2"><span class="n">3</span><span>Photoelectron is ejected, leaving a K vacancy</span></button></li>
+        <li><button type="button" data-i="3"><span class="n">4</span><span>L-shell electron drops into the vacancy</span></button></li>
+        <li><button type="button" data-i="4"><span class="n">5</span><span>Characteristic x-ray leaves</span></button></li>
+      </ol>
+    </div>
+    <div class="pick">
+      <label>Target element<select id="elem"><option value="Cu">Copper (Cu)</option><option value="Mo">Molybdenum (Mo)</option><option value="Rh">Rhodium (Rh)</option><option value="I">Iodine (I)</option><option value="W" selected>Tungsten (W)</option><option value="Pb">Lead (Pb)</option></select></label>
+      <label>Photon energy <span class="v" id="ev">100 keV</span><input id="energy" type="range" min="70" max="150" step="1" value="100"></label>
+    </div>
+    <div class="nums" id="nums"></div>
+  </aside>
+</main>
+
+<style>
+.lower{display:grid;gap:24px;padding-top:0}
+@media(min-width:900px){.lower{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}}
+.strip{position:relative;height:150px;background:var(--navy);border-radius:10px}
+.strip>svg{position:absolute;inset:0;width:100%;height:100%}
+.strip text{font:14px "IBM Plex Sans",system-ui,sans-serif;fill:#e4e9f2}
+.note{font-size:15px;color:var(--mut);margin:0 0 8px}
+</style>
+<section class="band lower">
+  <div>
+    <h2>Wavelengths at the same scale</h2>
+    <div class="strip" id="strip"><svg aria-label="Incident photon and characteristic x-ray waves compared at the same scale"></svg></div>
+  </div>
+  <div>
+    <h2>Notes</h2>
+    <p class="note">Simplified Bohr picture: only the K and L shells are drawn. Binding energies are the K and L<sub>3</sub> absorption edges, so the x-ray shown is Kα<sub>1</sub> (L<sub>3</sub> → K). λ (pm) = 1239.84 / E (keV).</p>
+    <p class="note" id="yield"></p>
+    <p class="note">The new L-shell vacancy is filled in turn from outer shells, giving lower-energy L x-rays or Auger electrons (not shown).</p>
+  </div>
+</section>
+
+<style>
+.sec{border-top:1px solid var(--line);padding-bottom:0}
+.sec .big{font-size:clamp(26px,3vw,34px);letter-spacing:-.02em;line-height:1.1;margin:0 0 6px}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{min-height:36px;padding:0 10px;font-size:14px}
+.tnote{font-size:14px;color:var(--mut);margin:0}
+.kn{position:relative;height:260px;background:var(--navy);border-radius:10px}
+.kn>svg{position:absolute;inset:0;width:100%;height:100%}
+.kn text{font:14px "IBM Plex Sans",system-ui,sans-serif;fill:#e4e9f2;paint-order:stroke;stroke:#1B2A4A;stroke-width:4px}
+.knl{font-size:14px;color:var(--mut);margin:8px 0 0}
+.nums.c3 .card{opacity:1}
+</style>
+<section class="band sec" id="compton">
+  <h2 class="big">Compton scattering</h2>
+  <p class="lede">A photon collides with a loosely bound outer-shell electron. The photon scatters with less energy and a longer wavelength, and the electron recoils with the difference.</p>
+</section>
+<div class="band main">
+  <section>
+    <div class="fig" id="cfig"><svg role="img" aria-label="Animated Compton scattering of a photon by an outer-shell electron"></svg></div>
+    <p class="cap" id="ccap" aria-live="polite"></p>
+    <div class="ctl">
+      <button class="btn on" id="cplay" type="button">Pause</button>
+      <button class="btn" id="crestart" type="button">Restart</button>
+      <div class="seg" role="group" aria-label="Speed">
+        <button class="btn" type="button" data-cs="0.5">0.5×</button>
+        <button class="btn on" type="button" data-cs="1">1×</button>
+      </div>
+      <label class="scrub"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Time</span><input id="cscrub" type="range" min="0" max="15" step="0.05" value="0"><output id="cclock">0.0 s</output></label>
+    </div>
+  </section>
+  <aside>
+    <div>
+      <h2>Sequence</h2>
+      <ol class="steps" id="csteps">
+        <li><button type="button" data-i="0"><span class="n">1</span><span>Photon approaches an outer-shell electron</span></button></li>
+        <li><button type="button" data-i="1"><span class="n">2</span><span>Photon collides with the electron</span></button></li>
+        <li><button type="button" data-i="2"><span class="n">3</span><span>Scattered photon and recoil electron leave</span></button></li>
+        <li><button type="button" data-i="3"><span class="n">4</span><span>Energy is shared between them</span></button></li>
+      </ol>
+    </div>
+    <div class="pick">
+      <label>Target<select id="celem">
+        <option value="H">Hydrogen (H)</option><option value="C">Carbon (C)</option><option value="Al">Aluminum (Al)</option><option value="Cu">Copper (Cu)</option><option value="Mo">Molybdenum (Mo)</option><option value="Rh">Rhodium (Rh)</option><option value="I">Iodine (I)</option><option value="W" selected>Tungsten (W)</option><option value="Pb">Lead (Pb)</option>
+      </select></label>
+      <label>Scattering angle θ <span class="v" id="cav">60°</span><input id="cang" type="range" min="0" max="180" step="1" value="60"></label>
+      <label style="grid-column:1/-1">Photon energy <span class="v" id="cev">662 keV</span><input id="cen" type="range" min="0" max="1000" step="1" value="625"></label>
+    </div>
+    <div class="presets" id="cpre">
+      <button class="btn" type="button" data-e="30">30 keV</button>
+      <button class="btn" type="button" data-e="140.5">Tc-99m 140 keV</button>
+      <button class="btn" type="button" data-e="511">PET 511 keV</button>
+      <button class="btn" type="button" data-e="661.7">Cs-137 662 keV</button>
+      <button class="btn" type="button" data-e="1250">Co-60 1.25 MeV</button>
+      <button class="btn" type="button" data-e="6000">6 MeV</button>
+    </div>
+    <p class="tnote" id="ctgt"></p>
+    <div class="nums c3" id="cnums"></div>
+  </aside>
+</div>
+<section class="band lower">
+  <div>
+    <h2>Where the scattered photon goes (Klein–Nishina)</h2>
+    <div class="kn" id="kn"><svg aria-label="Polar plot of the Klein-Nishina angular distribution for the chosen photon energy"></svg></div>
+    <p class="knl" id="knl"></p>
+  </div>
+  <div>
+    <h2>Notes</h2>
+    <p class="note">The electron is treated as free and at rest. Its outer-shell binding, a few eV, is negligible at these photon energies, so the energies and angles barely depend on the target.</p>
+    <p class="note">What the target changes is the number of electrons per gram (Z/A × N<sub>A</sub>). Hydrogen has about twice as many as other elements, and lead about 20% fewer than carbon, so Compton attenuation per gram is nearly the same for all materials except hydrogen-rich ones.</p>
+    <p class="note">E′ = E / [1 + (E/m<sub>e</sub>c²)(1 − cos θ)], with m<sub>e</sub>c² = 511 keV. cot φ = (1 + E/m<sub>e</sub>c²) tan(θ/2). Drawn wavelengths are to scale up to a 4× change; larger changes are drawn at 4×.</p>
+  </div>
+</section>
+
+<style>
+.steps .off{opacity:.4}
+.segf{display:flex;grid-column:1/-1}
+.segf .btn{flex:1;border-radius:0;min-width:0}
+.segf .btn:first-child{border-radius:8px 0 0 8px}.segf .btn:last-child{border-radius:0 8px 8px 0;margin-left:-1px}
+.card.warn{border-color:#d9534f;opacity:1}
+.dom{position:relative;height:clamp(360px,40vw,460px);background:var(--navy);border-radius:10px;touch-action:pan-y}
+.dom>svg{position:absolute;inset:0;width:100%;height:100%}
+.dom text{font:14px "IBM Plex Sans",system-ui,sans-serif;fill:#e4e9f2;paint-order:stroke;stroke:#1B2A4A;stroke-width:4px;stroke-linejoin:round}
+.dom .rl{font-size:16px;font-weight:600}
+.domr{font-size:17px;margin:12px 0 0;min-height:1.6em}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin:8px 0 0}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+</style>
+<section class="band sec" id="pair">
+  <h2 class="big">Pair production and annihilation</h2>
+  <p class="lede">Above 1.022 MeV, a photon passing through the field of a nucleus can turn into an electron and a positron. The positron later meets an electron and annihilates into two 511 keV photons travelling in opposite directions.</p>
+</section>
+<div class="band main">
+  <section>
+    <div class="fig" id="pfig"><svg role="img" aria-label="Animated pair production in a nuclear field followed by positron annihilation"></svg></div>
+    <p class="cap" id="pcap" aria-live="polite"></p>
+    <div class="ctl">
+      <button class="btn on" id="pplay" type="button">Pause</button>
+      <button class="btn" id="prestart" type="button">Restart</button>
+      <div class="seg" role="group" aria-label="Speed">
+        <button class="btn" type="button" data-ps="0.5">0.5×</button>
+        <button class="btn on" type="button" data-ps="1">1×</button>
+      </div>
+      <label class="scrub"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Time</span><input id="pscrub" type="range" min="0" max="17.5" step="0.05" value="0"><output id="pclock">0.0 s</output></label>
+    </div>
+  </section>
+  <aside>
+    <div>
+      <h2>Sequence</h2>
+      <ol class="steps" id="psteps">
+        <li><button type="button" data-i="0"><span class="n">1</span><span>Photon passes close to the nucleus</span></button></li>
+        <li><button type="button" data-i="1"><span class="n">2</span><span>Photon converts into an electron and a positron</span></button></li>
+        <li><button type="button" data-i="2"><span class="n">3</span><span>The pair shares the leftover energy and flies apart</span></button></li>
+        <li><button type="button" data-i="3"><span class="n">4</span><span>Positron slows down and meets an electron</span></button></li>
+        <li><button type="button" data-i="4"><span class="n">5</span><span>Annihilation: two 511 keV photons at 180°</span></button></li>
+      </ol>
+    </div>
+    <div class="pick">
+      <div class="segf" role="group" aria-label="Field">
+        <button class="btn on" type="button" data-f="n">Nuclear field</button>
+        <button class="btn" type="button" data-f="t">Electron field (triplet)</button>
+      </div>
+      <label>Target<select id="pelem">
+        <option value="H">Hydrogen (H)</option><option value="C">Carbon (C)</option><option value="Al">Aluminum (Al)</option><option value="Cu">Copper (Cu)</option><option value="Mo">Molybdenum (Mo)</option><option value="Rh">Rhodium (Rh)</option><option value="I">Iodine (I)</option><option value="W">Tungsten (W)</option><option value="Pb" selected>Lead (Pb)</option>
+      </select></label>
+      <label>Positron's share of kinetic energy <span class="v" id="psv">50%</span><input id="pshare" type="range" min="0" max="100" step="1" value="50"></label>
+      <label style="grid-column:1/-1">Photon energy <span class="v" id="pev">6.00 MeV</span><input id="pen" type="range" min="0" max="1000" step="1"></label>
+    </div>
+    <div class="presets" id="ppre">
+      <button class="btn" type="button" data-e="0.6617">Cs-137 662 keV</button>
+      <button class="btn" type="button" data-e="1.022">1.022 MeV</button>
+      <button class="btn" type="button" data-e="1.25">Co-60 1.25 MeV</button>
+      <button class="btn" type="button" data-e="2.044">2.044 MeV</button>
+      <button class="btn" type="button" data-e="6">6 MeV</button>
+      <button class="btn" type="button" data-e="18">18 MeV</button>
+    </div>
+    <div class="nums c3" id="pnums"></div>
+  </aside>
+</div>
+<section class="band lower">
+  <div>
+    <h2>Threshold</h2>
+    <p class="note" id="pthr"></p>
+  </div>
+  <div>
+    <h2>Notes</h2>
+    <p class="note">The nucleus takes up the leftover momentum but almost no energy, so the threshold is 2m<sub>e</sub>c² = 1.022 MeV. In an electron's field (triplet production) the light electron recoils and the threshold is 4m<sub>e</sub>c² = 2.044 MeV; the atomic electron is drawn here with 10% of the kinetic energy.</p>
+    <p class="note">The pair goes forward within a typical angle of about m<sub>e</sub>c²/E for each particle (drawn at most 55°). The kinetic energy can be split in any proportion; near-equal splits are most common, with the positron slightly favoured because the nucleus repels it.</p>
+    <p class="note">Per atom, nuclear pair production scales with Z², so per gram with Z²/A. Annihilation photons are drawn at most 4 times the incident wavelength.</p>
+  </div>
+</section>
+
+<section class="band sec" id="dominance">
+  <h2 class="big">Which interaction dominates</h2>
+  <p class="lede">For each photon energy and atomic number, the region shows which interaction is most likely. Move across the chart to read any point; the dot is the photon and target chosen in the pair production animation.</p>
+</section>
+<section class="band" style="padding-top:12px">
+  <div class="dom" id="dom"><svg role="img" aria-label="Chart of photon energy against atomic number showing where the photoelectric effect, Compton scattering and pair production dominate"></svg></div>
+  <p class="domr" id="domr" aria-live="polite"></p>
+  <div class="key"><span><i style="background:#E8A33D"></i>Photoelectric</span><span><i style="background:#8fd3ff"></i>Compton</span><span><i style="background:#f0a3c0"></i>Pair production</span><span>Dashed lines: common materials</span></div>
+  <p class="note" style="margin-top:12px">Boundaries are where the two interactions are equally likely per atom. They are approximate, drawn through commonly quoted crossovers for water (about 26 keV and 24 MeV) and lead (about 0.5 MeV and 5 MeV) and interpolated as power laws in Z, for teaching rather than dosimetry. Coherent scattering and photonuclear reactions are left out. Beam bands show nominal energies; a kV or MV beam contains photons from low energies up to its peak.</p>
+</section>
+
+<script>
+{
+const EL={Cu:{n:'copper',s:'Cu',K:8.979,L:0.933,w:0.44,e:15},Mo:{n:'molybdenum',s:'Mo',K:20.000,L:2.520,w:0.76,e:30},Rh:{n:'rhodium',s:'Rh',K:23.220,L:3.004,w:0.81,e:30},I:{n:'iodine',s:'I',K:33.169,L:4.557,w:0.88,e:50},W:{n:'tungsten',s:'W',K:69.525,L:10.207,w:0.95,e:100},Pb:{n:'lead',s:'Pb',K:88.005,L:13.035,w:0.96,e:120}};
+const S=[0,4.2,5.4,9.2,12.6,17.2],END=20,FILL0=10,FILL1=12;
+let el='W',E=100,t=0,speed=1,playing=true,last=null,g=null,R={};
+const $=id=>document.getElementById(id);
+const fig=$('fig'),svg=fig.querySelector('svg'),strip=$('strip'),ssvg=strip.querySelector('svg');
+const f1=x=>x.toFixed(1),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=u=>u<.5?2*u*u:1-((-2*u+2)**2)/2;
+const rad=a=>a*Math.PI/180;
+const nums=()=>{const d=EL[el],ka=d.K-d.L;return{d,ka,ke:E-d.K,lin:1239.84/E,lout:1239.84/ka}};
+function wave(O,u,h,lam,len,amp,dmin,dmax){
+  const px=-u.y,py=u.x,p=[];
+  for(let s=0;s<=len;s+=1.5){const d=h-s;if(d<dmin||d>dmax)continue;const e=Math.sin(Math.PI*s/len)**0.7,y=amp*e*Math.sin(2*Math.PI*s/lam);p.push((O.x+u.x*d+px*y).toFixed(1)+','+(O.y+u.y*d+py*y).toFixed(1))}
+  return p.length>1?'M'+p.join('L'):'';
+}
+function arrow(O,u,h){const px=-u.y,py=u.x,tx=O.x+u.x*(h+7),ty=O.y+u.y*(h+7),bx=O.x+u.x*(h-4),by=O.y+u.y*(h-4);return `${tx},${ty} ${bx+px*5},${by+py*5} ${bx-px*5},${by-py*5}`}
+function build(){
+  const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
+  const m=Math.min(W*0.42,H*0.5),r2=m*0.72,r1=r2*0.5,r0=r1*0.34,cx=W*(W>600?0.6:0.62),cy=H*0.48;
+  const er=Math.max(4.5,r1*0.1),lam=Math.max(11,r1*0.3),amp=Math.max(6,r1*0.2);
+  const tg={x:cx-r1,y:cy},P0={x:cx+r2*Math.cos(rad(202.5)),y:cy-r2*Math.sin(rad(202.5))};
+  const peU={x:Math.cos(rad(115)),y:-Math.sin(rad(115))},xU={x:Math.cos(rad(290)),y:-Math.sin(rad(290))};
+  g={W,H,cx,cy,r1,r2,er,lam,amp,tg,P0,peU,xU,D:(tg.y-34)/-peU.y,dStop:(H-30-tg.y)/xU.y};
+  const d=EL[el],lab=(r,txt)=>`<text x="${cx+(r+8)*Math.cos(rad(45))}" y="${cy-(r+8)*Math.sin(rad(45))}">${txt}</text>`;
+  let s=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="rgba(255,255,255,.75)"/></marker></defs>`;
+  s+=`<circle class="shell" cx="${cx}" cy="${cy}" r="${r2}"/><circle class="shell" cx="${cx}" cy="${cy}" r="${r1}"/>`+lab(r1,'K')+lab(r2,'L');
+  s+=`<circle cx="${cx}" cy="${cy}" r="${r0}" fill="#E8A33D"/><text class="sym" x="${cx}" y="${cy+5}" text-anchor="middle">${d.s}</text>`;
+  s+=`<circle class="el" cx="${cx+r1}" cy="${cy}" r="${er}"/>`;
+  for(let k=0;k<8;k++){if(k===4)continue;const a=rad(22.5+45*k);s+=`<circle class="el" cx="${cx+r2*Math.cos(a)}" cy="${cy-r2*Math.sin(a)}" r="${er}"/>`}
+  s+=`<circle id="kv" class="vac" cx="${tg.x}" cy="${tg.y}" r="${er+1}"/><text id="kvl" x="${tg.x-er-10}" y="${tg.y+5}" text-anchor="end">K vacancy</text>`;
+  s+=`<circle id="lv" class="vac" cx="${P0.x}" cy="${P0.y}" r="${er+1}"/><text id="lvl" x="${P0.x}" y="${P0.y+er+20}" text-anchor="middle">L vacancy</text>`;
+  const gx=P0.x-tg.x,gy=P0.y-tg.y,gl=Math.hypot(gx,gy),o=er+5;
+  s+=`<line id="gd" class="guide" x1="${P0.x-gx/gl*o}" y1="${P0.y-gy/gl*o}" x2="${tg.x+gx/gl*o}" y2="${tg.y+gy/gl*o}" marker-end="url(#ah)"/>`;
+  s+=`<line id="tr" class="trail" x1="${tg.x}" y1="${tg.y}"/><circle id="fl" fill="none" stroke="#fff" stroke-width="2"/>`;
+  s+=`<path id="ph" class="ph"/><polygon id="pha" fill="#E8A33D"/><text id="phl" text-anchor="middle"></text>`;
+  s+=`<path id="xr" class="xr"/><polygon id="xra" fill="#8fd3ff"/><text id="xrl"></text>`;
+  s+=`<circle id="le" class="el" r="${er}"/><circle id="pe" class="el" r="${er}"/><text id="pel"></text>`;
+  svg.innerHTML=s;R={};svg.querySelectorAll('[id]').forEach(n=>R[n.id]=n);
+  update();
+}
+const show=(n,v)=>n.setAttribute('opacity',typeof v==='number'?v:(v?1:0));
+const at=(n,o)=>{for(const k in o)n.setAttribute(k,o[k])};
+function fitX(x,txt,W){const w=txt.length*7.4;return Math.min(x,W-10-w)}
+function update(){
+  if(!g)return;
+  const {W,H,er,lam,amp,tg,P0,peU,xU,D,dStop}=g,n=nums();
+  const lenIn=3.5*lam,lamO=lam*E/n.ka,lenO=3.5*lamO;
+  const O={x:0,y:tg.y},h0=lenIn+12,v=Math.max((tg.x-h0)/3,lenIn/1.2),tA=(tg.x-h0)/v;
+  // incident photon
+  const h=h0+v*t,pin=t<S[1];
+  at(R.ph,{d:pin?wave(O,{x:1,y:0},h,lam,lenIn,amp,-1e9,tg.x):''});
+  show(R.pha,pin&&h<=tg.x);at(R.pha,{points:arrow(O,{x:1,y:0},h)});
+  const pt=`Photon · ${E} keV`,pw=pt.length*7.4,room=g.cx-g.r2-er-16>=pw;at(R.phl,{x:room?Math.max(pw/2+8,Math.min(Math.min(h,tg.x)-lenIn/2,g.cx-g.r2-er-8-pw/2)):pw/2+8,y:room?tg.y-amp-16:tg.y-0.38*g.r2-er-14});R.phl.textContent=pt;show(R.phl,pin);
+  // absorption flash
+  const fk=(t-tA)/(S[2]-tA);
+  if(t>=tA&&t<S[2]){at(R.fl,{cx:tg.x,cy:tg.y,r:er+g.r1*0.75*fk});show(R.fl,0.9*(1-fk))}else show(R.fl,0);
+  // photoelectron
+  let p={x:tg.x,y:tg.y},po=1;
+  if(t>=S[2]){const u=cl((t-S[2])/3,0,1),d=D*(1-(1-u)**2);p={x:tg.x+peU.x*d,y:tg.y+peU.y*d};po=t<S[2]+3?1:Math.max(0,1-(t-S[2]-3)/0.8)}
+  at(R.pe,{cx:p.x,cy:p.y,r:(t>=tA&&t<S[2])?er*1.5:er});show(R.pe,po);
+  at(R.tr,{x2:p.x,y2:p.y});show(R.tr,t>=S[2]?0.9:0);
+  const et=`Photoelectron · ${f1(n.ke)} keV`;R.pel.textContent=et;at(R.pel,{x:fitX(p.x+er+8,et,W),y:p.y+5});show(R.pel,t>=S[2]+0.3);
+  // vacancies and L to K transition
+  show(R.kv,t>=S[2]&&t<FILL1);show(R.kvl,t>=S[2]+0.4&&t<FILL1);
+  show(R.lv,t>=FILL0);show(R.lvl,t>=FILL0+0.3);
+  show(R.gd,t>=S[3]&&t<S[4]+0.6?1:0);
+  const lu=ease(cl((t-FILL0)/(FILL1-FILL0),0,1));at(R.le,{cx:P0.x+(tg.x-P0.x)*lu,cy:P0.y+(tg.y-P0.y)*lu});
+  // characteristic x-ray
+  const xo=t>=S[4],hx=v*(t-S[4]);
+  at(R.xr,{d:xo?wave(tg,xU,hx,lamO,lenO,amp,er+2,1e9):''});show(R.xra,xo&&hx>er+2);at(R.xra,{points:arrow(tg,xU,hx)});
+  const dc=cl(hx-lenO/2,er+10,dStop),xt=(W<520?'Kα₁':'Kα₁ x-ray')+` · ${f1(n.ka)} keV`;R.xrl.textContent=xt;
+  const xx=tg.x+xU.x*dc,xw=xt.length*7.4,rt=xx+amp+12+xw<=W-10;at(R.xrl,{x:rt?xx+amp+12:xx-amp-12,y:tg.y+xU.y*dc+5,'text-anchor':rt?'start':'end'});show(R.xrl,xo&&hx>lenO*0.4);
+  // panel state
+  let k=0;for(let i=1;i<5;i++)if(t>=S[i])k=i;
+  document.querySelectorAll('#steps button').forEach((b,i)=>{b.classList.toggle('now',i===k);b.classList.toggle('done',i<k)});
+  const lit=[0,2,2,4];document.querySelectorAll('#nums .card').forEach((c,i)=>c.classList.toggle('lit',t>=S[lit[i]]));
+  $('cap').innerHTML=caption(k,n);$('scrub').value=t;$('clock').textContent=f1(t)+' s';
+}
+function caption(k,n){
+  const d=n.d;
+  return [
+    `A <b>${E} keV photon</b> (λ = ${f1(n.lin)} pm) heads for a K-shell electron in ${d.n}. Its energy exceeds the K binding energy of ${f1(d.K)} keV, so K-shell absorption is possible.`,
+    `The photon is <b>absorbed completely</b>. All ${E} keV goes to the K-shell electron, and the photon no longer exists.`,
+    `The electron leaves as a <b>photoelectron</b> with ${E} − ${f1(d.K)} = <b>${f1(n.ke)} keV</b> of kinetic energy, leaving a vacancy in the K shell.`,
+    `An <b>L-shell electron drops into the K vacancy</b>. It moves from −${f1(d.L)} keV to −${f1(d.K)} keV, so ${f1(n.ka)} keV must be released.`,
+    `That energy leaves as a <b>Kα₁ characteristic x-ray</b>: ${f1(d.K)} − ${f1(d.L)} = <b>${f1(n.ka)} keV</b>. Less energy than the ${E} keV photon, so a longer wavelength: ${f1(n.lout)} pm versus ${f1(n.lin)} pm.`
+  ][k];
+}
+function cards(){
+  const n=nums(),d=n.d;
+  $('nums').innerHTML=`<div class="card p"><div class="k">Incident photon</div><div class="big">${E} keV</div><div class="sm">λ = ${f1(n.lin)} pm</div></div>
+  <div class="card b"><div class="k">K binding (${d.s})</div><div class="big">${f1(d.K)} keV</div><div class="sm">L₃ binding ${f1(d.L)} keV</div></div>
+  <div class="card e"><div class="k">Photoelectron</div><div class="big">${f1(n.ke)} keV</div><div class="sm">${E} − ${f1(d.K)}</div></div>
+  <div class="card x"><div class="k">Kα₁ x-ray</div><div class="big">${f1(n.ka)} keV</div><div class="sm">λ = ${f1(n.lout)} pm</div></div>`;
+  $('ev').textContent=E+' keV';
+  $('yield').textContent=`For ${d.n}, about ${Math.round(d.w*100)}% of K vacancies end in a characteristic x-ray (K fluorescence yield); the rest emit an Auger electron instead.`;
+  drawStrip();
+}
+function drawStrip(){
+  const W=strip.clientWidth,H=strip.clientHeight;if(!W)return;
+  const n=nums(),x0=W<520?16:150,lam=26,amp=14,y1=H*0.3,y2=H*0.74,len=W-x0-16;
+  const row=(y,l,cls)=>{let p=[];for(let x=0;x<=len;x+=1.5)p.push((x0+x).toFixed(1)+','+(y+amp*Math.sin(2*Math.PI*x/l)).toFixed(1));return `<path class="${cls}" d="M${p.join('L')}"/>`};
+  const ly=W<520?-amp-8:5,lx=W<520?16:16;
+  ssvg.innerHTML=row(y1,lam,'ph')+row(y2,lam*E/n.ka,'xr')+
+    `<text x="${lx}" y="${y1+ly}">Incident · ${f1(n.lin)} pm</text><text x="${lx}" y="${y2+ly}">Kα₁ · ${f1(n.lout)} pm</text>`;
+}
+function setEl(v){el=v;const d=EL[el],r=$('energy');r.min=Math.ceil(d.K+1);r.max=Math.min(150,Math.round(d.K*2.5));E=d.e;r.value=E;cards();build()}
+let raf=0;
+function frame(ts){if(last!=null&&playing){t+=(ts-last)/1000*speed;if(t>END)t=0;update()}last=ts;raf=requestAnimationFrame(frame)}
+function setPlay(p){playing=p;const b=$('play');b.textContent=p?'Pause':'Play';b.classList.toggle('on',p)}
+$('play').addEventListener('click',()=>{if(!playing&&t>=END-0.05)t=0;setPlay(!playing)});
+$('restart').addEventListener('click',()=>{t=0;setPlay(true);update()});
+document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{speed=+b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b))}));
+$('scrub').addEventListener('input',e=>{t=+e.target.value;setPlay(false);update()});
+document.querySelectorAll('#steps button').forEach(b=>b.addEventListener('click',()=>{t=S[+b.dataset.i]+(b.dataset.i==='0'?0:0.05);update()}));
+$('elem').addEventListener('change',e=>setEl(e.target.value));
+$('energy').addEventListener('input',e=>{E=+e.target.value;cards();update()});
+const ro=new ResizeObserver(()=>build());ro.observe(fig);
+const ro2=new ResizeObserver(()=>drawStrip());ro2.observe(strip);
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){setPlay(false);t=13.4}
+setEl('W');raf=requestAnimationFrame(frame);
+}
+</script>
+<script>
+{
+const ME=510.999,HC=1239.84,LC=2.42631,NA=6.02214;
+const TG={H:{n:'hydrogen',s:'H',z:1,a:1.008,sh:'K',v:1,ip:13.6},C:{n:'carbon',s:'C',z:6,a:12.011,sh:'L',v:4,ip:11.3},Al:{n:'aluminum',s:'Al',z:13,a:26.982,sh:'M',v:3,ip:6.0},Cu:{n:'copper',s:'Cu',z:29,a:63.546,sh:'N',v:1,ip:7.7},Mo:{n:'molybdenum',s:'Mo',z:42,a:95.95,sh:'O',v:1,ip:7.1},Rh:{n:'rhodium',s:'Rh',z:45,a:102.906,sh:'O',v:1,ip:7.5},I:{n:'iodine',s:'I',z:53,a:126.904,sh:'O',v:7,ip:10.5},W:{n:'tungsten',s:'W',z:74,a:183.84,sh:'P',v:2,ip:7.9},Pb:{n:'lead',s:'Pb',z:82,a:207.2,sh:'P',v:4,ip:7.4}};
+const S=[0,4.2,5.4,10.5],END=15;
+let tg='W',E=661.7,th=60,t=0,speed=1,playing=true,last=null,g=null,R={};
+const $=id=>document.getElementById(id);
+const fig=$('cfig'),svg=fig.querySelector('svg'),kn=$('kn'),ksvg=kn.querySelector('svg');
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),rad=a=>a*Math.PI/180,deg=a=>a*180/Math.PI;
+const fE=e=>e>=1000?(e/1000).toFixed(e>=10000?1:2)+' MeV':(e>=100?Math.round(e):e.toFixed(1))+' keV';
+const fL=x=>x<1?x.toFixed(3):x<10?x.toFixed(2):x.toFixed(1);
+const KN=(P,a)=>0.5*P*P*(P+1/P-Math.sin(a)**2);
+function phys(){
+  const a=E/ME,c=Math.cos(rad(th)),P=1/(1+a*(1-c)),Ep=E*P;
+  const phi=th<0.5?90:deg(Math.atan(1/((1+a)*Math.tan(rad(th)/2))));
+  return{a,P,Ep,Te:E-Ep,phi,dl:LC*(1-c),lin:HC/E,lout:HC/Ep,edge:E*2*a/(1+2*a),back:E/(1+2*a),f:KN(P,rad(th))};
+}
+function wave(O,u,h,lam,len,amp,dmin,dmax){
+  const px=-u.y,py=u.x,p=[];
+  for(let s=0;s<=len;s+=1.5){const d=h-s;if(d<dmin||d>dmax)continue;const e=Math.sin(Math.PI*s/len)**0.7,y=amp*e*Math.sin(2*Math.PI*s/lam);p.push((O.x+u.x*d+px*y).toFixed(1)+','+(O.y+u.y*d+py*y).toFixed(1))}
+  return p.length>1?'M'+p.join('L'):'';
+}
+function arrow(O,u,h){const px=-u.y,py=u.x,tx=O.x+u.x*(h+7),ty=O.y+u.y*(h+7),bx=O.x+u.x*(h-4),by=O.y+u.y*(h-4);return `${tx},${ty} ${bx+px*5},${by+py*5} ${bx-px*5},${by-py*5}`}
+function edge(p,u,mg){const W=g.W,H=g.H;let a=1e9;if(u.x>1e-6)a=Math.min(a,(W-mg-p.x)/u.x);if(u.x<-1e-6)a=Math.min(a,(mg-p.x)/u.x);if(u.y>1e-6)a=Math.min(a,(H-mg-p.y)/u.y);if(u.y<-1e-6)a=Math.min(a,(mg-p.y)/u.y);return Math.max(0,a)}
+const show=(n,v)=>n.setAttribute('opacity',typeof v==='number'?v:(v?1:0));
+const at=(n,o)=>{for(const k in o)n.setAttribute(k,o[k])};
+function build(){
+  const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
+  const m=Math.min(W,H),ro=m*0.2,C={x:W*0.5,y:H*0.38},A={x:C.x,y:C.y+ro},d=TG[tg];
+  const er=Math.max(4.5,ro*0.075),lam=Math.max(11,m*0.045),amp=Math.max(6,m*0.03);
+  g={W,H,m,ro,C,A,er,lam,amp};
+  const rings=d.z===1?[ro]:d.z<=10?[ro*0.5,ro]:[ro*0.36,ro*0.66,ro];
+  let s=`<line id="ref" class="guide" x1="${C.x}" y1="${C.y}" x2="${C.x+Math.min(130,W-C.x-16)}" y2="${C.y}"/>`;
+  rings.forEach(r=>s+=`<circle class="shell" cx="${A.x}" cy="${A.y}" r="${r}"/>`);
+  const dot=(r,a)=>`<circle class="el" cx="${A.x+r*Math.cos(rad(a))}" cy="${A.y-r*Math.sin(rad(a))}" r="${er}"/>`;
+  if(rings.length>1){s+=dot(rings[0],0)+dot(rings[0],180)}
+  if(rings.length>2){for(let k=0;k<8;k++)s+=dot(rings[1],22.5+45*k)}
+  for(let k=1;k<d.v;k++)s+=dot(ro,90+360*k/d.v);
+  const nr=Math.max(10,ro*0.2);
+  s+=`<circle cx="${A.x}" cy="${A.y}" r="${nr}" fill="#E8A33D"/><text class="sym" x="${A.x}" y="${A.y+5}" text-anchor="middle">${d.s}</text>`;
+  s+=`<text x="${A.x-ro-8}" y="${A.y+5}" text-anchor="end">${d.sh} shell${rings.length>2?' (outer)':''}</text>`;
+  s+=`<circle id="vac" class="vac" cx="${C.x}" cy="${C.y}" r="${er+1}"/>`;
+  s+=`<path id="ta" fill="none" stroke="#8fd3ff" stroke-width="1.5"/><text id="tal"></text><path id="pa" fill="none" stroke="#fff" stroke-width="1.5"/><text id="pal"></text>`;
+  s+=`<line id="tr" class="trail" x1="${C.x}" y1="${C.y}"/><circle id="fl" fill="none" stroke="#fff" stroke-width="2"/>`;
+  s+=`<path id="ph" class="ph"/><polygon id="pha" fill="#E8A33D"/><text id="phl" text-anchor="middle"></text>`;
+  s+=`<path id="sp" class="xr"/><polygon id="spa" fill="#8fd3ff"/><text id="spl"></text>`;
+  s+=`<circle id="el" class="el" r="${er}"/><text id="ell"></text>`;
+  svg.innerHTML=s;R={};svg.querySelectorAll('[id]').forEach(n=>R[n.id]=n);
+  update();
+}
+function place(n,txt,x,y,anchor){
+  const w=txt.length*7.4,W=g.W;n.textContent=txt;
+  let a=anchor;if(a==='start'&&x+w>W-8){x=W-8;a='end'}if(a==='end'&&x-w<8){x=8;a='start'}if(a==='middle')x=cl(x,w/2+8,W-w/2-8);
+  at(n,{x,y:cl(y,18,g.H-8),'text-anchor':a});
+}
+function arc(r,a0,a1,sweep){const {C}=g;return `M${C.x+r*Math.cos(a0)},${C.y-r*Math.sin(a0)}A${r},${r} 0 0 ${sweep} ${C.x+r*Math.cos(a1)},${C.y-r*Math.sin(a1)}`}
+function update(){
+  if(!g)return;
+  const {W,C,er,lam,amp}=g,p=phys(),d=TG[tg];
+  const ratio=Math.min(4,E/p.Ep),lenIn=3.5*lam,lamO=lam*ratio,lenO=3.5*lamO;
+  const O={x:0,y:C.y},h0=lenIn+12,v=Math.max((C.x-h0)/3,lenIn/1.2),tA=(C.x-h0)/v;
+  const h=h0+v*t,pin=t<S[1];
+  at(R.ph,{d:pin?wave(O,{x:1,y:0},h,lam,lenIn,amp,-1e9,C.x):''});show(R.pha,pin&&h<=C.x);at(R.pha,{points:arrow(O,{x:1,y:0},h)});
+  place(R.phl,`Photon · ${fE(E)}`,Math.min(h,C.x)-lenIn/2,C.y-amp-16,'middle');show(R.phl,pin);
+  const fk=(t-tA)/(S[2]-tA);
+  if(t>=tA&&t<S[2]){at(R.fl,{cx:C.x,cy:C.y,r:er+g.ro*0.7*fk});show(R.fl,0.9*(1-fk))}else show(R.fl,0);
+  const out=t>=S[2],uP={x:Math.cos(rad(th)),y:-Math.sin(rad(th))},uE={x:Math.cos(rad(p.phi)),y:Math.sin(rad(p.phi))};
+  // scattered photon
+  const hs=v*(t-S[2]);
+  at(R.sp,{d:out?wave(C,uP,hs,lamO,lenO,amp,er+2,1e9):''});show(R.spa,out&&hs>er+2);at(R.spa,{points:arrow(C,uP,hs)});
+  const dS=cl(hs-lenO/2,er+30,edge(C,uP,40)),nx=uP.y,ny=-uP.x;
+  const sx=C.x+uP.x*dS+nx*(amp+14),sy=C.y+uP.y*dS+ny*(amp+14)+5;
+  place(R.spl,`Scattered photon · ${fE(p.Ep)}`,sx,sy,nx<-0.3?'end':nx>0.3?'start':'middle');show(R.spl,out&&hs>lenO*0.5);
+  // recoil electron
+  const moves=p.Te>E*1e-4,u=cl((t-S[2])/3.5,0,1),dE=moves?edge(C,uE,34)*(1-(1-u)**2):0;
+  const ep={x:C.x+uE.x*dE,y:C.y+uE.y*dE};
+  at(R.el,{cx:ep.x,cy:ep.y,r:(t>=tA&&t<S[2])?er*1.5:er});
+  at(R.tr,{x2:ep.x,y2:ep.y});show(R.tr,out&&moves?0.9:0);
+  const ly=(p.phi>20&&ep.y+er+20<=g.H-8)?ep.y+er+20:ep.y-er-10;place(R.ell,`Recoil electron · ${fE(p.Te)}`,ep.x,ly,'middle');show(R.ell,out&&moves&&t>=S[2]+0.4);
+  show(R.vac,out&&moves);show(R.ref,out);
+  // angle arcs
+  const arcs=t>=S[2]+1.6;
+  at(R.ta,{d:th>0.5?arc(46,0,rad(th),0):''});show(R.ta,arcs);
+  const tm=rad(th/2);place(R.tal,`θ = ${Math.round(th)}°`,C.x+66*Math.cos(tm),C.y-66*Math.sin(tm)+5,Math.cos(tm)<-0.3?'end':'start');show(R.tal,arcs);
+  at(R.pa,{d:moves?arc(30,0,-rad(p.phi),1):''});show(R.pa,arcs&&moves);
+  const pm=-rad(p.phi/2);place(R.pal,`φ = ${Math.round(p.phi)}°`,C.x+48*Math.cos(pm)+6,Math.max(C.y+22,C.y-48*Math.sin(pm)+10),'start');show(R.pal,arcs&&moves);
+  let k=0;for(let i=1;i<4;i++)if(t>=S[i])k=i;
+  document.querySelectorAll('#csteps button').forEach((b,i)=>{b.classList.toggle('now',i===k);b.classList.toggle('done',i<k)});
+  $('ccap').innerHTML=caption(k,p,d);$('cscrub').value=t;$('cclock').textContent=t.toFixed(1)+' s';
+}
+function caption(k,p,d){
+  const fl=`${fL(p.lout)} pm versus ${fL(p.lin)} pm`;
+  if(k===0)return `A <b>${fE(E)} photon</b> (λ = ${fL(p.lin)} pm) heads for a loosely bound ${d.sh}-shell electron in ${d.n}. Its binding energy, about ${d.ip} eV, is negligible, so the electron acts as if it were free.`;
+  if(k===1)return `The photon <b>collides</b> with the electron. Unlike the photoelectric effect, the photon is not absorbed: it shares its energy and momentum with the electron.`;
+  if(th<0.5)return `At θ = 0° the photon carries on undeflected with all ${fE(E)} and the electron does not recoil.`;
+  if(k===2)return `The photon scatters at <b>θ = ${Math.round(th)}°</b> with <b>${fE(p.Ep)}</b>, and the electron recoils at φ = ${Math.round(p.phi)}° with <b>${fE(p.Te)}</b>. Less energy means a longer wavelength: ${fl}.`;
+  return `Energy is conserved: ${fE(E)} = ${fE(p.Ep)} + ${fE(p.Te)}. The wavelength shift, Δλ = 2.43 pm × (1 − cos θ) = <b>${fL(p.dl)} pm</b>, depends only on the angle, not on the photon energy or the target.`;
+}
+function cards(){
+  const p=phys(),d=TG[tg],eg=(d.z/d.a*NA).toFixed(2);
+  $('cnums').innerHTML=`<div class="card p"><div class="k">Incident photon</div><div class="big">${fE(E)}</div><div class="sm">λ = ${fL(p.lin)} pm</div></div>
+  <div class="card x"><div class="k">Scattered photon</div><div class="big">${fE(p.Ep)}</div><div class="sm">λ′ = ${fL(p.lout)} pm</div></div>
+  <div class="card e"><div class="k">Recoil electron</div><div class="big">${fE(p.Te)}</div><div class="sm">φ = ${th<0.5?'—':Math.round(p.phi)+'°'}</div></div>
+  <div class="card b"><div class="k">Wavelength shift</div><div class="big">${fL(p.dl)} pm</div><div class="sm">2.43 (1 − cos θ)</div></div>
+  <div class="card b"><div class="k">Compton edge</div><div class="big">${fE(p.edge)}</div><div class="sm">most electron energy, θ = 180°</div></div>
+  <div class="card b"><div class="k">Backscatter photon</div><div class="big">${fE(p.back)}</div><div class="sm">E′ at θ = 180°</div></div>`;
+  $('cev').textContent=fE(E);$('cav').textContent=Math.round(th)+'°';
+  $('ctgt').textContent=`${d.n[0].toUpperCase()+d.n.slice(1)}: Z = ${d.z}, ${eg} × 10²³ electrons per gram. Outer ${d.sh} shell, binding about ${d.ip} eV.`;
+  document.querySelectorAll('#cpre .btn').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.e-E)<0.01));
+  drawKN();
+}
+function drawKN(){
+  const W=kn.clientWidth,H=kn.clientHeight;if(!W)return;
+  const a=E/ME,cx=W/2,cy=H/2,Rr=Math.min(W*0.44,H*0.86);
+  const curve=(fn,sgn)=>{let p=[];for(let i=0;i<=180;i+=2){const r=Rr*fn(rad(i));p.push((cx+r*Math.cos(rad(i))).toFixed(1)+','+(cy-sgn*r*Math.sin(rad(i))).toFixed(1))}return 'M'+p.join('L')};
+  const f=x=>KN(1/(1+a*(1-Math.cos(x))),x),f0=x=>(1+Math.cos(x)**2)/2,p=phys(),rr=Rr*p.f;
+  ksvg.innerHTML=`<line x1="16" y1="${cy}" x2="${W-16}" y2="${cy}" stroke="rgba(255,255,255,.25)"/>
+   <path d="${curve(f0,1)}" fill="none" stroke="rgba(255,255,255,.45)" stroke-dasharray="4 4"/><path d="${curve(f0,-1)}" fill="none" stroke="rgba(255,255,255,.45)" stroke-dasharray="4 4"/>
+   <path d="${curve(f,1)}" fill="rgba(143,211,255,.18)" stroke="#8fd3ff" stroke-width="2"/><path d="${curve(f,-1)}" fill="rgba(143,211,255,.18)" stroke="#8fd3ff" stroke-width="2"/>
+   <line x1="${cx}" y1="${cy}" x2="${cx+rr*Math.cos(rad(th))}" y2="${cy-rr*Math.sin(rad(th))}" stroke="#E8A33D" stroke-width="2"/>
+   <circle cx="${cx+rr*Math.cos(rad(th))}" cy="${cy-rr*Math.sin(rad(th))}" r="5" fill="#E8A33D"/>
+   <text x="${W-16}" y="${cy-8}" text-anchor="end">0°</text><text x="16" y="${cy-8}">180°</text>`;
+  $('knl').innerHTML=`Blue: ${fE(E)}. Dashed: low-energy limit (Thomson). At θ = ${Math.round(th)}°, the chance per unit solid angle is <b>${Math.round(p.f*100)}%</b> of straight ahead. Higher energies scatter more strongly forward.`;
+}
+const toV=e=>1000*Math.log10(e/10)/3,fromV=v=>10*1000**(v/1000);
+function frame(ts){if(last!=null&&playing){t+=(ts-last)/1000*speed;if(t>END)t=0;update()}last=ts;requestAnimationFrame(frame)}
+function setPlay(q){playing=q;const b=$('cplay');b.textContent=q?'Pause':'Play';b.classList.toggle('on',q)}
+$('cplay').addEventListener('click',()=>{if(!playing&&t>=END-0.05)t=0;setPlay(!playing)});
+$('crestart').addEventListener('click',()=>{t=0;setPlay(true);update()});
+document.querySelectorAll('[data-cs]').forEach(b=>b.addEventListener('click',()=>{speed=+b.dataset.cs;document.querySelectorAll('[data-cs]').forEach(x=>x.classList.toggle('on',x===b))}));
+$('cscrub').addEventListener('input',e=>{t=+e.target.value;setPlay(false);update()});
+document.querySelectorAll('#csteps button').forEach(b=>b.addEventListener('click',()=>{t=S[+b.dataset.i]+(b.dataset.i==='0'?0:0.05);update()}));
+$('celem').addEventListener('change',e=>{tg=e.target.value;cards();build()});
+$('cang').addEventListener('input',e=>{th=+e.target.value;cards();update()});
+$('cen').addEventListener('input',e=>{E=+fromV(+e.target.value).toPrecision(3);cards();update()});
+document.querySelectorAll('#cpre .btn').forEach(b=>b.addEventListener('click',()=>{E=+b.dataset.e;$('cen').value=toV(E);cards();update()}));
+const ro1=new ResizeObserver(()=>build());ro1.observe(fig);
+const ro2=new ResizeObserver(()=>drawKN());ro2.observe(kn);
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){setPlay(false);t=12}
+$('cen').value=toV(E);cards();requestAnimationFrame(frame);
+}
+</script>
+<script>
+{
+const ME=0.510999;
+const PT={H:{n:'hydrogen',s:'H',z:1,a:1.008},C:{n:'carbon',s:'C',z:6,a:12.011},Al:{n:'aluminum',s:'Al',z:13,a:26.982},Cu:{n:'copper',s:'Cu',z:29,a:63.546},Mo:{n:'molybdenum',s:'Mo',z:42,a:95.95},Rh:{n:'rhodium',s:'Rh',z:45,a:102.906},I:{n:'iodine',s:'I',z:53,a:126.904},W:{n:'tungsten',s:'W',z:74,a:183.84},Pb:{n:'lead',s:'Pb',z:82,a:207.2}};
+const S=[0,4.2,5.4,9.4,11.0],END=17.5,ENDB=9;
+let tg='Pb',E=6,share=50,mode='n',t=0,speed=1,playing=true,last=null,g=null,R={};
+const $=id=>document.getElementById(id);
+const fig=$('pfig'),svg=fig.querySelector('svg'),dom=$('dom'),dsvg=dom.querySelector('svg');
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),rad=a=>a*Math.PI/180,deg=a=>a*180/Math.PI;
+const fM=e=>e<1?Math.round(e*1000)+' keV':e.toFixed(e<10?2:1)+' MeV';
+const thr=()=>mode==='n'?2*ME:4*ME,above=()=>E>=thr()-1e-9;
+function phys(){
+  const K=Math.max(0,E-2*ME),Th=mode==='t'?K*0.1:0,rest=K-Th,Tp=rest*share/100,Te=rest-Tp;
+  const ang=T=>Math.min(90,deg(ME/(T+ME)));
+  return{K,Th,Tp,Te,ae:ang(Te),ap:ang(Tp)};
+}
+function wave(O,u,h,lam,len,amp,dmin,dmax){
+  const px=-u.y,py=u.x,p=[];
+  for(let s=0;s<=len;s+=1.5){const d=h-s;if(d<dmin||d>dmax)continue;const e=Math.sin(Math.PI*s/len)**0.7,y=amp*e*Math.sin(2*Math.PI*s/lam);p.push((O.x+u.x*d+px*y).toFixed(1)+','+(O.y+u.y*d+py*y).toFixed(1))}
+  return p.length>1?'M'+p.join('L'):'';
+}
+function arrow(O,u,h){const px=-u.y,py=u.x,tx=O.x+u.x*(h+7),ty=O.y+u.y*(h+7),bx=O.x+u.x*(h-4),by=O.y+u.y*(h-4);return `${tx},${ty} ${bx+px*5},${by+py*5} ${bx-px*5},${by-py*5}`}
+function edge(p,u,mg){const W=g.W,H=g.H;let a=1e9;if(u.x>1e-6)a=Math.min(a,(W-mg-p.x)/u.x);if(u.x<-1e-6)a=Math.min(a,(mg-p.x)/u.x);if(u.y>1e-6)a=Math.min(a,(H-mg-p.y)/u.y);if(u.y<-1e-6)a=Math.min(a,(mg-p.y)/u.y);return Math.max(0,a)}
+const show=(n,v)=>n.setAttribute('opacity',typeof v==='number'?v:(v?1:0));
+const at=(n,o)=>{for(const k in o)n.setAttribute(k,o[k])};
+function place(n,txt,x,y,anchor){
+  const w=txt.length*7.4,W=g.W;n.textContent=txt;let a=anchor;
+  if(a==='start'&&x+w>W-8){x=W-8;a='end'}if(a==='end'&&x-w<8){x=8;a='start'}if(a==='middle')x=cl(x,w/2+8,W-w/2-8);
+  at(n,{x,y:cl(y,18,g.H-8),'text-anchor':a});
+}
+function build(){
+  const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
+  const m=Math.min(W,H),N={x:W*0.42,y:H*0.5},rn=Math.max(12,m*0.055),rK=m*0.15,rL=m*0.27,er=Math.max(4.5,m*0.012);
+  const lam=Math.max(11,m*0.045),amp=Math.max(6,m*0.03),d=PT[tg];
+  const P=mode==='n'?{x:N.x,y:N.y-rn-m*0.05}:{x:N.x,y:N.y-rL};
+  g={W,H,m,N,rn,rK,rL,er,lam,amp,P};
+  let s=`<defs><radialGradient id="fld"><stop offset="0" stop-color="#E8A33D" stop-opacity=".35"/><stop offset="1" stop-color="#E8A33D" stop-opacity="0"/></radialGradient></defs>`;
+  s+=`<circle id="glow" cx="${N.x}" cy="${N.y}" r="${rn*3.2}" fill="url(#fld)"/>`;
+  s+=`<circle class="shell" cx="${N.x}" cy="${N.y}" r="${rK}"/><circle class="shell" cx="${N.x}" cy="${N.y}" r="${rL}"/>`;
+  const dot=(r,a)=>`<circle class="el" cx="${N.x+r*Math.cos(rad(a))}" cy="${N.y-r*Math.sin(rad(a))}" r="${er}"/>`;
+  if(d.z>1)s+=dot(rK,0)+dot(rK,180);
+  if(d.z>2){for(let k=0;k<8;k++){if(mode==='t'&&k===2)continue;s+=dot(rL,45*k)}}
+  s+=`<circle cx="${N.x}" cy="${N.y}" r="${rn}" fill="#E8A33D"/><text class="sym" x="${N.x}" y="${N.y+5}" text-anchor="middle">${d.s}</text>`;
+  s+=`<line id="te" class="trail" x1="${P.x}" y1="${P.y}"/><line id="tp" class="trail" x1="${P.x}" y1="${P.y}" style="stroke:#f0a3c0"/><line id="th" class="trail" x1="${P.x}" y1="${P.y}"/>`;
+  s+=`<circle id="fl" fill="none" stroke="#fff" stroke-width="2"/><circle id="fa" fill="none" stroke="#fff" stroke-width="2"/>`;
+  s+=`<path id="ph" class="ph"/><polygon id="pha" fill="#E8A33D"/><text id="phl"></text>`;
+  s+=`<path id="a1" class="xr" style="stroke:#f0a3c0"/><polygon id="a1a" fill="#f0a3c0"/><text id="a1l"></text><path id="a2" class="xr" style="stroke:#f0a3c0"/><polygon id="a2a" fill="#f0a3c0"/><text id="a2l"></text>`;
+  s+=`<circle id="ee" class="el" r="${er}"/><circle id="hh" class="el" r="${er}"/><circle id="pp" r="${er}" fill="#f0a3c0"/><circle id="me" class="el" r="${er}"/>`;
+  s+=`<text id="eel"></text><text id="hhl"></text><text id="ppl"></text><text id="mel"></text>`;
+  svg.innerHTML=s;R={};svg.querySelectorAll('[id]').forEach(n=>R[n.id]=n);
+  update();
+}
+function update(){
+  if(!g)return;
+  const {W,H,m,N,er,lam,amp,P}=g,p=phys(),ok=above(),d=PT[tg];
+  const lenIn=3.5*lam,O={x:0,y:P.y},v=Math.max((P.x-lenIn-12)/3,lenIn/1.2),h0=P.x-3*v,tA=3;
+  const h=h0+v*t,pin=ok?t<S[1]:true;
+  at(R.ph,{d:pin?wave(O,{x:1,y:0},h,lam,lenIn,amp,-1e9,ok?P.x:1e9):''});show(R.pha,pin&&(ok?h<=P.x:h<W+10));at(R.pha,{points:arrow(O,{x:1,y:0},h)});
+  const room=N.x-g.rL-er-16;place(R.phl,`Photon · ${fM(E)}`,ok?Math.min(h-lenIn/2,room-60):h-lenIn/2,P.y-amp-16,'middle');show(R.phl,pin);
+  show(R.glow,mode==='n'&&ok&&t>=tA-0.6&&t<S[2]+0.6?0.9:mode==='n'?0.35:0);
+  const fk=(t-tA)/(S[2]-tA);
+  if(ok&&t>=tA&&t<S[2]){at(R.fl,{cx:P.x,cy:P.y,r:er+m*0.08*fk});show(R.fl,0.9*(1-fk))}else show(R.fl,0);
+  const out=ok&&t>=S[2],u=cl((t-S[2])/3,0,1),ez=1-(1-u)**2;
+  const ae=Math.min(55,p.ae),ap=Math.min(55,p.ap),uE={x:Math.cos(rad(ae)),y:-Math.sin(rad(ae))},uP={x:Math.cos(rad(ap)),y:Math.sin(rad(ap))};
+  const dEe=edge(P,uE,42)*ez,Dp=Math.min(edge(P,uP,70),m*(0.3+0.05*Math.min(p.Tp,8))),dPp=Dp*ez;
+  const e1={x:P.x+uE.x*dEe,y:P.y+uE.y*dEe},p1={x:P.x+uP.x*dPp,y:P.y+uP.y*dPp},A={x:P.x+uP.x*Dp,y:P.y+uP.y*Dp};
+  // electron
+  at(R.ee,{cx:out?e1.x:P.x,cy:out?e1.y:P.y});show(R.ee,out);at(R.te,{x2:e1.x,y2:e1.y});show(R.te,out?0.9:0);
+  place(R.eel,`Electron · ${fM(p.Te)}`,e1.x+er,e1.y-er-10,'end');show(R.eel,out&&t>=S[2]+0.4&&t<S[4]+0.3);
+  // host electron in triplet mode
+  const tri=mode==='t',uH={x:Math.cos(rad(100)),y:-Math.sin(rad(100))},dH=edge(P,uH,30)*0.6*ez,h1={x:P.x+uH.x*dH,y:P.y+uH.y*dH};
+  at(R.hh,{cx:out?h1.x:P.x,cy:out?h1.y:P.y});show(R.hh,tri);at(R.th,{x2:h1.x,y2:h1.y});show(R.th,tri&&out?0.9:0);
+  place(R.hhl,`Atomic electron · ${fM(p.Th)}`,h1.x-er-8,h1.y+5,'end');show(R.hhl,tri&&out&&t>=S[2]+0.4);
+  // positron
+  const ann=ok&&t>=S[4]-0.4;
+  at(R.pp,{cx:out?p1.x:P.x,cy:out?p1.y:P.y});show(R.pp,out&&!ann);at(R.tp,{x2:p1.x,y2:p1.y});show(R.tp,out?0.9:0);
+  place(R.ppl,`Positron · ${fM(p.Tp)}`,p1.x,p1.y+er+20,'middle');show(R.ppl,out&&t>=S[2]+0.4&&t<S[4]+0.3);
+  // material electron meets the positron
+  const mu=cl((t-S[3])/1.2,0,1),M0={x:A.x+m*0.09,y:A.y+m*0.06},me={x:M0.x+(A.x-M0.x)*mu,y:M0.y+(A.y-M0.y)*mu};
+  at(R.me,{cx:me.x,cy:me.y});show(R.me,ok&&t>=S[3]-0.3&&!ann);place(R.mel,'Electron in the material',M0.x+er+8,M0.y+18,'start');show(R.mel,0);
+  const ak=(t-(S[4]-0.4))/1.0;
+  if(ok&&ak>=0&&ak<1){at(R.fa,{cx:A.x,cy:A.y,r:er+m*0.08*ak});show(R.fa,0.9*(1-ak))}else show(R.fa,0);
+  // two 511 keV photons, back to back
+  const lamA=lam*Math.min(4,E/ME),lenA=3.5*lamA,ha=v*(t-S[4]),u1={x:Math.cos(rad(75)),y:-Math.sin(rad(75))},u2={x:-u1.x,y:-u1.y},go=ok&&t>=S[4];
+  [[R.a1,R.a1a,R.a1l,u1],[R.a2,R.a2a,R.a2l,u2]].forEach(([pa,pr,lb,uu])=>{
+    at(pa,{d:go?wave(A,uu,ha,lamA,lenA,amp,er+2,1e9):''});show(pr,go&&ha>er+2);at(pr,{points:arrow(A,uu,ha)});
+    const dc=cl(ha-lenA/2,er+24,edge(A,uu,36));place(lb,'511 keV',A.x+uu.x*dc+amp+12,A.y+uu.y*dc+5,'start');show(lb,go&&ha>lenA*0.4);
+  });
+  let k=0;if(ok)for(let i=1;i<5;i++)if(t>=S[i])k=i;
+  document.querySelectorAll('#psteps button').forEach((b,i)=>{b.classList.toggle('now',i===k);b.classList.toggle('done',ok&&i<k);b.classList.toggle('off',!ok&&i>0)});
+  $('pcap').innerHTML=caption(k,p,d,ok);$('pscrub').value=t;$('pclock').textContent=t.toFixed(1)+' s';
+}
+function caption(k,p,d,ok){
+  const th=fM(thr()),tri=mode==='t';
+  if(!ok)return `At ${fM(E)} the photon is <b>below the ${th} threshold</b>, so ${tri?'triplet':'pair'} production cannot happen: there is not enough energy to create an electron and a positron${tri?' and still let the atomic electron recoil':''}. The photon passes on; it may still Compton scatter or be absorbed photoelectrically (not shown).`;
+  if(k===0)return tri?`A <b>${fM(E)} photon</b> passes close to an atomic electron in ${d.n}. In an electron's field the threshold is ${th} (4 × 511 keV), because the light electron recoils and carries away momentum.`:`A <b>${fM(E)} photon</b> passes close to a ${d.n} nucleus (Z = ${d.z}). Pair production needs at least ${th}: the rest energy of an electron plus a positron (2 × 511 keV).`;
+  if(k===1)return `In the ${tri?"electron's":'nuclear'} field the photon disappears and its energy becomes matter: <b>1.022 MeV</b> goes into the rest mass of an electron–positron pair.`;
+  if(k===2)return `The other <b>${fM(p.K)}</b> is kinetic energy: positron ${fM(p.Tp)}, electron ${fM(p.Te)}${tri?`, atomic electron ${fM(p.Th)}`:''}. The higher the energy, the more steeply forward the pair goes.`;
+  if(k===3)return `The positron <b>slows down</b> in the material, losing energy the way an electron does, and almost at rest it meets an electron.`;
+  return `They <b>annihilate</b>: their 1.022 MeV of rest energy leaves as <b>two 511 keV photons</b> travelling in opposite directions, 180° apart. This is the signal PET scanners detect.`;
+}
+function cards(){
+  const p=phys(),d=PT[tg],ok=above(),tri=mode==='t';
+  const pg=(d.z*d.z/d.a)/(36/12.011);
+  const c=(cls,k,big,sm)=>`<div class="card ${cls}"><div class="k">${k}</div><div class="big">${big}</div><div class="sm">${sm}</div></div>`;
+  let s=c('p','Incident photon',fM(E),'')+c(ok?'b':'warn','Threshold',fM(thr()),ok?'met':'not reached');
+  if(ok){
+    s+=c('b','Rest mass created','1.022 MeV','2 × 511 keV')+c('b','Kinetic energy',fM(p.K),fM(E)+' − 1.022 MeV');
+    s+=c('x','Positron',fM(p.Tp),`about ${Math.round(p.ap)}° forward`)+c('e','Electron',fM(p.Te),`about ${Math.round(p.ae)}° forward`);
+    if(tri)s+=c('e','Atomic electron',fM(p.Th),'triplet recoil');
+    s+=c('x','Annihilation','2 × 511 keV','180° apart');
+  }else s+=c('b','Short by',fM(thr()-E),'no pair can form');
+  s+=c('b',tri?'Triplet, per atom':'Probability, per atom',tri?`∝ Z = ${d.z}`:`∝ Z² = ${d.z*d.z}`,tri?`about 1/${d.z} of nuclear-field pairs`:`per gram ${pg.toFixed(1)}× carbon`);
+  $('pnums').innerHTML=s;
+  $('pev').textContent=fM(E);$('psv').textContent=share+'%';
+  $('pthr').innerHTML=`${tri?'Triplet production':'Pair production'} needs at least <b>${fM(thr())}</b>. Drag the photon energy below it and the photon passes by with no pair formed. Above it, everything beyond 1.022 MeV is shared as kinetic energy.`;
+  document.querySelectorAll('#ppre .btn').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.e-E)<1e-3));
+  drawDom();
+}
+// dominance chart
+const E1=z=>0.026*(z/7.4)**1.226,E2=z=>24*(z/7.4)**-0.652;
+const who=(e,z)=>e<E1(z)?'the photoelectric effect':e>E2(z)?'pair production':'Compton scattering';
+const MATS=[['Water',7.4],['Bone',13.8],['Copper',29],['Iodine',53],['Lead',82]];
+let dg=null,hover=null;
+function drawDom(){
+  const W=dom.clientWidth,H=dom.clientHeight;if(!W)return;
+  const nar=W<560,L=nar?38:50,Rm=nar?12:20,T=34,B=nar?44:48,x0=Math.log10(0.01),x1=Math.log10(50);
+  const X=e=>L+(Math.log10(e)-x0)/(x1-x0)*(W-L-Rm),Y=z=>T+(1-z/100)*(H-T-B);
+  dg={W,H,L,Rm,T,B,x0,x1};
+  const zs=[];for(let z=1;z<=100;z+=1)zs.push(z);
+  const cx=e=>cl(X(e),L,W-Rm);
+  const c1=zs.map(z=>`${cx(E1(z))},${Y(z)}`),c2=zs.map(z=>`${cx(E2(z))},${Y(z)}`);
+  let s=`<rect x="${L}" y="${T}" width="${W-L-Rm}" height="${H-T-B}" fill="rgba(143,211,255,.20)"/>`;
+  s+=`<polygon points="${L},${Y(1)} ${c1.join(' ')} ${L},${Y(100)}" fill="rgba(232,163,61,.30)"/>`;
+  s+=`<polygon points="${W-Rm},${Y(1)} ${c2.join(' ')} ${W-Rm},${Y(100)}" fill="rgba(240,163,192,.30)"/>`;
+  s+=`<polyline points="${c1.join(' ')}" fill="none" stroke="#E8A33D" stroke-width="2"/><polyline points="${c2.join(' ')}" fill="none" stroke="#f0a3c0" stroke-width="2"/>`;
+  [[0.02,0.15,nar?'Diag.':'Diagnostic'],[0.15,0.5,nar?'Ortho':'Orthovoltage'],[1,25,'Megavoltage']].forEach(([a,b,n])=>{s+=`<rect x="${X(a)}" y="6" width="${X(b)-X(a)}" height="22" rx="4" fill="rgba(255,255,255,.12)"/><text x="${(X(a)+X(b))/2}" y="22" text-anchor="middle">${n}</text>`});
+  MATS.forEach(([n,z])=>{s+=`<line x1="${L}" x2="${W-Rm}" y1="${Y(z)}" y2="${Y(z)}" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 4"/><text x="${W-Rm-6}" y="${z<10?Y(z)+16:Y(z)-5}" text-anchor="end">${nar?n:n+' '+z}</text>`});
+  s+=`<text class="rl" x="${X(0.025)}" y="${Y(68)}" text-anchor="middle">Photoelectric</text><text class="rl" x="${X(1.5)}" y="${Y(68)}" text-anchor="middle">Compton</text><text class="rl" x="${X(nar?22:18)}" y="${Y(68)}" text-anchor="middle">${nar?'Pair':'Pair production'}</text>`;
+  const ticks=nar?[0.01,0.1,1,10]:[0.01,0.03,0.1,0.3,1,3,10,30];
+  ticks.forEach(e=>{s+=`<line x1="${X(e)}" x2="${X(e)}" y1="${H-B}" y2="${H-B+5}" stroke="rgba(255,255,255,.6)"/><text x="${X(e)}" y="${H-B+20}" text-anchor="middle">${e<1?Math.round(e*1000)+' keV':e+' MeV'}</text>`});
+  [0,20,40,60,80,100].forEach(z=>{s+=`<text x="${L-8}" y="${Y(z)+5}" text-anchor="end">${z}</text>`});
+  s+=`<text x="${L}" y="${H-6}">Photon energy</text><text x="${(nar?L:L-40)}" y="${T-8}" style="display:${nar?'none':'inline'}">Z</text>`;
+  s+=`<line x1="${X(1.022)}" x2="${X(1.022)}" y1="${T}" y2="${H-B}" stroke="rgba(255,255,255,.55)"/><text x="${X(1.022)+5}" y="${H-B-8}">1.022 MeV</text>`;
+  const z=PT[tg].z,ex=cl(E,0.01,50);
+  s+=`<circle cx="${X(ex)}" cy="${Y(z)}" r="7" fill="#fff" stroke="#1B2A4A" stroke-width="2"/>`;
+  s+=`<g id="xh" opacity="0"><line id="xv" stroke="#fff" stroke-width="1"/><line id="xz" stroke="#fff" stroke-width="1"/><circle id="xc" r="5" fill="#fff"/></g>`;
+  dsvg.innerHTML=s;
+  readout();
+}
+function readout(){
+  const e=hover?hover.e:E,z=hover?hover.z:PT[tg].z,nm=hover?`Z = ${Math.round(z)}`:`${PT[tg].n} (Z = ${z})`;
+  $('domr').innerHTML=`At <b>${fM(e)}</b> in ${nm}, <b>${who(e,z)}</b> dominates.`+(hover?'':' Move across the chart to read other points.');
+}
+dom.addEventListener('pointermove',ev=>{
+  if(!dg)return;const r=dom.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top,{W,H,L,Rm,T,B,x0,x1}=dg;
+  if(x<L||x>W-Rm||y<T||y>H-B){dom.dispatchEvent(new Event('pointerleave'));return}
+  hover={e:10**(x0+(x-L)/(W-L-Rm)*(x1-x0)),z:Math.max(1,(1-(y-T)/(H-T-B))*100)};
+  const q=id=>dsvg.querySelector('#'+id);
+  q('xh').setAttribute('opacity',1);at(q('xv'),{x1:x,x2:x,y1:T,y2:H-B});at(q('xz'),{x1:L,x2:W-Rm,y1:y,y2:y});at(q('xc'),{cx:x,cy:y});readout();
+});
+dom.addEventListener('pointerleave',()=>{hover=null;const xh=dsvg.querySelector('#xh');if(xh)xh.setAttribute('opacity',0);readout()});
+const toV=e=>1000*Math.log10(e/0.3)/Math.log10(50/0.3),fromV=v=>0.3*(50/0.3)**(v/1000);
+function frame(ts){if(last!=null&&playing){t+=(ts-last)/1000*speed;if(t>(above()?END:ENDB))t=0;update()}last=ts;requestAnimationFrame(frame)}
+function setPlay(q){playing=q;const b=$('pplay');b.textContent=q?'Pause':'Play';b.classList.toggle('on',q)}
+$('pplay').addEventListener('click',()=>{if(!playing&&t>=(above()?END:ENDB)-0.05)t=0;setPlay(!playing)});
+$('prestart').addEventListener('click',()=>{t=0;setPlay(true);update()});
+document.querySelectorAll('[data-ps]').forEach(b=>b.addEventListener('click',()=>{speed=+b.dataset.ps;document.querySelectorAll('[data-ps]').forEach(x=>x.classList.toggle('on',x===b))}));
+document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b));cards();build()}));
+$('pscrub').addEventListener('input',e=>{t=+e.target.value;setPlay(false);update()});
+document.querySelectorAll('#psteps button').forEach(b=>b.addEventListener('click',()=>{if(!above()&&b.dataset.i!=='0')return;t=S[+b.dataset.i]+(b.dataset.i==='0'?0:0.05);update()}));
+$('pelem').addEventListener('change',e=>{tg=e.target.value;cards();build()});
+$('pshare').addEventListener('input',e=>{share=+e.target.value;cards();update()});
+$('pen').addEventListener('input',e=>{E=+fromV(+e.target.value).toPrecision(3);cards();update()});
+document.querySelectorAll('#ppre .btn').forEach(b=>b.addEventListener('click',()=>{E=+b.dataset.e;$('pen').value=toV(E);cards();update()}));
+const ro1=new ResizeObserver(()=>build());ro1.observe(fig);
+const ro2=new ResizeObserver(()=>drawDom());ro2.observe(dom);
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){setPlay(false);t=13}
+$('pen').value=toV(E);cards();requestAnimationFrame(frame);
+}
+</script>
+
+
+</body>
+</html>

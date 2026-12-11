@@ -13,6 +13,9 @@
 html,body{margin:0;background:var(--cream);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
 header.band{background:var(--navy);color:#fff;padding:18px 28px 14px;border-bottom:4px solid var(--amber);display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
 header.band h1{margin:0;font-size:22px;letter-spacing:.2px}
+header.band .back{display:inline-block;color:var(--amber);text-decoration:none;font-size:13.5px;font-weight:600;margin-bottom:6px}
+header.band .back:hover{text-decoration:underline}
+@media print{header.band .back{display:none}}
 header.band .sub{color:#d9deea;font-size:13px;margin-top:3px}
 header.band .tag{color:var(--amber);font-size:11px;font-weight:700;letter-spacing:1.6px}
 main{max-width:1280px;margin:0 auto;padding:20px 24px 60px}
@@ -85,11 +88,24 @@ header.band a.open:hover{background:var(--navy2)}
 .addform{display:grid;grid-template-columns:150px 1fr 1fr;gap:6px 10px;margin-top:8px}
 .addform textarea{grid-column:1 / -1}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;z-index:9;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+
+  /* Banner: shared with the landing page, docs/images/banner.png (1600x400; artwork in the right ~73%).
+     Wide screens: artwork pinned to the right, title on the plain navy left side.
+     Narrow screens: title on top, artwork as a strip underneath. */
+  header.band{background:#1B2A4A url("images/banner.png") no-repeat right center/auto 180px;color:#fff;min-height:180px;
+     padding:20px 560px 20px max(28px, calc((100vw - 1232px) / 2))}
+  header.band > .wrap{max-width:none;margin:0;padding:0}
+  @media (max-width:1100px){
+    header.band{min-height:0;background-position:right bottom;background-size:auto min(140px, 33vw);
+       padding:18px 24px calc(min(140px, 33vw) + 6px)}
+  }
+  @media print{ header.band{background-image:none;min-height:0;padding:12px 0} }
 </style>
 </head>
 <body>
 <header class="band">
   <div>
+    <a class="back" href="index.html">← All tools</a>
     <h1>TG-142 Linac QA Report Checker</h1>
     <div class="sub">Upload an annual or monthly QA report. Get failed results, missing tests, math errors, loose tolerances and records issues, then export a PDF review.</div>
   </div>
