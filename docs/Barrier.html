@@ -31,6 +31,9 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--s
 .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 20px 48px; }
 h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1.15; margin: 0 0 8px; }
 .lede { color: var(--muted); max-width: 72ch; margin: 0 0 24px; }
+.back { display: inline-block; color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 600; margin-bottom: 8px; }
+.back:hover { color: var(--ink); text-decoration: underline; }
+@media print { .back { display: none; } }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 22px; align-items: start; }
 @media (max-width: 880px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; margin-bottom: 22px; }
@@ -96,6 +99,7 @@ sup, sub { line-height: 0; }
 </head>
 <body>
 <div class="wrap">
+  <a class="back" href="index.html">← All tools</a>
   <h1>Linac barrier thickness calculator</h1>
   <p class="lede">Primary and secondary barrier thickness for megavoltage treatment rooms using the NCRP Report No. 151 method, with automatic iteration of the distance to the protected point. Results update as you type.</p>
 
