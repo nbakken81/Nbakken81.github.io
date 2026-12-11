@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Photoelectric Scattering Animation</title>
-<meta name="description" content="Slow, step-by-step animation of the photoelectric effect: an incident photon is absorbed by a K-shell electron, the photoelectron is ejected, an L-shell electron fills the vacancy and a characteristic x-ray leaves with a longer wavelength. Play, pause, scrub or jump to each step, and change the target element and photon energy. Drawn as a simplified Bohr atom on a navy panel with energy readouts.">
+<meta name="description" content="Slow, step-by-step animations of the photoelectric effect and Compton scattering. Photoelectric: an incident photon is absorbed by a K-shell electron, the photoelectron is ejected, an L-shell electron fills the vacancy and a characteristic x-ray leaves with a longer wavelength. Play, pause, scrub or jump to each step, and change the target element and photon energy. Drawn as a simplified Bohr atom on a navy panel with energy readouts.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -41,8 +41,20 @@ button,select,input{font:inherit}
 <header class="site"><div>
   <a class="back" href="index.html">← All tools</a>
   <h1>Photoelectric Scattering Animation</h1>
-  <p class="lede">A photon is absorbed by an inner-shell electron, which is ejected. An outer electron fills the vacancy, and the energy difference leaves as a characteristic x-ray.</p>
+  <p class="lede">Step-by-step animations of two photon interactions: the photoelectric effect and Compton scattering. Change the target and photon energy to see how the energies and wavelengths change.</p>
 </div></header>
+<style>
+.jump{display:flex;flex-wrap:wrap;gap:8px}
+.jump a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--pan);color:var(--ink);text-decoration:none;font-weight:500}
+.jump a:hover{border-color:var(--mut)}
+.sec{border-top:1px solid var(--line);padding-bottom:0}
+.sec .big{font-size:clamp(26px,3vw,34px);letter-spacing:-.02em;line-height:1.1;margin:0 0 6px}
+</style>
+<nav class="band jump" aria-label="Animations" style="padding-bottom:0"><a href="#photoelectric">Photoelectric effect</a><a href="#compton">Compton scattering</a></nav>
+<section class="band sec" id="photoelectric" style="border-top:0">
+  <h2 class="big">Photoelectric effect</h2>
+  <p class="lede">A photon is absorbed by an inner-shell electron, which is ejected. An outer electron fills the vacancy, and the energy difference leaves as a characteristic x-ray.</p>
+</section>
 
 <style>
 .main{display:grid;gap:24px}
@@ -118,7 +130,7 @@ aside{display:grid;gap:22px}
       </ol>
     </div>
     <div class="pick">
-      <label>Target element<select id="elem"><option value="Mo">Molybdenum (Mo)</option><option value="I">Iodine (I)</option><option value="W" selected>Tungsten (W)</option><option value="Pb">Lead (Pb)</option></select></label>
+      <label>Target element<select id="elem"><option value="Cu">Copper (Cu)</option><option value="Mo">Molybdenum (Mo)</option><option value="Rh">Rhodium (Rh)</option><option value="I">Iodine (I)</option><option value="W" selected>Tungsten (W)</option><option value="Pb">Lead (Pb)</option></select></label>
       <label>Photon energy <span class="v" id="ev">100 keV</span><input id="energy" type="range" min="70" max="150" step="1" value="100"></label>
     </div>
     <div class="nums" id="nums"></div>
@@ -146,9 +158,82 @@ aside{display:grid;gap:22px}
   </div>
 </section>
 
+<style>
+.sec{border-top:1px solid var(--line);padding-bottom:0}
+.sec .big{font-size:clamp(26px,3vw,34px);letter-spacing:-.02em;line-height:1.1;margin:0 0 6px}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{min-height:36px;padding:0 10px;font-size:14px}
+.tnote{font-size:14px;color:var(--mut);margin:0}
+.kn{position:relative;height:260px;background:var(--navy);border-radius:10px}
+.kn>svg{position:absolute;inset:0;width:100%;height:100%}
+.kn text{font:14px "IBM Plex Sans",system-ui,sans-serif;fill:#e4e9f2;paint-order:stroke;stroke:#1B2A4A;stroke-width:4px}
+.knl{font-size:14px;color:var(--mut);margin:8px 0 0}
+.nums.c3 .card{opacity:1}
+</style>
+<section class="band sec" id="compton">
+  <h2 class="big">Compton scattering</h2>
+  <p class="lede">A photon collides with a loosely bound outer-shell electron. The photon scatters with less energy and a longer wavelength, and the electron recoils with the difference.</p>
+</section>
+<div class="band main">
+  <section>
+    <div class="fig" id="cfig"><svg role="img" aria-label="Animated Compton scattering of a photon by an outer-shell electron"></svg></div>
+    <p class="cap" id="ccap" aria-live="polite"></p>
+    <div class="ctl">
+      <button class="btn on" id="cplay" type="button">Pause</button>
+      <button class="btn" id="crestart" type="button">Restart</button>
+      <div class="seg" role="group" aria-label="Speed">
+        <button class="btn" type="button" data-cs="0.5">0.5×</button>
+        <button class="btn on" type="button" data-cs="1">1×</button>
+      </div>
+      <label class="scrub"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Time</span><input id="cscrub" type="range" min="0" max="15" step="0.05" value="0"><output id="cclock">0.0 s</output></label>
+    </div>
+  </section>
+  <aside>
+    <div>
+      <h2>Sequence</h2>
+      <ol class="steps" id="csteps">
+        <li><button type="button" data-i="0"><span class="n">1</span><span>Photon approaches an outer-shell electron</span></button></li>
+        <li><button type="button" data-i="1"><span class="n">2</span><span>Photon collides with the electron</span></button></li>
+        <li><button type="button" data-i="2"><span class="n">3</span><span>Scattered photon and recoil electron leave</span></button></li>
+        <li><button type="button" data-i="3"><span class="n">4</span><span>Energy is shared between them</span></button></li>
+      </ol>
+    </div>
+    <div class="pick">
+      <label>Target<select id="celem">
+        <option value="H">Hydrogen (H)</option><option value="C">Carbon (C)</option><option value="Al">Aluminum (Al)</option><option value="Cu">Copper (Cu)</option><option value="Mo">Molybdenum (Mo)</option><option value="Rh">Rhodium (Rh)</option><option value="I">Iodine (I)</option><option value="W" selected>Tungsten (W)</option><option value="Pb">Lead (Pb)</option>
+      </select></label>
+      <label>Scattering angle θ <span class="v" id="cav">60°</span><input id="cang" type="range" min="0" max="180" step="1" value="60"></label>
+      <label style="grid-column:1/-1">Photon energy <span class="v" id="cev">662 keV</span><input id="cen" type="range" min="0" max="1000" step="1" value="625"></label>
+    </div>
+    <div class="presets" id="cpre">
+      <button class="btn" type="button" data-e="30">30 keV</button>
+      <button class="btn" type="button" data-e="140.5">Tc-99m 140 keV</button>
+      <button class="btn" type="button" data-e="511">PET 511 keV</button>
+      <button class="btn" type="button" data-e="661.7">Cs-137 662 keV</button>
+      <button class="btn" type="button" data-e="1250">Co-60 1.25 MeV</button>
+      <button class="btn" type="button" data-e="6000">6 MeV</button>
+    </div>
+    <p class="tnote" id="ctgt"></p>
+    <div class="nums c3" id="cnums"></div>
+  </aside>
+</div>
+<section class="band lower">
+  <div>
+    <h2>Where the scattered photon goes (Klein–Nishina)</h2>
+    <div class="kn" id="kn"><svg aria-label="Polar plot of the Klein-Nishina angular distribution for the chosen photon energy"></svg></div>
+    <p class="knl" id="knl"></p>
+  </div>
+  <div>
+    <h2>Notes</h2>
+    <p class="note">The electron is treated as free and at rest. Its outer-shell binding, a few eV, is negligible at these photon energies, so the energies and angles barely depend on the target.</p>
+    <p class="note">What the target changes is the number of electrons per gram (Z/A × N<sub>A</sub>). Hydrogen has about twice as many as other elements, and lead about 20% fewer than carbon, so Compton attenuation per gram is nearly the same for all materials except hydrogen-rich ones.</p>
+    <p class="note">E′ = E / [1 + (E/m<sub>e</sub>c²)(1 − cos θ)], with m<sub>e</sub>c² = 511 keV. cot φ = (1 + E/m<sub>e</sub>c²) tan(θ/2). Drawn wavelengths are to scale up to a 4× change; larger changes are drawn at 4×.</p>
+  </div>
+</section>
+
 <script>
 {
-const EL={Mo:{n:'molybdenum',s:'Mo',K:20.000,L:2.520,w:0.76,e:30},I:{n:'iodine',s:'I',K:33.169,L:4.557,w:0.88,e:50},W:{n:'tungsten',s:'W',K:69.525,L:10.207,w:0.95,e:100},Pb:{n:'lead',s:'Pb',K:88.005,L:13.035,w:0.96,e:120}};
+const EL={Cu:{n:'copper',s:'Cu',K:8.979,L:0.933,w:0.44,e:15},Mo:{n:'molybdenum',s:'Mo',K:20.000,L:2.520,w:0.76,e:30},Rh:{n:'rhodium',s:'Rh',K:23.220,L:3.004,w:0.81,e:30},I:{n:'iodine',s:'I',K:33.169,L:4.557,w:0.88,e:50},W:{n:'tungsten',s:'W',K:69.525,L:10.207,w:0.95,e:100},Pb:{n:'lead',s:'Pb',K:88.005,L:13.035,w:0.96,e:120}};
 const S=[0,4.2,5.4,9.2,12.6,17.2],END=20,FILL0=10,FILL1=12;
 let el='W',E=100,t=0,speed=1,playing=true,last=null,g=null,R={};
 const $=id=>document.getElementById(id);
@@ -269,5 +354,148 @@ if(matchMedia('(prefers-reduced-motion: reduce)').matches){setPlay(false);t=13.4
 setEl('W');raf=requestAnimationFrame(frame);
 }
 </script>
+<script>
+{
+const ME=510.999,HC=1239.84,LC=2.42631,NA=6.02214;
+const TG={H:{n:'hydrogen',s:'H',z:1,a:1.008,sh:'K',v:1,ip:13.6},C:{n:'carbon',s:'C',z:6,a:12.011,sh:'L',v:4,ip:11.3},Al:{n:'aluminum',s:'Al',z:13,a:26.982,sh:'M',v:3,ip:6.0},Cu:{n:'copper',s:'Cu',z:29,a:63.546,sh:'N',v:1,ip:7.7},Mo:{n:'molybdenum',s:'Mo',z:42,a:95.95,sh:'O',v:1,ip:7.1},Rh:{n:'rhodium',s:'Rh',z:45,a:102.906,sh:'O',v:1,ip:7.5},I:{n:'iodine',s:'I',z:53,a:126.904,sh:'O',v:7,ip:10.5},W:{n:'tungsten',s:'W',z:74,a:183.84,sh:'P',v:2,ip:7.9},Pb:{n:'lead',s:'Pb',z:82,a:207.2,sh:'P',v:4,ip:7.4}};
+const S=[0,4.2,5.4,10.5],END=15;
+let tg='W',E=661.7,th=60,t=0,speed=1,playing=true,last=null,g=null,R={};
+const $=id=>document.getElementById(id);
+const fig=$('cfig'),svg=fig.querySelector('svg'),kn=$('kn'),ksvg=kn.querySelector('svg');
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),rad=a=>a*Math.PI/180,deg=a=>a*180/Math.PI;
+const fE=e=>e>=1000?(e/1000).toFixed(e>=10000?1:2)+' MeV':(e>=100?Math.round(e):e.toFixed(1))+' keV';
+const fL=x=>x<1?x.toFixed(3):x<10?x.toFixed(2):x.toFixed(1);
+const KN=(P,a)=>0.5*P*P*(P+1/P-Math.sin(a)**2);
+function phys(){
+  const a=E/ME,c=Math.cos(rad(th)),P=1/(1+a*(1-c)),Ep=E*P;
+  const phi=th<0.5?90:deg(Math.atan(1/((1+a)*Math.tan(rad(th)/2))));
+  return{a,P,Ep,Te:E-Ep,phi,dl:LC*(1-c),lin:HC/E,lout:HC/Ep,edge:E*2*a/(1+2*a),back:E/(1+2*a),f:KN(P,rad(th))};
+}
+function wave(O,u,h,lam,len,amp,dmin,dmax){
+  const px=-u.y,py=u.x,p=[];
+  for(let s=0;s<=len;s+=1.5){const d=h-s;if(d<dmin||d>dmax)continue;const e=Math.sin(Math.PI*s/len)**0.7,y=amp*e*Math.sin(2*Math.PI*s/lam);p.push((O.x+u.x*d+px*y).toFixed(1)+','+(O.y+u.y*d+py*y).toFixed(1))}
+  return p.length>1?'M'+p.join('L'):'';
+}
+function arrow(O,u,h){const px=-u.y,py=u.x,tx=O.x+u.x*(h+7),ty=O.y+u.y*(h+7),bx=O.x+u.x*(h-4),by=O.y+u.y*(h-4);return `${tx},${ty} ${bx+px*5},${by+py*5} ${bx-px*5},${by-py*5}`}
+function edge(p,u,mg){const W=g.W,H=g.H;let a=1e9;if(u.x>1e-6)a=Math.min(a,(W-mg-p.x)/u.x);if(u.x<-1e-6)a=Math.min(a,(mg-p.x)/u.x);if(u.y>1e-6)a=Math.min(a,(H-mg-p.y)/u.y);if(u.y<-1e-6)a=Math.min(a,(mg-p.y)/u.y);return Math.max(0,a)}
+const show=(n,v)=>n.setAttribute('opacity',typeof v==='number'?v:(v?1:0));
+const at=(n,o)=>{for(const k in o)n.setAttribute(k,o[k])};
+function build(){
+  const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
+  const m=Math.min(W,H),ro=m*0.2,C={x:W*0.5,y:H*0.38},A={x:C.x,y:C.y+ro},d=TG[tg];
+  const er=Math.max(4.5,ro*0.075),lam=Math.max(11,m*0.045),amp=Math.max(6,m*0.03);
+  g={W,H,m,ro,C,A,er,lam,amp};
+  const rings=d.z===1?[ro]:d.z<=10?[ro*0.5,ro]:[ro*0.36,ro*0.66,ro];
+  let s=`<line id="ref" class="guide" x1="${C.x}" y1="${C.y}" x2="${C.x+Math.min(130,W-C.x-16)}" y2="${C.y}"/>`;
+  rings.forEach(r=>s+=`<circle class="shell" cx="${A.x}" cy="${A.y}" r="${r}"/>`);
+  const dot=(r,a)=>`<circle class="el" cx="${A.x+r*Math.cos(rad(a))}" cy="${A.y-r*Math.sin(rad(a))}" r="${er}"/>`;
+  if(rings.length>1){s+=dot(rings[0],0)+dot(rings[0],180)}
+  if(rings.length>2){for(let k=0;k<8;k++)s+=dot(rings[1],22.5+45*k)}
+  for(let k=1;k<d.v;k++)s+=dot(ro,90+360*k/d.v);
+  const nr=Math.max(10,ro*0.2);
+  s+=`<circle cx="${A.x}" cy="${A.y}" r="${nr}" fill="#E8A33D"/><text class="sym" x="${A.x}" y="${A.y+5}" text-anchor="middle">${d.s}</text>`;
+  s+=`<text x="${A.x-ro-8}" y="${A.y+5}" text-anchor="end">${d.sh} shell${rings.length>2?' (outer)':''}</text>`;
+  s+=`<circle id="vac" class="vac" cx="${C.x}" cy="${C.y}" r="${er+1}"/>`;
+  s+=`<path id="ta" fill="none" stroke="#8fd3ff" stroke-width="1.5"/><text id="tal"></text><path id="pa" fill="none" stroke="#fff" stroke-width="1.5"/><text id="pal"></text>`;
+  s+=`<line id="tr" class="trail" x1="${C.x}" y1="${C.y}"/><circle id="fl" fill="none" stroke="#fff" stroke-width="2"/>`;
+  s+=`<path id="ph" class="ph"/><polygon id="pha" fill="#E8A33D"/><text id="phl" text-anchor="middle"></text>`;
+  s+=`<path id="sp" class="xr"/><polygon id="spa" fill="#8fd3ff"/><text id="spl"></text>`;
+  s+=`<circle id="el" class="el" r="${er}"/><text id="ell"></text>`;
+  svg.innerHTML=s;R={};svg.querySelectorAll('[id]').forEach(n=>R[n.id]=n);
+  update();
+}
+function place(n,txt,x,y,anchor){
+  const w=txt.length*7.4,W=g.W;n.textContent=txt;
+  let a=anchor;if(a==='start'&&x+w>W-8){x=W-8;a='end'}if(a==='end'&&x-w<8){x=8;a='start'}if(a==='middle')x=cl(x,w/2+8,W-w/2-8);
+  at(n,{x,y:cl(y,18,g.H-8),'text-anchor':a});
+}
+function arc(r,a0,a1,sweep){const {C}=g;return `M${C.x+r*Math.cos(a0)},${C.y-r*Math.sin(a0)}A${r},${r} 0 0 ${sweep} ${C.x+r*Math.cos(a1)},${C.y-r*Math.sin(a1)}`}
+function update(){
+  if(!g)return;
+  const {W,C,er,lam,amp}=g,p=phys(),d=TG[tg];
+  const ratio=Math.min(4,E/p.Ep),lenIn=3.5*lam,lamO=lam*ratio,lenO=3.5*lamO;
+  const O={x:0,y:C.y},h0=lenIn+12,v=Math.max((C.x-h0)/3,lenIn/1.2),tA=(C.x-h0)/v;
+  const h=h0+v*t,pin=t<S[1];
+  at(R.ph,{d:pin?wave(O,{x:1,y:0},h,lam,lenIn,amp,-1e9,C.x):''});show(R.pha,pin&&h<=C.x);at(R.pha,{points:arrow(O,{x:1,y:0},h)});
+  place(R.phl,`Photon · ${fE(E)}`,Math.min(h,C.x)-lenIn/2,C.y-amp-16,'middle');show(R.phl,pin);
+  const fk=(t-tA)/(S[2]-tA);
+  if(t>=tA&&t<S[2]){at(R.fl,{cx:C.x,cy:C.y,r:er+g.ro*0.7*fk});show(R.fl,0.9*(1-fk))}else show(R.fl,0);
+  const out=t>=S[2],uP={x:Math.cos(rad(th)),y:-Math.sin(rad(th))},uE={x:Math.cos(rad(p.phi)),y:Math.sin(rad(p.phi))};
+  // scattered photon
+  const hs=v*(t-S[2]);
+  at(R.sp,{d:out?wave(C,uP,hs,lamO,lenO,amp,er+2,1e9):''});show(R.spa,out&&hs>er+2);at(R.spa,{points:arrow(C,uP,hs)});
+  const dS=cl(hs-lenO/2,er+30,edge(C,uP,40)),nx=uP.y,ny=-uP.x;
+  const sx=C.x+uP.x*dS+nx*(amp+14),sy=C.y+uP.y*dS+ny*(amp+14)+5;
+  place(R.spl,`Scattered photon · ${fE(p.Ep)}`,sx,sy,nx<-0.3?'end':nx>0.3?'start':'middle');show(R.spl,out&&hs>lenO*0.5);
+  // recoil electron
+  const moves=p.Te>E*1e-4,u=cl((t-S[2])/3.5,0,1),dE=moves?edge(C,uE,34)*(1-(1-u)**2):0;
+  const ep={x:C.x+uE.x*dE,y:C.y+uE.y*dE};
+  at(R.el,{cx:ep.x,cy:ep.y,r:(t>=tA&&t<S[2])?er*1.5:er});
+  at(R.tr,{x2:ep.x,y2:ep.y});show(R.tr,out&&moves?0.9:0);
+  const ly=(p.phi>20&&ep.y+er+20<=g.H-8)?ep.y+er+20:ep.y-er-10;place(R.ell,`Recoil electron · ${fE(p.Te)}`,ep.x,ly,'middle');show(R.ell,out&&moves&&t>=S[2]+0.4);
+  show(R.vac,out&&moves);show(R.ref,out);
+  // angle arcs
+  const arcs=t>=S[2]+1.6;
+  at(R.ta,{d:th>0.5?arc(46,0,rad(th),0):''});show(R.ta,arcs);
+  const tm=rad(th/2);place(R.tal,`θ = ${Math.round(th)}°`,C.x+66*Math.cos(tm),C.y-66*Math.sin(tm)+5,Math.cos(tm)<-0.3?'end':'start');show(R.tal,arcs);
+  at(R.pa,{d:moves?arc(30,0,-rad(p.phi),1):''});show(R.pa,arcs&&moves);
+  const pm=-rad(p.phi/2);place(R.pal,`φ = ${Math.round(p.phi)}°`,C.x+48*Math.cos(pm)+6,Math.max(C.y+22,C.y-48*Math.sin(pm)+10),'start');show(R.pal,arcs&&moves);
+  let k=0;for(let i=1;i<4;i++)if(t>=S[i])k=i;
+  document.querySelectorAll('#csteps button').forEach((b,i)=>{b.classList.toggle('now',i===k);b.classList.toggle('done',i<k)});
+  $('ccap').innerHTML=caption(k,p,d);$('cscrub').value=t;$('cclock').textContent=t.toFixed(1)+' s';
+}
+function caption(k,p,d){
+  const fl=`${fL(p.lout)} pm versus ${fL(p.lin)} pm`;
+  if(k===0)return `A <b>${fE(E)} photon</b> (λ = ${fL(p.lin)} pm) heads for a loosely bound ${d.sh}-shell electron in ${d.n}. Its binding energy, about ${d.ip} eV, is negligible, so the electron acts as if it were free.`;
+  if(k===1)return `The photon <b>collides</b> with the electron. Unlike the photoelectric effect, the photon is not absorbed: it shares its energy and momentum with the electron.`;
+  if(th<0.5)return `At θ = 0° the photon carries on undeflected with all ${fE(E)} and the electron does not recoil.`;
+  if(k===2)return `The photon scatters at <b>θ = ${Math.round(th)}°</b> with <b>${fE(p.Ep)}</b>, and the electron recoils at φ = ${Math.round(p.phi)}° with <b>${fE(p.Te)}</b>. Less energy means a longer wavelength: ${fl}.`;
+  return `Energy is conserved: ${fE(E)} = ${fE(p.Ep)} + ${fE(p.Te)}. The wavelength shift, Δλ = 2.43 pm × (1 − cos θ) = <b>${fL(p.dl)} pm</b>, depends only on the angle, not on the photon energy or the target.`;
+}
+function cards(){
+  const p=phys(),d=TG[tg],eg=(d.z/d.a*NA).toFixed(2);
+  $('cnums').innerHTML=`<div class="card p"><div class="k">Incident photon</div><div class="big">${fE(E)}</div><div class="sm">λ = ${fL(p.lin)} pm</div></div>
+  <div class="card x"><div class="k">Scattered photon</div><div class="big">${fE(p.Ep)}</div><div class="sm">λ′ = ${fL(p.lout)} pm</div></div>
+  <div class="card e"><div class="k">Recoil electron</div><div class="big">${fE(p.Te)}</div><div class="sm">φ = ${th<0.5?'—':Math.round(p.phi)+'°'}</div></div>
+  <div class="card b"><div class="k">Wavelength shift</div><div class="big">${fL(p.dl)} pm</div><div class="sm">2.43 (1 − cos θ)</div></div>
+  <div class="card b"><div class="k">Compton edge</div><div class="big">${fE(p.edge)}</div><div class="sm">most electron energy, θ = 180°</div></div>
+  <div class="card b"><div class="k">Backscatter photon</div><div class="big">${fE(p.back)}</div><div class="sm">E′ at θ = 180°</div></div>`;
+  $('cev').textContent=fE(E);$('cav').textContent=Math.round(th)+'°';
+  $('ctgt').textContent=`${d.n[0].toUpperCase()+d.n.slice(1)}: Z = ${d.z}, ${eg} × 10²³ electrons per gram. Outer ${d.sh} shell, binding about ${d.ip} eV.`;
+  document.querySelectorAll('#cpre .btn').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.e-E)<0.01));
+  drawKN();
+}
+function drawKN(){
+  const W=kn.clientWidth,H=kn.clientHeight;if(!W)return;
+  const a=E/ME,cx=W/2,cy=H/2,Rr=Math.min(W*0.44,H*0.86);
+  const curve=(fn,sgn)=>{let p=[];for(let i=0;i<=180;i+=2){const r=Rr*fn(rad(i));p.push((cx+r*Math.cos(rad(i))).toFixed(1)+','+(cy-sgn*r*Math.sin(rad(i))).toFixed(1))}return 'M'+p.join('L')};
+  const f=x=>KN(1/(1+a*(1-Math.cos(x))),x),f0=x=>(1+Math.cos(x)**2)/2,p=phys(),rr=Rr*p.f;
+  ksvg.innerHTML=`<line x1="16" y1="${cy}" x2="${W-16}" y2="${cy}" stroke="rgba(255,255,255,.25)"/>
+   <path d="${curve(f0,1)}" fill="none" stroke="rgba(255,255,255,.45)" stroke-dasharray="4 4"/><path d="${curve(f0,-1)}" fill="none" stroke="rgba(255,255,255,.45)" stroke-dasharray="4 4"/>
+   <path d="${curve(f,1)}" fill="rgba(143,211,255,.18)" stroke="#8fd3ff" stroke-width="2"/><path d="${curve(f,-1)}" fill="rgba(143,211,255,.18)" stroke="#8fd3ff" stroke-width="2"/>
+   <line x1="${cx}" y1="${cy}" x2="${cx+rr*Math.cos(rad(th))}" y2="${cy-rr*Math.sin(rad(th))}" stroke="#E8A33D" stroke-width="2"/>
+   <circle cx="${cx+rr*Math.cos(rad(th))}" cy="${cy-rr*Math.sin(rad(th))}" r="5" fill="#E8A33D"/>
+   <text x="${W-16}" y="${cy-8}" text-anchor="end">0°</text><text x="16" y="${cy-8}">180°</text>`;
+  $('knl').innerHTML=`Blue: ${fE(E)}. Dashed: low-energy limit (Thomson). At θ = ${Math.round(th)}°, the chance per unit solid angle is <b>${Math.round(p.f*100)}%</b> of straight ahead. Higher energies scatter more strongly forward.`;
+}
+const toV=e=>1000*Math.log10(e/10)/3,fromV=v=>10*1000**(v/1000);
+function frame(ts){if(last!=null&&playing){t+=(ts-last)/1000*speed;if(t>END)t=0;update()}last=ts;requestAnimationFrame(frame)}
+function setPlay(q){playing=q;const b=$('cplay');b.textContent=q?'Pause':'Play';b.classList.toggle('on',q)}
+$('cplay').addEventListener('click',()=>{if(!playing&&t>=END-0.05)t=0;setPlay(!playing)});
+$('crestart').addEventListener('click',()=>{t=0;setPlay(true);update()});
+document.querySelectorAll('[data-cs]').forEach(b=>b.addEventListener('click',()=>{speed=+b.dataset.cs;document.querySelectorAll('[data-cs]').forEach(x=>x.classList.toggle('on',x===b))}));
+$('cscrub').addEventListener('input',e=>{t=+e.target.value;setPlay(false);update()});
+document.querySelectorAll('#csteps button').forEach(b=>b.addEventListener('click',()=>{t=S[+b.dataset.i]+(b.dataset.i==='0'?0:0.05);update()}));
+$('celem').addEventListener('change',e=>{tg=e.target.value;cards();build()});
+$('cang').addEventListener('input',e=>{th=+e.target.value;cards();update()});
+$('cen').addEventListener('input',e=>{E=+fromV(+e.target.value).toPrecision(3);cards();update()});
+document.querySelectorAll('#cpre .btn').forEach(b=>b.addEventListener('click',()=>{E=+b.dataset.e;$('cen').value=toV(E);cards();update()}));
+const ro1=new ResizeObserver(()=>build());ro1.observe(fig);
+const ro2=new ResizeObserver(()=>drawKN());ro2.observe(kn);
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){setPlay(false);t=12}
+$('cen').value=toV(E);cards();requestAnimationFrame(frame);
+}
+</script>
+
 </body>
 </html>
