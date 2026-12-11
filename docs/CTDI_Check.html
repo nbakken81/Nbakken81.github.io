@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CT Dose Index Check</title>
+<meta name="description" content="CT dosimetry check: CTDI100 at each phantom position, CTDIw, CTDIvol and DLP, comparison with the scanner's displayed values, ACR reference levels, effective dose estimate (AAPM Report 96 k-factors) and SSDE (AAPM Reports 204 and 220), with Pennsylvania program checks and a PDF report.">
+<!--
+  CT Dose Index Check. Single self-contained page; no external files.
+  Sources used for constants (verify against current versions before relying on them):
+    - ACR CT accreditation CTDIvol reference levels and pass/fail criteria (ACR accreditation support, "Radiation Dosimetry: CT")
+    - AAPM Report 96 (2008) Table 3, k-factors (mSv per mGy·cm)
+    - AAPM Report 204 (2011) SSDE conversion factors; exponential fits f = a·exp(−b·D):
+        32 cm phantom a = 3.704369, b = 0.03671937; 16 cm phantom a = 1.874799, b = 0.03871313
+      (fits checked against Report 204 Tables 1D and 2D)
+    - 25 Pa. Code §§ 221.201, 221.202(a), 221.204(a), 221.205(c); 21 CFR 1020.33(b)(6), (c)(2)
+-->
+<style>
+  :root{
+    --navy:#1B2A4A; --navy2:#2A3D63; --amber:#D9A441; --amberD:#9A7420; --cream:#FAF5EA;
+    --ink:#1A1A1A; --grey:#55595F; --line:#C9CFDA; --bg:#FFFFFF; --panel:#F7F8FA;
+    --grn:#2E7D32; --grnbg:#E8F2E9; --orng:#E07B00; --orngT:#B85600; --orngbg:#FFF1DF; --red:#E00000; --redT:#C40000; --redbg:#FFE5E5;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --navy:#0F1930; --navy2:#22345A; --cream:#2A2518; --ink:#E8EAED; --grey:#A7AEB8; --line:#39414F;
+           --bg:#121722; --panel:#1A2030; --amber:#E0B35C; --amberD:#E0B35C;
+           --grn:#7BC47F; --grnbg:#172B1A; --orngT:#FFB15C; --orngbg:#3A2608; --redT:#FF6B6B; --redbg:#3D1010; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column;min-height:100vh}
+  header{background:var(--navy);color:#fff;padding:16px 24px 14px;border-bottom:4px solid var(--amber)}
+  .wrap{max-width:1120px;margin:0 auto}
+  .back{display:inline-block;color:var(--amber);text-decoration:none;font-size:13.5px;font-weight:600;margin-bottom:6px}
+  .back:hover{text-decoration:underline}
+  header h1{margin:0;font-size:24px;line-height:1.25}
+  header p{margin:5px 0 0;color:#C6CDD8;font-size:14px}
+  main{flex:1;padding:18px 24px 34px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:16px}
+  .card h2{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .card h2 .n{background:var(--navy2);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+  .card h2 .chip{margin-left:auto}
+  .hint{font-size:12.5px;color:var(--grey);margin:2px 0 8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 12px}
+  .f{display:flex;flex-direction:column;justify-content:flex-end}
+  .f label{font-size:11.5px;font-weight:600;color:var(--grey);margin-bottom:2px;line-height:1.3}
+  .f.wide{grid-column:span 2}
+  input,select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:14px;background:var(--bg);color:var(--ink)}
+  input:focus,select:focus{outline:2px solid var(--amber);border-color:var(--amber)}
+  input[readonly]{background:var(--cream);color:var(--grey)}
+  button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--navy);background:var(--bg);color:var(--ink);padding:6px 12px;font-weight:600}
+  @media (prefers-color-scheme: dark){ button{border-color:#5A6B8F} }
+  button.amb{background:var(--amber);border-color:var(--amber);color:#1b1b1b}
+  button.sm{padding:2px 8px;font-size:12.5px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+  .tw{overflow-x:auto}
+  table.t{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+  table.t th{background:var(--navy);color:#fff;text-align:left;font-weight:600;padding:5px 6px;font-size:12px;white-space:nowrap}
+  table.t td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:middle}
+  table.t td input{padding:4px 6px;font-size:13.5px;min-width:74px}
+  table.t td.num{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13px;white-space:nowrap;text-align:right}
+  table.t tr.sum td{font-weight:700;background:var(--cream)}
+  .chip{display:inline-block;font-size:12px;font-weight:700;border-radius:12px;padding:2px 10px;white-space:nowrap}
+  .c-ok{background:var(--grn);color:#fff} .c-near{background:var(--orng);color:#fff} .c-fail{background:var(--red);color:#fff} .c-na{background:var(--cream);color:var(--grey)}
+  .t-ok{color:var(--grn);font-weight:700} .t-near{color:var(--orngT);font-weight:700} .t-fail{color:var(--redT);font-weight:700}
+  .bigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:10px}
+  .big{border:2px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
+  .big .l{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--grey)}
+  .big .v{font-size:25px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+  .big .v small{font-size:14px;font-weight:600;color:var(--grey)}
+  .big .d{font-size:12.5px;color:var(--grey);margin-top:2px}
+  .big.ok{border-color:var(--grn);background:var(--grnbg)} .big.ok .v{color:var(--grn)}
+  .big.near{border-color:var(--orng);background:var(--orngbg)} .big.near .v{color:var(--orngT)}
+  .big.fail{border-color:var(--red);background:var(--redbg)} .big.fail .v{color:var(--redT)}
+  .msg{margin-top:8px;border-radius:7px;padding:7px 10px;font-size:13px;border:1px solid var(--line);background:var(--cream)}
+  .msg.warn{background:var(--orngbg);border-color:var(--orng);color:var(--orngT)}
+  .msg:empty{display:none}
+  #summary ul{margin:6px 0 0;padding-left:20px} #summary li{margin:3px 0}
+  .muted{color:var(--grey)}
+  .cites{margin-top:10px;border:2px solid var(--red);background:var(--redbg);border-radius:8px;padding:8px 12px;font-size:13px}
+  .cites .h{font-weight:700;color:var(--redT);margin-bottom:4px}
+  .cites ul{margin:0;padding-left:18px} .cites li{margin:2px 0} .cites b{white-space:nowrap}
+  .cites .nt{color:var(--ink);margin-top:4px}
+  .cites.info{border-color:var(--line);background:var(--cream)} .cites.info .h{color:var(--ink)}
+  .cites:empty{display:none}
+  a.reg{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+  a.reg:hover{color:var(--amberD)}
+  a.reg::after{content:"↗";font-size:.8em;margin-left:1px;text-decoration:none;display:inline-block}
+  .eq{font-family:Georgia,"Times New Roman",serif;font-style:italic;color:var(--ink)}
+  .crit{font-size:13px;margin:0;padding-left:18px} .crit li{margin:3px 0}
+  .crit a{color:var(--navy2)} @media (prefers-color-scheme: dark){ .crit a{color:#C9D6F0} }
+  h3.sub{font-size:13.5px;margin:14px 0 4px;color:var(--ink);border-bottom:1px solid var(--line);padding-bottom:3px}
+  .hidden{display:none!important}
+  footer{border-top:4px solid var(--amber);background:var(--navy);color:#C6CDD8;padding:14px 24px;font-size:13px}
+  footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  footer a{color:#C6CDD8} footer .copy{color:#fff}
+  @media (max-width:820px){ .f.wide{grid-column:span 1} }
+  #report{display:none}
+  @media print{
+    @page{size:letter;margin:0.45in}
+    body{background:#fff!important;color:#1A1A1A!important;font-size:10.5px}
+    body > header, body > main, body > footer{display:none!important}
+    #report{display:block}
+    .rp-band{background:#1B2A4A!important;color:#fff;padding:12px 14px;border-bottom:4px solid #D9A441;display:flex;justify-content:space-between;align-items:flex-end;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .rp-t{font-size:19px;font-weight:700} .rp-s{font-size:10.5px;color:#D9DEEA;margin-top:3px} .rp-tag{font-size:9px;font-weight:700;letter-spacing:1.4px;color:#D9A441}
+    .rp-glance{background:#F3ECDC!important;border-left:4px solid #D9A441;padding:8px 10px;margin:10px 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .rp-h{font-size:13.5px;color:#1B2A4A;margin:14px 0 6px;break-after:avoid}
+    table.rp{width:100%;border-collapse:collapse;font-size:9.5px}
+    table.rp th{background:#1B2A4A!important;color:#fff;text-align:left;padding:4px 5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    table.rp td{border-top:1px solid #D8D0BE;padding:4px 5px;vertical-align:top}
+    table.rp td.num{text-align:right;font-family:Consolas,Menlo,monospace;white-space:nowrap}
+    table.rp tr{break-inside:avoid}
+    table.rp tr:nth-child(even) td{background:#FBF7EE!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .rp-reg{margin-bottom:4px} .rp-reg a{color:#1B2A4A} .rp-url{font-size:8px;color:#5E6470;word-break:break-all}
+    .chip{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .rp-notes{font-size:9.5px;color:#5E6470;padding-left:16px} .rp-foot{margin-top:10px;font-size:9px;color:#5E6470;border-top:1px solid #D8D0BE;padding-top:4px}
+    .rp-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="back" href="./">← All tools</a>
+  <h1>CT Dose Index Check</h1>
+  <p>CTDI<sub>100</sub>, CTDI<sub>w</sub>, CTDI<sub>vol</sub> and DLP from phantom measurements, compared with the scanner’s displayed values and ACR reference levels, with effective dose and SSDE estimates, Pennsylvania program checks and a PDF report.</p>
+</div></header>
+
+<main><div class="wrap">
+
+  <section class="card">
+    <h2>Unit and measurement setup</h2>
+    <div class="grid">
+      <div class="f wide"><label for="u_name">Facility / unit</label><input id="u_name" placeholder="optional"></div>
+      <div class="f"><label for="u_date">Survey date</label><input id="u_date" type="date"></div>
+      <div class="f"><label for="u_make">Make (manufacturer)</label><input id="u_make" placeholder="e.g. GE"></div>
+      <div class="f"><label for="u_model">Model</label><input id="u_model" placeholder="e.g. Revolution"></div>
+      <div class="f"><label for="u_sn">Unit serial number</label><input id="u_sn"></div>
+      <div class="f wide"><label for="pr">Protocol evaluated</label><select id="pr">
+        <option value="ahead">Adult head</option><option value="aabd">Adult abdomen (70 kg)</option>
+        <option value="phead">Pediatric head (1 year)</option><option value="pabd">Pediatric abdomen (5 years, 40–50 lb)</option>
+        <option value="perf">Brain perfusion</option><option value="other">Other protocol</option></select></div>
+      <div class="f"><label for="pr_name">Protocol name at scanner</label><input id="pr_name" placeholder="optional"></div>
+      <div class="f"><label for="ph">CTDI phantom</label><select id="ph"><option value="16">16 cm (head)</option><option value="32">32 cm (body)</option></select></div>
+    </div>
+    <h3 class="sub">Dosimeter</h3>
+    <div class="grid">
+      <div class="f"><label for="d_len">Chamber active length (mm)</label><input id="d_len" type="number" step="any" inputmode="decimal" value="100"></div>
+      <div class="f wide"><label for="d_u">Reading units</label><select id="d_u">
+        <option value="mGycm">mGy·cm (dose-length product)</option><option value="mGy">mGy (average over chamber length)</option>
+        <option value="Rcm">R·cm (exposure-length product)</option><option value="R">R (average over chamber length)</option></select></div>
+      <div class="f"><label for="d_cf">Correction factor</label><input id="d_cf" type="number" step="any" inputmode="decimal" placeholder="1.000" title="Chamber calibration factor × temperature–pressure correction, if the meter does not already apply them"></div>
+      <div class="f"><label for="d_cal">Dosimeter calibration date</label><input id="d_cal" type="date"></div>
+    </div>
+    <div class="hint">Readings in R are converted at 8.76 mGy air kerma per R. Enter a correction factor only if the meter does not already apply the chamber calibration and temperature–pressure correction.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">1</span>Measurement technique (axial)</h2>
+    <div class="hint">The technique used for the phantom measurement. Measure axially at the protocol kVp and beam collimation (N × T); a different mAs is scaled to the protocol in section 3.</div>
+    <div class="grid">
+      <div class="f"><label for="m_kv">kVp</label><input id="m_kv" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="m_ma">mA</label><input id="m_ma" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="m_t">Rotation time (s)</label><input id="m_t" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="m_mas">mAs per rotation</label><input id="m_mas" type="number" step="any" inputmode="decimal" placeholder="mA × time"></div>
+      <div class="f"><label for="m_n">N: number of data channels</label><input id="m_n" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="m_tt">T: width per channel (mm)</label><input id="m_tt" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="m_nt">N × T, beam collimation (mm)</label><input id="m_nt" readonly tabindex="-1"></div>
+      <div class="f"><label for="m_rot">Rotations per reading</label><input id="m_rot" type="number" step="1" inputmode="numeric" value="1"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">2</span><span>Chamber readings and CTDI<sub>w</sub></span> <span class="chip c-na" id="ch2">enter readings</span></h2>
+    <div class="hint"><span class="eq">CTDI<sub>100</sub> = (reading × correction factor) ÷ (N × T)</span>, per rotation, with the reading as dose × length over the 100 mm chamber. <span class="eq">CTDI<sub>w</sub> = ⅓ CTDI<sub>100,center</sub> + ⅔ CTDI<sub>100,periphery</sub></span> (25 Pa. Code § 221.201, definitions). Enter up to three readings per position; they are averaged.</div>
+    <div class="tw"><table class="t" id="rdT">
+      <thead><tr><th>Position</th><th>Reading 1</th><th>Reading 2</th><th>Reading 3</th><th style="text-align:right">Mean</th><th style="text-align:right">CTDI<sub>100</sub> (mGy)</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div class="bigs">
+      <div class="big" id="bxW"><div class="l">CTDI<sub>w</sub></div><div class="v" id="vW">–</div><div class="d" id="dW">needs the center and at least one peripheral reading, and N × T</div></div>
+    </div>
+    <div class="msg warn" id="mW"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">3</span><span>Clinical protocol: CTDI<sub>vol</sub> and DLP</span> <span class="chip c-na" id="ch3">not checked</span></h2>
+    <div class="hint"><span class="eq">CTDI<sub>vol</sub> = CTDI<sub>w</sub> ÷ pitch</span> (25 Pa. Code § 221.201: CTDI<sub>vol</sub> = N·T·CTDI<sub>w</sub> ÷ I), with CTDI<sub>w</sub> scaled by protocol mAs ÷ measured mAs. <span class="eq">DLP = CTDI<sub>vol</sub> × scan length</span>. ACR does not score the displayed-versus-measured difference but says it should be less than 20%; the facility’s tolerance is set by the QMP under 25 Pa. Code § 221.204(a)(2).</div>
+    <div class="grid">
+      <div class="f"><label for="p_mode">Scan mode</label><select id="p_mode"><option value="hel">Helical</option><option value="ax">Axial</option></select></div>
+      <div class="f" id="fPitch"><label for="p_pitch">Pitch</label><input id="p_pitch" type="number" step="any" inputmode="decimal"></div>
+      <div class="f hidden" id="fInc"><label for="p_inc">Table increment per scan, I (mm)</label><input id="p_inc" type="number" step="any" inputmode="decimal" placeholder="= N × T if contiguous"></div>
+      <div class="f wide"><label for="p_mast">Protocol mAs is</label><select id="p_mast"><option value="rot">mAs per rotation</option><option value="eff">Effective mAs (mAs per rotation ÷ pitch)</option></select></div>
+      <div class="f"><label for="p_mas">Protocol mAs</label><input id="p_mas" type="number" step="any" inputmode="decimal" placeholder="blank = as measured"></div>
+      <div class="f"><label for="p_len">Scan length (cm)</label><input id="p_len" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="p_dv">Displayed CTDI<sub>vol</sub> (mGy)</label><input id="p_dv" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="p_dd">Displayed DLP (mGy·cm)</label><input id="p_dd" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="p_tol">Tolerance, displayed vs measured (± %)</label><input id="p_tol" type="number" step="any" inputmode="decimal" value="20"></div>
+    </div>
+    <div class="bigs">
+      <div class="big" id="bxV"><div class="l">CTDI<sub>vol</sub>, measured</div><div class="v" id="vV">–</div><div class="d" id="dV"></div></div>
+      <div class="big" id="bxD"><div class="l">DLP, measured</div><div class="v" id="vD">–</div><div class="d" id="dD"></div></div>
+      <div class="big" id="bxA"><div class="l">ACR CTDI<sub>vol</sub> criteria</div><div class="v" id="vA">–</div><div class="d" id="dA"></div></div>
+    </div>
+    <div class="msg warn" id="mV"></div>
+    <div class="cites" id="cV"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">4</span>Estimated effective dose (k-factor)</h2>
+    <div class="hint"><span class="eq">E ≈ k × DLP</span>, with k from AAPM Report 96, Table 3, for a standard-sized patient. An estimate for comparing protocols, not a patient’s dose or risk; uncertainty is large (often quoted at ±40% or more), and the factors use ICRP 60 tissue weights.</div>
+    <div class="grid">
+      <div class="f wide"><label for="k_reg">Body region</label><select id="k_reg">
+        <option value="hn">Head and neck</option><option value="head">Head</option><option value="neck">Neck</option>
+        <option value="chest">Chest</option><option value="abd">Abdomen and pelvis</option><option value="trunk">Trunk</option></select></div>
+      <div class="f"><label for="k_age">Age</label><select id="k_age"><option value="0">0 years (newborn)</option><option value="1">1 year</option><option value="5">5 years</option><option value="10">10 years</option><option value="adult">Adult</option></select></div>
+      <div class="f"><label for="k_src">DLP used</label><select id="k_src"><option value="meas">Measured</option><option value="disp">Displayed</option></select></div>
+      <div class="f"><label for="k_k">k (mSv per mGy·cm)</label><input id="k_k" readonly tabindex="-1"></div>
+    </div>
+    <div class="bigs"><div class="big" id="bxE"><div class="l">Effective dose, estimated</div><div class="v" id="vE">–</div><div class="d" id="dE"></div></div></div>
+    <div class="msg warn" id="mE"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">5</span>Size-specific dose estimate (SSDE)</h2>
+    <div class="hint"><span class="eq">SSDE = f × CTDI<sub>vol</sub></span>, with f for the phantom used, from the AAPM Report 204 fits (f = 3.704369·e<sup>−0.03671937·D</sup> for 32 cm; 1.874799·e<sup>−0.03871313·D</sup> for 16 cm). Use the effective diameter √(AP × LAT) (Report 204) or the water-equivalent diameter D<sub>w</sub> (Report 220). For body (abdomen and chest) scans only; not for head scans.</div>
+    <div class="grid">
+      <div class="f wide"><label for="s_m">Patient size from</label><select id="s_m"><option value="ap">AP and lateral dimensions (effective diameter)</option><option value="dw">Water-equivalent diameter, D<sub>w</sub></option></select></div>
+      <div class="f s-ap"><label for="s_ap">AP (cm)</label><input id="s_ap" type="number" step="any" inputmode="decimal"></div>
+      <div class="f s-ap"><label for="s_lat">Lateral (cm)</label><input id="s_lat" type="number" step="any" inputmode="decimal"></div>
+      <div class="f s-dw hidden"><label for="s_dw">D<sub>w</sub> (cm)</label><input id="s_dw" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label>&nbsp;</label><button class="sm" id="s_acr" type="button" title="ACR asks for SSDE at 35 cm (adult abdomen) and 18.5 cm (pediatric abdomen) water-equivalent diameter">Use ACR reference size</button></div>
+    </div>
+    <div class="bigs"><div class="big" id="bxS"><div class="l">SSDE</div><div class="v" id="vS">–</div><div class="d" id="dS"></div></div></div>
+    <div class="msg warn" id="mS"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">6</span>Pennsylvania program checks <span class="chip c-na" id="ch6">not checked</span></h2>
+    <div class="hint">25 Pa. Code § 221.202(a): accreditation within 1 year of first patient use. § 221.204(a)(3): performance evaluation by a QMP at intervals not to exceed 14 months. § 221.204(a)(6): dosimetry system calibrated within the preceding 2 years. § 221.204(a)(4)(x): QMP review of the dose for listed clinical protocols, if performed. Radiation oncology CT simulators (§ 221.61(b)) and onboard CBCT imaging (§ 221.64(c)) do not need accreditation; choose them under Accreditation.</div>
+    <div class="grid">
+      <div class="f wide"><label for="g_acc">Accreditation</label><select id="g_acc"><option value="">not checked</option><option value="yes">Accredited (ACR, IAC or other recognized body)</option><option value="new">Not yet; less than 1 year since first patient use</option><option value="no">Not accredited, more than 1 year since first patient use</option><option value="ctsim">Not required: CT simulator (therapy only)</option><option value="obi">Not required: therapy onboard imaging (CBCT)</option></select></div>
+      <div class="f"><label for="g_qmp">Previous QMP evaluation date</label><input id="g_qmp" type="date"></div>
+    </div>
+    <div class="tw"><table class="t" id="rvT"><thead><tr><th>Protocol under § 221.204(a)(4)(x)</th><th>Reviewed by the QMP (protocol, acquisition and reconstruction parameters, dose)?</th></tr></thead><tbody></tbody></table></div>
+    <div class="msg" id="m6"></div>
+    <div class="cites" id="c6"></div>
+  </section>
+
+  <section class="card" id="summary"></section>
+  <div class="btns" style="margin-top:-6px"><button class="amb" id="copyBtn">Copy summary</button><button id="printBtn">Create PDF report</button><button id="exBtn">Load example data</button><button id="clearBtn" style="margin-left:auto">Clear all</button></div>
+
+  <section class="card" style="margin-top:16px">
+    <h2>Criteria used</h2>
+    <ul class="crit">
+      <li>25 Pa. Code § 221.201: definitions of CTDI, CTDI<sub>w</sub> (⅓ center + ⅔ edge) and CTDI<sub>vol</sub> (N·T·CTDI<sub>w</sub> ÷ I).</li>
+      <li>25 Pa. Code § 221.202(a): diagnostic CT systems must be accredited by a recognized organization within 1 year of first patient use.</li>
+      <li>25 Pa. Code § 221.204(a)(2): tolerances set by the QMP must meet nationally recognized standards; (a)(3): evaluation at intervals not to exceed 14 months; (a)(4)(x): dose review of pediatric head, pediatric abdomen, adult head, adult abdomen and brain perfusion protocols, if performed; (a)(4)(xi): review of DRLs, notification and alert values; (a)(6): dosimetry system calibrated within 2 years, traceable to a national standard.</li>
+      <li>25 Pa. Code § 221.205(c): if a parameter exceeds a QMP tolerance, patient use of the system is limited until it is corrected.</li>
+      <li>21 CFR 1020.33(b)(6): CT dosimetry phantom, PMMA, 16.0 cm (head) or 32.0 cm (body) diameter; 21 CFR 1020.33(c)(2): manufacturer dose information, including the maximum deviation from the stated values in (c)(2)(v) (certified systems).</li>
+      <li>ACR CT accreditation CTDI<sub>vol</sub> reference levels and pass/fail criteria (mGy): adult head 75 / 80; adult abdomen 25 / 30; pediatric head 35 / 40; pediatric abdomen 15 / 20 (16 cm phantom) or 7.5 / 10 (32 cm phantom). Displayed vs calculated CTDI<sub>vol</sub> should differ by less than 20% (not scored). Accreditation criteria, not regulations: <a href="https://accreditationsupport.acr.org/support/solutions/articles/11000056198-radiation-dosimetry-ct" target="_blank" rel="noopener">ACR: Radiation Dosimetry, CT ↗</a></li>
+      <li>AAPM Report 96 (2008), Table 3: k-factors. Adult head and neck regions and all pediatric ages assume DLP from the 16 cm phantom; other adult regions assume the 32 cm phantom. <a href="https://www.aapm.org/pubs/reports/RPT_96.pdf" target="_blank" rel="noopener">AAPM Report 96 ↗</a></li>
+      <li>AAPM Report 204 (2011): SSDE conversion factors; AAPM Report 220 (2014): water-equivalent diameter. <a href="https://www.aapm.org/pubs/reports/RPT_204.pdf" target="_blank" rel="noopener">AAPM Report 204 ↗</a> · <a href="https://www.aapm.org/pubs/reports/RPT_220.pdf" target="_blank" rel="noopener">AAPM Report 220 ↗</a></li>
+    </ul>
+    <p class="hint" style="margin-top:8px">A screening aid for inspections. Confirm values and citations against the current official text before citing. Nothing entered here leaves your browser.</p>
+  </section>
+
+</div></main>
+
+<div id="report"></div>
+
+<footer><div class="wrap">
+  <span class="copy">&copy; 2026, Nicholas Bakken, MS, RHPII</span>
+  <a href="./">nbakken81.github.io</a>
+</div></footer>
+
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+function num(v){ if (v == null) return null; v = String(v).trim().replace(',', '.'); if (v === '') return null; var x = parseFloat(v); return isFinite(x) ? x : null; }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function sig(x, n){ if (x == null || !isFinite(x)) return '–'; n = n || 3; if (x === 0) return '0'; var d = Math.max(0, n - 1 - Math.floor(Math.log10(Math.abs(x)))); return x.toFixed(Math.min(d, 4)); }
+function f1(x){ return x == null ? '–' : (Math.round(x * 10) / 10).toFixed(1); }
+function pct(x){ return (x >= 0 ? '+' : '') + x.toFixed(1) + '%'; }
+
+// ---------- constants ----------
+var R_TO_MGY = 8.76;
+var POS = [['c', 'Center'], ['p12', 'Periphery 12 o’clock'], ['p3', 'Periphery 3 o’clock'], ['p6', 'Periphery 6 o’clock'], ['p9', 'Periphery 9 o’clock']];
+var ACR = { ahead: { n: 'Adult head', ph: 16, ref: 75, pf: 80 }, aabd: { n: 'Adult abdomen', ph: 32, ref: 25, pf: 30 },
+  phead: { n: 'Pediatric head (1 year)', ph: 16, ref: 35, pf: 40 }, pabd16: { n: 'Pediatric abdomen, 16 cm phantom', ph: 16, ref: 15, pf: 20 },
+  pabd32: { n: 'Pediatric abdomen, 32 cm phantom', ph: 32, ref: 7.5, pf: 10 } };
+// AAPM Report 96, Table 3 (mSv per mGy·cm); columns 0, 1, 5, 10 y, adult
+var KT = { hn: [0.013, 0.0085, 0.0057, 0.0042, 0.0031], head: [0.011, 0.0067, 0.0040, 0.0032, 0.0021], neck: [0.017, 0.012, 0.011, 0.0079, 0.0059],
+  chest: [0.039, 0.026, 0.018, 0.013, 0.014], abd: [0.049, 0.030, 0.020, 0.015, 0.015], trunk: [0.044, 0.028, 0.019, 0.014, 0.015] };
+var AGEI = { '0': 0, '1': 1, '5': 2, '10': 3, adult: 4 };
+var PROTO_DEF = { ahead: ['head', 'adult', 16], aabd: ['abd', 'adult', 32], phead: ['head', '1', 16], pabd: ['abd', '5', null], perf: ['head', 'adult', 16], other: [null, null, null] };
+var REV = [['A', 'Pediatric head (1 year of age)'], ['B', 'Pediatric abdomen (5 years, 40–50 lb, about 20 kg)'], ['C', 'Adult head'], ['D', 'Adult abdomen (70 kg)'], ['E', 'Brain perfusion']];
+function fSSDE(ph, D){ return ph === 32 ? 3.704369 * Math.exp(-0.03671937 * D) : 1.874799 * Math.exp(-0.03871313 * D); }
+
+var C = {
+  paTol: ['25 Pa. Code § 221.204(a)(2)', 'Evaluation standards and tolerances are established by the QMP and must meet nationally recognized standards and tolerances.'],
+  paLimit: ['25 Pa. Code § 221.205(c)', 'When a system operating parameter exceeds a tolerance established by the QMP, use of the CT system on patients is limited until it is corrected.'],
+  paInt: ['25 Pa. Code § 221.204(a)(3)', 'Performance evaluation after installation and before patient use, then at intervals not to exceed 14 months.'],
+  paDos: ['25 Pa. Code § 221.204(a)(6)', 'Dose measurements with a calibrated dosimetry system, traceable to a national standard and calibrated within the preceding 2 years.'],
+  paRev: ['25 Pa. Code § 221.204(a)(4)(x)', 'QMP dosimetry review, including acquisition and reconstruction parameters and dose, of the listed clinical protocols if performed, at intervals not to exceed 14 months.'],
+  paObiInt: ['25 Pa. Code § 221.64(a)(2)', 'CBCT performance evaluation by or under the direct supervision of a QMP or QE, within 30 days of installation and at intervals not to exceed 14 months.'],
+  paAcc: ['25 Pa. Code § 221.202(a)', 'Diagnostic CT systems must be accredited by an accrediting organization recognized by the Department within 1 year from first patient use.']
+};
+function citeBox(id, list, note, info){ var el = $(id); if (!list || !list.length) { el.innerHTML = note ? '<div class="h">For reference</div><div class="nt" style="margin-top:0">' + esc(note) + '</div>' : ''; el.className = 'cites' + (note ? ' info' : ''); return; }
+  el.className = 'cites' + (info ? ' info' : '');
+  el.innerHTML = '<div class="h">' + (info ? 'For reference' : 'Regulations not met') + '</div><ul>' + list.map(function(c){ return '<li><b>' + esc(c[0]) + '</b>: ' + esc(c[1]) + '</li>'; }).join('') + '</ul>' + (note ? '<div class="nt">' + esc(note) + '</div>' : ''); }
+
+// ---------- links to official text ----------
+function paUrl(sec){ return 'https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/025/chapter221/s' + sec + '.html&d=reduce'; }
+function cfrUrl(sec, paras){ return 'https://www.ecfr.gov/current/title-21/chapter-I/subchapter-J/part-1020/section-' + sec + (paras ? '#p-' + sec + paras : ''); }
+var RE_PA = /(25 Pa\. Code\s*)?(§§?\s*)?\b(221\.\d+[a-z]?)((?:\([a-zA-Z0-9]+\))*)/g, RE_CFR = /(21 CFR\s*)?\b(1020\.3[0-4])(?!\d)((?:\([a-zA-Z0-9]+\))*)/g;
+function linkifyText(t){
+  var last = 0, hits = [];
+  if (/Pa\. Code|§/.test(t)) { var m, seen = false; RE_PA.lastIndex = 0; while ((m = RE_PA.exec(t))) { if (!seen && !m[1] && !m[2] && !/Pa\. Code|§/.test(t.slice(0, m.index))) continue; seen = true; hits.push({ i: m.index, j: m.index + m[0].length, url: paUrl(m[3]), txt: m[0], title: '25 Pa. Code § ' + m[3] + m[4] + ' (Pennsylvania Code, official text)' }); } }
+  if (/CFR/.test(t)) { var c; RE_CFR.lastIndex = 0; while ((c = RE_CFR.exec(t))) { if (!c[1] && t.slice(0, c.index).indexOf('CFR') < 0) continue; hits.push({ i: c.index, j: c.index + c[0].length, url: cfrUrl(c[2], c[3]), txt: c[0], title: '21 CFR ' + c[2] + c[3] + ' (eCFR, official text)' }); } }
+  if (!hits.length) return null;
+  hits.sort(function(a, b){ return a.i - b.i; });
+  var frag = document.createDocumentFragment();
+  hits.forEach(function(h){ if (h.i < last) return; if (h.i > last) frag.appendChild(document.createTextNode(t.slice(last, h.i)));
+    var a = document.createElement('a'); a.className = 'reg'; a.href = h.url; a.target = '_blank'; a.rel = 'noopener'; a.title = h.title; a.textContent = h.txt; frag.appendChild(a); last = h.j; });
+  if (last < t.length) frag.appendChild(document.createTextNode(t.slice(last)));
+  return frag;
+}
+function linkify(root){
+  var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function(n){ var p = n.parentNode; while (p && p !== root) { if (/^(A|SELECT|OPTION|INPUT|TEXTAREA|SCRIPT|STYLE|BUTTON)$/.test(p.nodeName)) return NodeFilter.FILTER_REJECT; p = p.parentNode; } return /1020\.3|221\.\d/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP; } });
+  var nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(function(n){ var f = linkifyText(n.nodeValue); if (f) n.parentNode.replaceChild(f, n); });
+}
+function regUrl(code){ var m = code.match(/221\.(\d+[a-z]?)/); if (/Pa\. Code/.test(code) && m) return paUrl('221.' + m[1]);
+  var c = code.match(/(1020\.3[0-4])((?:\([a-zA-Z0-9]+\))*)/); if (/CFR/.test(code) && c) return cfrUrl(c[1], c[2]); return null; }
+
+// ---------- build tables ----------
+(function(){ var tb = document.querySelector('#rdT tbody');
+  POS.forEach(function(p){ var tr = document.createElement('tr'); tr.innerHTML = '<td>' + p[1] + '</td>' + [0, 1, 2].map(function(i){ return '<td><input class="rd" data-p="' + p[0] + '" type="number" step="any" inputmode="decimal" aria-label="' + p[1] + ' reading ' + (i + 1) + '"></td>'; }).join('') + '<td class="num" id="mn_' + p[0] + '">–</td><td class="num" id="ct_' + p[0] + '">–</td>'; tb.appendChild(tr); });
+  var s = document.createElement('tr'); s.className = 'sum'; s.innerHTML = '<td colspan="5">Periphery average (CTDI<sub>100,periphery</sub>)</td><td class="num" id="ct_per">–</td>'; tb.appendChild(s);
+  var rb = document.querySelector('#rvT tbody');
+  REV.forEach(function(r){ var tr = document.createElement('tr'); tr.innerHTML = '<td>(' + r[0] + ') ' + r[1] + '</td><td><select class="rv" data-k="' + r[0] + '" style="max-width:360px"><option value="">not checked</option><option value="yes">Yes, reviewed</option><option value="no">No, performed but not reviewed</option><option value="np">Protocol not performed</option></select></td>'; rb.appendChild(tr); });
+})();
+
+var R = {};
+function setBig(id, st){ $(id).className = 'big' + (st ? ' ' + st : ''); }
+var CHIP = { ok: ['c-ok', 'Pass'], near: ['c-near', 'Near limit'], fail: ['c-fail', 'FAIL'], na: ['c-na', 'not checked'], ref: ['c-na', 'Result'] };
+function chip(id, st, txt){ var el = $(id); el.className = 'chip ' + CHIP[st][0]; el.textContent = txt || CHIP[st][1]; }
+function worst(list){ var o = { fail: 3, near: 2, ok: 1 }, w = null; list.forEach(function(s){ if (s && o[s] && (!w || o[s] > o[w])) w = s; }); return w; }
+function months(a, b){ return (b - a) / (1000 * 60 * 60 * 24 * 30.4375); }
+
+function calc(){
+  R = { lines: [] };
+  var L = num($('d_len').value) || 100, u = $('d_u').value, cf = num($('d_cf').value) || 1, rot = num($('m_rot').value) || 1;
+  var N = num($('m_n').value), T = num($('m_tt').value), NT = (N && T) ? N * T : null;
+  $('m_nt').value = NT ? sig(NT, 4) + ' mm' : '';
+  var mA = num($('m_ma').value), t = num($('m_t').value), masMeas = num($('m_mas').value);
+  $('m_mas').placeholder = (mA && t) ? sig(mA * t, 4) + ' (mA × time)' : 'mA × time';
+  if (masMeas == null && mA && t) masMeas = mA * t;
+  R.meas = { kv: num($('m_kv').value), mas: masMeas, N: N, T: T, NT: NT, rot: rot };
+
+  // --- section 2 ---
+  var ct = {}, nper = 0, sumper = 0, warnW = [];
+  POS.forEach(function(p){
+    var v = [].slice.call(document.querySelectorAll('.rd[data-p="' + p[0] + '"]')).map(function(i){ return num(i.value); }).filter(function(x){ return x != null; });
+    if (!v.length) { $('mn_' + p[0]).textContent = '–'; $('ct_' + p[0]).textContent = '–'; return; }
+    var mean = v.reduce(function(a, b){ return a + b; }, 0) / v.length; $('mn_' + p[0]).textContent = sig(mean, 4);
+    var integ = u === 'mGycm' ? mean : u === 'mGy' ? mean * L / 10 : u === 'Rcm' ? mean * R_TO_MGY : mean * R_TO_MGY * L / 10;   // mGy·cm
+    if (!NT) { $('ct_' + p[0]).textContent = '–'; return; }
+    var c100 = integ * cf / (NT / 10) / rot; ct[p[0]] = { mean: mean, n: v.length, c100: c100 };
+    $('ct_' + p[0]).textContent = sig(c100, 4);
+    if (p[0] !== 'c') { nper++; sumper += c100; }
+  });
+  var per = nper ? sumper / nper : null; $('ct_per').textContent = per != null ? sig(per, 4) : '–';
+  var W = (ct.c && per != null) ? ct.c.c100 / 3 + 2 * per / 3 : null;
+  if (!NT && document.querySelector('.rd') && [].some.call(document.querySelectorAll('.rd'), function(i){ return i.value !== ''; })) warnW.push('Enter N and T in section 1 to calculate CTDI100.');
+  if (W != null && nper < 4) warnW.push('Only ' + nper + ' of 4 peripheral positions entered; CTDIw uses the average of those entered.');
+  if (W != null && nper >= 2) { var pv = POS.slice(1).map(function(p){ return ct[p[0]] ? ct[p[0]].c100 : null; }).filter(function(x){ return x != null; }), mx = Math.max.apply(null, pv), mi = Math.min.apply(null, pv);
+    if ((mx - mi) / per > 0.25) warnW.push('Peripheral CTDI100 values differ by ' + ((mx - mi) / per * 100).toFixed(0) + '% of their average; check chamber placement, table attenuation at 6 o’clock and the phantom centering.'); }
+  if (W != null && per != null && ct.c && $('ph').value === '32' && ct.c.c100 > per) warnW.push('In the 32 cm phantom the center is normally lower than the periphery; check the phantom size and positions.');
+  $('mW').innerHTML = warnW.map(esc).join('<br>');
+  $('vW').innerHTML = W != null ? sig(W, 4) + ' <small>mGy</small>' : '–';
+  $('dW').textContent = W != null ? 'center ' + sig(ct.c.c100, 4) + ' mGy, periphery ' + sig(per, 4) + ' mGy' + (R.meas.mas ? ' · at ' + sig(R.meas.mas, 4) + ' mAs per rotation' : '') + (R.meas.kv ? ', ' + R.meas.kv + ' kVp' : '') + (NT ? ', N × T ' + sig(NT, 4) + ' mm' : '') : 'needs the center and at least one peripheral reading, and N × T';
+  setBig('bxW', W != null ? '' : ''); chip('ch2', W != null ? 'ref' : 'na', W != null ? 'CTDIw ' + sig(W, 3) + ' mGy' : 'enter readings');
+  R.ct = ct; R.per = per; R.W = W;
+  if (W != null) R.lines.push(['ref', 'CTDIw: ' + sig(W, 4) + ' mGy in the ' + $('ph').value + ' cm phantom (center ' + sig(ct.c.c100, 4) + ' mGy, periphery average ' + sig(per, 4) + ' mGy from ' + nper + ' position' + (nper > 1 ? 's' : '') + ')' + (R.meas.mas ? ' at ' + sig(R.meas.mas, 4) + ' mAs per rotation' : '') + (R.meas.kv ? ', ' + R.meas.kv + ' kVp' : '') + ', N × T ' + sig(NT, 4) + ' mm.', []]);
+
+  // --- section 3 ---
+  var hel = $('p_mode').value === 'hel'; $('fPitch').classList.toggle('hidden', !hel); $('fInc').classList.toggle('hidden', hel);
+  var pitch = null, pitchNote = '';
+  if (hel) pitch = num($('p_pitch').value);
+  else { var I = num($('p_inc').value); if (I && NT) pitch = I / NT; else if (NT) { pitch = 1; pitchNote = 'no table increment entered; contiguous scans (pitch 1) assumed'; } }
+  var pmas = num($('p_mas').value), pmasRot = null;
+  if (pmas != null) pmasRot = $('p_mast').value === 'eff' ? (pitch ? pmas * pitch : null) : pmas;
+  var scale = (pmasRot && R.meas.mas) ? pmasRot / R.meas.mas : 1;
+  var V = (W != null && pitch) ? W * scale / pitch : null, len = num($('p_len').value), DLP = (V != null && len) ? V * len : null;
+  var dv = num($('p_dv').value), dd = num($('p_dd').value), tol = num($('p_tol').value); if (tol == null) tol = 20;
+  var stV = null, stD = null, devV = null, devD = null, warnV = [];
+  if (pmas != null && !R.meas.mas) warnV.push('Protocol mAs entered but the measured mAs is missing in section 1, so CTDIw was not scaled.');
+  if (pmas != null && $('p_mast').value === 'eff' && !pitch) warnV.push('Effective mAs needs the pitch to convert to mAs per rotation.');
+  if (W != null && hel && !pitch) warnV.push('Enter the helical pitch.');
+  if (pitchNote) warnV.push(pitchNote.charAt(0).toUpperCase() + pitchNote.slice(1) + '.');
+  if (V != null) { $('vV').innerHTML = sig(V, 4) + ' <small>mGy</small>';
+    $('dV').textContent = 'pitch ' + sig(pitch, 3) + (scale !== 1 ? ', CTDIw × ' + sig(scale, 4) + ' for protocol mAs' : '') + (dv != null ? ' · displayed ' + sig(dv, 4) + ' mGy (' + pct(devV = (dv - V) / V * 100) + ')' : '');
+    if (devV != null) stV = Math.abs(devV) > tol ? 'fail' : Math.abs(devV) > 0.8 * tol ? 'near' : 'ok';
+  } else { $('vV').textContent = '–'; $('dV').textContent = W == null ? 'needs CTDIw (section 2)' : 'needs the pitch'; }
+  setBig('bxV', stV || '');
+  if (DLP != null) { $('vD').innerHTML = sig(DLP, 4) + ' <small>mGy·cm</small>';
+    $('dD').textContent = 'scan length ' + len + ' cm' + (dd != null ? ' · displayed ' + sig(dd, 4) + ' mGy·cm (' + pct(devD = (dd - DLP) / DLP * 100) + ')' : '');
+    if (devD != null) stD = Math.abs(devD) > tol ? 'fail' : Math.abs(devD) > 0.8 * tol ? 'near' : 'ok';
+  } else { $('vD').textContent = '–'; $('dD').textContent = V == null ? 'needs CTDIvol' : 'needs the scan length'; }
+  setBig('bxD', stD || '');
+  // ACR
+  var pr = $('pr').value, ph = +$('ph').value, key = pr === 'pabd' ? 'pabd' + ph : pr, acr = ACR[key], stA = null;
+  if (acr && acr.ph !== ph) { warnV.push(acr.n + ' is evaluated in the ' + acr.ph + ' cm phantom; the ' + ph + ' cm phantom is selected, so the ACR criteria are not applied.'); acr = null; }
+  if (acr && V != null) { stA = V > acr.pf ? 'fail' : V > acr.ref ? 'near' : 'ok';
+    $('vA').innerHTML = (stA === 'ok' ? 'Below reference' : stA === 'near' ? 'Above reference' : 'Exceeds pass/fail');
+    $('dA').textContent = acr.n + ': reference ' + acr.ref + ' mGy, pass/fail ' + acr.pf + ' mGy; measured ' + sig(V, 3) + ' mGy.';
+  } else { $('vA').textContent = '–'; $('dA').textContent = acr ? 'needs CTDIvol' : (pr === 'perf' || pr === 'other') ? 'no ACR CTDIvol criterion for this protocol' : 'see the note on phantom size'; }
+  setBig('bxA', stA || '');
+  $('mV').innerHTML = warnV.map(esc).join('<br>');
+  var cV = []; if (stV === 'fail' || stD === 'fail') { cV.push(C.paTol); cV.push(C.paLimit); }
+  var acrNote = stA === 'fail' ? 'The ACR pass/fail level is an accreditation criterion, not a regulation. It bears on accreditation (25 Pa. Code § 221.202(a)) and on the QMP’s DRL review (25 Pa. Code § 221.204(a)(4)(xi)).' : '';
+  citeBox('cV', cV, cV.length ? 'Cite only if ±' + tol + '% is the tolerance the facility’s QMP established; ACR does not score this difference but says it should be less than 20%.' + (acrNote ? ' ' + acrNote : '') : acrNote);
+  linkify($('cV'));
+  chip('ch3', worst([stV, stD, stA]) || (V != null ? 'ref' : 'na'), worst([stV, stD, stA]) ? null : (V != null ? 'calculated' : 'not checked'));
+  R.V = V; R.DLP = DLP; R.pitch = pitch; R.scale = scale; R.len = len; R.dv = dv; R.dd = dd; R.devV = devV; R.devD = devD; R.tol = tol;
+  if (V != null) R.lines.push([stV || 'ref', 'CTDIvol: measured ' + sig(V, 4) + ' mGy (pitch ' + sig(pitch, 3) + (scale !== 1 ? ', scaled to protocol mAs × ' + sig(scale, 4) : '') + ')' + (dv != null ? '; displayed ' + sig(dv, 4) + ' mGy, ' + pct(devV) + ' (tolerance ±' + tol + '%)' : '; no displayed value entered') + '.', stV === 'fail' ? [C.paTol, C.paLimit] : []]);
+  if (DLP != null) R.lines.push([stD || 'ref', 'DLP: measured ' + sig(DLP, 4) + ' mGy·cm over ' + len + ' cm' + (dd != null ? '; displayed ' + sig(dd, 4) + ' mGy·cm, ' + pct(devD) + ' (tolerance ±' + tol + '%)' : '') + '.', stD === 'fail' ? [C.paTol, C.paLimit] : []]);
+  if (stA) R.lines.push([stA, 'ACR CTDIvol criteria (' + ACR[key].n + '): ' + sig(V, 3) + ' mGy against reference ' + ACR[key].ref + ' and pass/fail ' + ACR[key].pf + ' mGy' + (stA === 'fail' ? '; exceeds the pass/fail level (accreditation criterion, not a regulation).' : stA === 'near' ? '; above the reference level but within pass/fail (does not fail accreditation).' : '.'), [], 'acr']);
+
+  // --- section 4 ---
+  var reg = $('k_reg').value, age = $('k_age').value, k = KT[reg][AGEI[age]]; $('k_k').value = k;
+  var useD = $('k_src').value === 'disp' ? dd : DLP, E = (useD != null) ? k * useD : null, kph = (age !== 'adult' || reg === 'head' || reg === 'neck' || reg === 'hn') ? 16 : 32, warnE = [];
+  if (kph !== ph) warnE.push('This k-factor assumes DLP from the ' + kph + ' cm phantom, but the ' + ph + ' cm phantom is selected. ' + (kph === 16 ? 'DLP from the 32 cm phantom is roughly half the 16 cm value for the same technique, so the estimate will be low.' : 'DLP from the 16 cm phantom is roughly double the 32 cm value, so the estimate will be high.'));
+  if (pr === 'perf') warnE.push('For brain perfusion, effective dose says little about the concern, which is peak skin and lens dose; review CTDIvol against the facility’s notification and alert values.');
+  $('mE').innerHTML = warnE.map(esc).join('<br>');
+  if (E != null) { $('vE').innerHTML = sig(E, 3) + ' <small>mSv</small>'; $('dE').textContent = 'k ' + k + ' × ' + ($('k_src').value === 'disp' ? 'displayed' : 'measured') + ' DLP ' + sig(useD, 4) + ' mGy·cm · ' + $('k_reg').selectedOptions[0].textContent.toLowerCase() + ', ' + $('k_age').selectedOptions[0].textContent.toLowerCase(); }
+  else { $('vE').textContent = '–'; $('dE').textContent = $('k_src').value === 'disp' ? 'needs the displayed DLP' : 'needs the measured DLP'; }
+  R.E = E; R.k = k;
+  if (E != null) R.lines.push(['ref', 'Effective dose estimate: ' + sig(E, 3) + ' mSv (k ' + k + ' mSv per mGy·cm, ' + $('k_reg').selectedOptions[0].textContent.toLowerCase() + ', ' + $('k_age').selectedOptions[0].textContent.toLowerCase() + ', AAPM Report 96; ' + ($('k_src').value === 'disp' ? 'displayed' : 'measured') + ' DLP). Estimate for a standard patient, not a compliance value.', []]);
+
+  // --- section 5 ---
+  var dwM = $('s_m').value === 'dw'; document.querySelectorAll('.s-ap').forEach(function(e){ e.classList.toggle('hidden', dwM); }); document.querySelectorAll('.s-dw').forEach(function(e){ e.classList.toggle('hidden', !dwM); });
+  var D = null, ap = num($('s_ap').value), lat = num($('s_lat').value); if (dwM) D = num($('s_dw').value); else if (ap && lat) D = Math.sqrt(ap * lat);
+  var warnS = [], S = null, f = null;
+  if (pr === 'ahead' || pr === 'phead' || pr === 'perf') warnS.push('SSDE (AAPM Report 204) is defined for body scans; it does not apply to head protocols.');
+  if (D != null && (D < 8 || D > 45)) warnS.push('Diameter ' + f1(D) + ' cm is outside 8–45 cm, the range of the Report 204 tables; the fit is extrapolated.');
+  if (D != null) { f = fSSDE(ph, D); if (V != null) S = f * V; }
+  $('mS').innerHTML = warnS.map(esc).join('<br>');
+  if (S != null) { $('vS').innerHTML = sig(S, 3) + ' <small>mGy</small>'; $('dS').textContent = (dwM ? 'Dw ' : 'effective diameter ') + f1(D) + ' cm · f ' + f.toFixed(2) + ' (' + ph + ' cm phantom) × measured CTDIvol ' + sig(V, 4) + ' mGy' + (dv != null ? ' · with displayed CTDIvol: ' + sig(f * dv, 3) + ' mGy' : ''); }
+  else { $('vS').textContent = '–'; $('dS').textContent = D == null ? 'needs the patient size' : 'needs CTDIvol'; }
+  R.S = S; R.D = D; R.f = f;
+  if (S != null && !(pr === 'ahead' || pr === 'phead' || pr === 'perf')) R.lines.push(['ref', 'SSDE: ' + sig(S, 3) + ' mGy at ' + (dwM ? 'Dw ' : 'effective diameter ') + f1(D) + ' cm (f ' + f.toFixed(2) + ', ' + ph + ' cm phantom, AAPM Report 204).', []]);
+
+  // --- section 6 ---
+  var sd = $('u_date').value ? new Date($('u_date').value + 'T12:00:00') : new Date(), c6 = [], st6 = [];
+  var acc = $('g_acc').value, ther = acc === 'ctsim' || acc === 'obi';
+  // Therapy systems: a CT unit used solely for simulation must meet only §§ 221.202(h)(1), (7), (8) and 221.203 (§ 221.61(b));
+  // onboard CBCT is exempt from § 221.202(a) (§ 221.64(c)) and has its own 14-month evaluation (§ 221.64(a)(2)).
+  $('m6').innerHTML = acc === 'ctsim' ? 'CT simulator: accreditation is not required. Under 25 Pa. Code § 221.61(b), a CT unit used solely for therapy simulation must meet only § 221.202(h)(1), (7) and (8) and § 221.203, so the § 221.204 items below are shown for reference and not cited.'
+    : acc === 'obi' ? 'Therapy onboard imaging: accreditation is not required. CBCT systems are exempt from § 221.202(a) (25 Pa. Code § 221.64(c)); the QMP sets QC procedures and tolerances (§ 221.63(a)). The evaluation interval is checked against § 221.64(a)(2); the other § 221.204 items below are shown for reference and not cited.' : '';
+  if (acc) { var sa = acc === 'no' ? 'fail' : 'ok'; st6.push(sa); if (sa === 'fail') c6.push(C.paAcc);
+    R.lines.push([sa, 'Accreditation: ' + (acc === 'ctsim' ? 'not required, CT simulator used solely for therapy simulation (25 Pa. Code § 221.61(b))' : acc === 'obi' ? 'not required, therapy onboard imaging; CBCT exempt from § 221.202(a) (25 Pa. Code § 221.64(c))' : $('g_acc').selectedOptions[0].textContent) + '.', sa === 'fail' ? [C.paAcc] : []]); }
+  function refOnly(st){ return acc === 'ctsim' ? (st === 'ok' ? 'ok' : 'ref') : st; }
+  if ($('g_qmp').value) { var mo = months(new Date($('g_qmp').value + 'T12:00:00'), sd), sq = mo > 14 ? 'fail' : mo > 13 ? 'near' : 'ok', ci = acc === 'obi' ? C.paObiInt : C.paInt; sq = refOnly(sq); st6.push(sq); if (sq === 'fail') c6.push(ci);
+    R.lines.push([sq, 'QMP evaluation interval: ' + mo.toFixed(1) + ' months since ' + $('g_qmp').value + ' (limit 14 months' + (acc === 'ctsim' ? '; reference only for a CT simulator' : '') + ').', sq === 'fail' ? [ci] : []]); }
+  if ($('d_cal').value) { var yr = months(new Date($('d_cal').value + 'T12:00:00'), sd) / 12, sc = yr > 2 ? 'fail' : yr > 1.9 ? 'near' : 'ok'; if (ther && sc !== 'ok') sc = 'ref'; st6.push(sc); if (sc === 'fail') c6.push(C.paDos);
+    R.lines.push([sc, 'Dosimeter calibration: ' + yr.toFixed(2) + ' years before the survey (' + $('d_cal').value + '; ' + (ther ? '§ 221.204(a)(6) 2-year limit shown for reference, not applicable to this therapy system' : 'limit 2 years') + ').', sc === 'fail' ? [C.paDos] : []]); }
+  var rv = [].slice.call(document.querySelectorAll('.rv')).filter(function(s){ return s.value; });
+  if (rv.length) { var bad = rv.filter(function(s){ return s.value === 'no'; }), sr = bad.length ? 'fail' : 'ok'; if (ther && sr === 'fail') sr = 'ref'; st6.push(sr); if (sr === 'fail') c6.push(C.paRev);
+    R.lines.push([sr, 'Protocol dose review (§ 221.204(a)(4)(x)): ' + rv.map(function(s){ var r = REV.filter(function(x){ return x[0] === s.dataset.k; })[0]; return r[1].replace(/ \(.*\)/, '') + ' ' + (s.value === 'yes' ? 'reviewed' : s.value === 'no' ? 'NOT reviewed' : 'not performed'); }).join('; ') + '.', sr === 'fail' ? [C.paRev] : []]); }
+  citeBox('c6', c6); linkify($('c6')); linkify($('m6'));
+  chip('ch6', worst(st6) || (st6.length ? 'ref' : 'na'), worst(st6) ? null : (st6.length ? 'reference only' : null));
+  summary();
+  save();
+}
+
+// ---------- summary, copy, report ----------
+var STW = { ok: 'Pass', near: 'Near limit', fail: 'FAIL', na: 'not checked', ref: 'Result' };
+function summary(){
+  var L = R.lines, box = $('summary');
+  if (!L.length) { box.innerHTML = '<h2>Summary</h2><div class="muted">Results appear here as sections are filled in.</div>'; return; }
+  var nf = L.filter(function(l){ return l[0] === 'fail'; }).length, nn = L.filter(function(l){ return l[0] === 'near'; }).length;
+  var head = nf ? '<span class="t-fail">' + nf + ' item' + (nf > 1 ? 's' : '') + ' failed</span>' : nn ? '<span class="t-near">No failures; ' + nn + ' near a limit</span>' : '<span class="t-ok">No failures in the items checked</span>';
+  box.innerHTML = '<h2>Summary</h2><div style="font-size:17px;font-weight:700">' + head + '</div>' + (unitId() ? '<div class="muted">' + esc(unitId()) + '</div>' : '') +
+    '<ul>' + L.map(function(l){ return '<li><span class="chip ' + CHIP[l[0]][0] + '">' + STW[l[0]] + '</span> ' + esc(l[1]) + (l[2] && l[2].length ? '<div class="t-fail" style="font-size:12.5px;margin-top:2px">Cite: ' + esc(l[2].map(function(c){ return c[0]; }).join('; ')) + '</div>' : '') + '</li>'; }).join('') + '</ul>';
+  linkify(box);
+}
+function unitId(){ return [$('u_name').value, [$('u_make').value, $('u_model').value].filter(Boolean).join(' '), $('u_sn').value ? 'S/N ' + $('u_sn').value : '', $('pr').selectedOptions[0].textContent + ($('pr_name').value ? ' (“' + $('pr_name').value + '”)' : ''), $('u_date').value].filter(Boolean).join(' · '); }
+function refUrls(text){ var seen = {}, out = [], m;
+  RE_PA.lastIndex = 0; while ((m = RE_PA.exec(text))) { if (!(m[1] || m[2])) continue; var k = '25 Pa. Code § ' + m[3]; if (!seen[k]) { seen[k] = 1; out.push(k + ': ' + paUrl(m[3])); } }
+  RE_CFR.lastIndex = 0; while ((m = RE_CFR.exec(text))) { var k2 = '21 CFR ' + m[2]; if (!seen[k2]) { seen[k2] = 1; out.push(k2 + ': ' + cfrUrl(m[2], '')); } }
+  return out; }
+$('copyBtn').onclick = function(){
+  var t = 'CT dose index check' + (unitId() ? '\n' + unitId() : '') + '\n' + R.lines.map(function(l){ return '[' + STW[l[0]] + '] ' + l[1] + (l[2] && l[2].length ? '\n    Cite: ' + l[2].map(function(c){ return c[0]; }).join('; ') : ''); }).join('\n') +
+    '\nCriteria: 25 Pa. Code §§ 221.201, 221.202(a), 221.204(a), 221.205(c); 21 CFR 1020.33(b)(6), (c)(2); ACR CT accreditation CTDIvol criteria; AAPM Reports 96, 204, 220. Screening aid; confirm against the current regulations before citing.';
+  var refs = refUrls(t.replace(/§§ ([\d., ()a-z]+)/g, function(m0, list){ return list.split(',').map(function(x){ return '§ ' + x.trim(); }).join(', '); })); if (refs.length) t += '\n\nOfficial text:\n' + refs.join('\n');
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(function(){ $('copyBtn').textContent = 'Copied'; setTimeout(function(){ $('copyBtn').textContent = 'Copy summary'; }, 1500); }, function(){});
+};
+function chipHtml(st){ return '<span class="chip ' + CHIP[st][0] + '">' + STW[st] + '</span>'; }
+function buildReport(){
+  calc();
+  var L = R.lines, fails = L.filter(function(l){ return l[0] === 'fail'; }), near = L.filter(function(l){ return l[0] === 'near'; });
+  var d = $('u_date').value || new Date().toISOString().slice(0, 10);
+  var h = '<div class="rp-band"><div><div class="rp-t">CT Dose Index Check</div><div class="rp-s">' + esc($('u_name').value || 'Unit not named') + ' · ' + esc([$('u_make').value, $('u_model').value].filter(Boolean).join(' ') || 'make/model not entered') + ($('u_sn').value ? ' · S/N ' + esc($('u_sn').value) : '') + ' · Survey date ' + esc(d) + '</div><div class="rp-s">Protocol: ' + esc($('pr').selectedOptions[0].textContent) + ($('pr_name').value ? ' (“' + esc($('pr_name').value) + '”)' : '') + ' · ' + $('ph').value + ' cm phantom</div></div><div class="rp-tag">INSPECTION WORKING NOTES</div></div>';
+  h += '<div class="rp-glance"><b>At a glance:</b> ' + L.length + ' results recorded; <span class="t-fail">' + fails.length + ' not in compliance or failing</span>; ' + near.length + ' near a limit.' + (R.V != null ? ' Measured CTDIvol ' + sig(R.V, 4) + ' mGy' + (R.DLP != null ? ', DLP ' + sig(R.DLP, 4) + ' mGy·cm' : '') + '.' : '') + '</div>';
+  function regCell(l){ if (l[3] === 'acr') return '<span class="muted">ACR accreditation criterion, not a regulation (relevant to 25 Pa. Code § 221.202(a) accreditation and § 221.204(a)(4)(xi) DRL review)</span>';
+    return (l[2] || []).map(function(c){ var u = regUrl(c[0]); return '<div class="rp-reg"><b>' + (u ? '<a href="' + u + '">' + esc(c[0]) + '</a>' : esc(c[0])) + '</b>: ' + esc(c[1]) + (u ? '<div class="rp-url">' + esc(u) + '</div>' : '') + '</div>'; }).join('') || '<span class="muted">No regulation cited</span>'; }
+  function split(t){ var i = t.indexOf(':'); return i > 0 ? [t.slice(0, i), t.slice(i + 1).trim()] : ['', t]; }
+  h += '<h2 class="rp-h">1. Items not in compliance or failing</h2>';
+  h += fails.length ? '<table class="rp"><thead><tr><th style="width:4%">#</th><th style="width:20%">Item</th><th style="width:34%">Finding</th><th>Regulation(s)</th></tr></thead><tbody>' + fails.map(function(l, i){ var s = split(l[1]); return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(s[0]) + '</b></td><td>' + esc(s[1]) + '</td><td>' + regCell(l) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p>No items out of compliance or failing were found in the items recorded.</p>';
+  // measurements
+  var m = R.meas, u = $('d_u').selectedOptions[0].textContent;
+  h += '<h2 class="rp-h">2. Measurements</h2><div class="rp-two"><table class="rp"><thead><tr><th>Position</th><th style="text-align:right">Mean reading</th><th style="text-align:right">CTDI<sub>100</sub> (mGy)</th></tr></thead><tbody>' +
+    POS.map(function(p){ var c = R.ct[p[0]]; return '<tr><td>' + p[1] + '</td><td class="num">' + (c ? sig(c.mean, 4) + ' (n=' + c.n + ')' : '–') + '</td><td class="num">' + (c ? sig(c.c100, 4) : '–') + '</td></tr>'; }).join('') +
+    '<tr><td><b>Periphery average</b></td><td></td><td class="num"><b>' + (R.per != null ? sig(R.per, 4) : '–') + '</b></td></tr><tr><td><b>CTDI<sub>w</sub></b></td><td></td><td class="num"><b>' + (R.W != null ? sig(R.W, 4) : '–') + '</b></td></tr></tbody></table>' +
+    '<table class="rp"><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tbody>' +
+    [['Reading units', u], ['Chamber length / correction factor', ($('d_len').value || '100') + ' mm / ' + ($('d_cf').value || '1.000')], ['Dosimeter calibrated', $('d_cal').value || '–'],
+     ['Measurement technique', [m.kv ? m.kv + ' kVp' : '', m.mas ? sig(m.mas, 4) + ' mAs/rot' : '', m.NT ? m.N + ' × ' + m.T + ' mm = ' + sig(m.NT, 4) + ' mm' : '', m.rot > 1 ? m.rot + ' rotations/reading' : ''].filter(Boolean).join(', ') || '–'],
+     ['Protocol', ($('p_mode').value === 'hel' ? 'helical' : 'axial') + (R.pitch ? ', pitch ' + sig(R.pitch, 3) : '') + ($('p_mas').value ? ', ' + $('p_mas').value + ' ' + ($('p_mast').value === 'eff' ? 'effective mAs' : 'mAs/rot') : '') + (R.len ? ', ' + R.len + ' cm' : '')],
+     ['CTDI<sub>vol</sub> measured / displayed', (R.V != null ? sig(R.V, 4) : '–') + ' / ' + (R.dv != null ? sig(R.dv, 4) : '–') + ' mGy' + (R.devV != null ? ' (' + pct(R.devV) + ')' : '')],
+     ['DLP measured / displayed', (R.DLP != null ? sig(R.DLP, 4) : '–') + ' / ' + (R.dd != null ? sig(R.dd, 4) : '–') + ' mGy·cm' + (R.devD != null ? ' (' + pct(R.devD) + ')' : '')],
+     ['Effective dose estimate', R.E != null ? sig(R.E, 3) + ' mSv (k ' + R.k + ')' : '–'], ['SSDE', R.S != null ? sig(R.S, 3) + ' mGy at ' + f1(R.D) + ' cm' : '–']]
+    .map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  h += '<h2 class="rp-h">3. All results</h2><table class="rp"><thead><tr><th style="width:4%">#</th><th style="width:22%">Item</th><th style="width:11%">Result</th><th>Details</th></tr></thead><tbody>' + L.map(function(l, i){ var s = split(l[1]); return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(s[0]) + '</b></td><td>' + chipHtml(l[0]) + '</td><td>' + esc(s[1]) + '</td></tr>'; }).join('') + '</tbody></table>';
+  h += '<h2 class="rp-h">4. Notes</h2><ul class="rp-notes"><li>CTDI<sub>100</sub> = reading × correction factor ÷ (N × T); CTDI<sub>w</sub> = ⅓ center + ⅔ periphery; CTDI<sub>vol</sub> = CTDI<sub>w</sub> ÷ pitch, scaled by protocol mAs ÷ measured mAs; DLP = CTDI<sub>vol</sub> × scan length. Readings in R converted at 8.76 mGy/R.</li><li>ACR reference levels and pass/fail criteria are accreditation criteria, not regulations. Effective dose (AAPM Report 96 k-factors) and SSDE (AAPM Report 204) are estimates for a standard or sized patient, not compliance values.</li><li>The displayed-versus-measured tolerance is the one entered (±' + R.tol + '%); cite 25 Pa. Code § 221.204(a)(2) and § 221.205(c) only if it is the QMP-established tolerance.</li><li>Pennsylvania citations: 25 Pa. Code Chapter 221 (pacodeandbulletin.gov). Federal citations: 21 CFR Part 1020 (ecfr.gov). Confirm against the current official text before citing.</li><li>Generated ' + esc(new Date().toLocaleString()) + ' with the CT Dose Index Check tool, nbakken81.github.io.</li></ul>';
+  h += '<div class="rp-foot">&copy; 2026, Nicholas Bakken, MS, RHPII</div>';
+  $('report').innerHTML = h;
+}
+$('printBtn').onclick = function(){ buildReport(); window.print(); };
+window.addEventListener('beforeprint', buildReport);
+
+// ---------- defaults, example, clear, storage ----------
+function applyProto(){ var d = PROTO_DEF[$('pr').value]; if (d[0]) $('k_reg').value = d[0]; if (d[1]) $('k_age').value = d[1]; if (d[2]) $('ph').value = String(d[2]); }
+$('pr').addEventListener('change', function(){ applyProto(); calc(); });
+$('s_acr').onclick = function(){ var pr = $('pr').value, D = pr === 'pabd' ? 18.5 : 35; $('s_m').value = 'dw'; $('s_dw').value = D; calc(); };
+$('exBtn').onclick = function(){
+  var v = { u_name: 'EXAMPLE DATA – Sample Hospital CT 1', u_make: 'Example', u_model: 'CT-64', u_sn: '12345', pr_name: 'ADULT ROUTINE HEAD', d_len: 100, d_cf: '1.002', m_kv: 120, m_ma: 300, m_t: 1, m_n: 16, m_tt: 1.25, m_rot: 1, p_pitch: '', p_inc: 20, p_mas: 300, p_len: 16, p_dv: 56.1, p_dd: 897.6, p_tol: 20 };
+  $('pr').value = 'ahead'; applyProto(); $('d_u').value = 'mGycm'; $('p_mode').value = 'ax'; $('p_mast').value = 'rot';
+  Object.keys(v).forEach(function(k){ $(k).value = v[k]; });
+  var rd = { c: [102.1, 101.6, 102.4], p12: [112.0, 111.6, 112.3], p3: [110.9, 111.2, 110.6], p6: [107.8, 108.1, 107.5], p9: [111.4, 111.0, 111.7] };
+  Object.keys(rd).forEach(function(p){ var ins = document.querySelectorAll('.rd[data-p="' + p + '"]'); rd[p].forEach(function(x, i){ ins[i].value = x; }); });
+  $('u_date').value = new Date().toISOString().slice(0, 10); calc(); };
+$('clearBtn').onclick = function(){ document.querySelectorAll('main input').forEach(function(i){ if (!['d_len', 'd_cf', 'p_tol', 'm_rot'].includes(i.id)) i.value = ''; }); document.querySelectorAll('.rv').forEach(function(s){ s.value = ''; }); $('g_acc').value = ''; calc(); };
+function save(){ try { localStorage.setItem('ctdi.prefs', JSON.stringify({ len: $('d_len').value, u: $('d_u').value, cf: $('d_cf').value, tol: $('p_tol').value })); } catch (e) {} }
+try { var s = JSON.parse(localStorage.getItem('ctdi.prefs') || 'null'); if (s) { if (s.len) $('d_len').value = s.len; if (s.u) $('d_u').value = s.u; $('d_cf').value = s.cf || ''; if (s.tol) $('p_tol').value = s.tol; } } catch (e) {}
+document.querySelector('main').addEventListener('input', calc);
+document.querySelector('main').addEventListener('change', calc);
+applyProto();
+linkify(document.querySelector('main'));
+calc();
+})();
+</script>
+</body>
+</html>
