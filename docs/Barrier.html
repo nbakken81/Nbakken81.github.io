@@ -95,14 +95,33 @@ summary { cursor: pointer; font-weight: 600; color: var(--navy); }
 footer { color: var(--muted); font-size: 0.84rem; max-width: 90ch; }
 footer p { margin: 0 0 6px; }
 sup, sub { line-height: 0; }
+
+  /* Banner: shared with the landing page, docs/images/banner.png (1600x400; artwork in the right ~73%).
+     Wide screens: artwork pinned to the right, title on the plain navy left side.
+     Narrow screens: title on top, artwork as a strip underneath. */
+  header{background:#1B2A4A url("images/banner.png") no-repeat right center/auto 180px;color:#fff;min-height:180px;
+     padding:20px 560px 20px max(24px, calc((100vw - 1120px) / 2))}
+  header > .wrap{max-width:none;margin:0;padding:0}
+  @media (min-width:1101px){ header{display:flex;align-items:center} header > .wrap{flex:1} }
+  @media (max-width:1100px){
+    header{min-height:0;background-position:right bottom;background-size:auto min(140px, 33vw);
+       padding:18px 24px calc(min(140px, 33vw) + 6px)}
+  }
+  @media print{ header{background-image:none;min-height:0;padding:12px 0} }
+  header{border-bottom:4px solid var(--amber)}
+  header h1{color:#fff}
+  header .lede{color:#C6CDD8;margin:0}
+  header .back{color:var(--amber)}
+  header .back:hover{color:var(--amber)}
 </style>
 </head>
 <body>
-<div class="wrap">
+<header><div class="wrap">
   <a class="back" href="index.html">← All tools</a>
   <h1>Linac barrier thickness calculator</h1>
   <p class="lede">Primary and secondary barrier thickness for megavoltage treatment rooms using the NCRP Report No. 151 method, with automatic iteration of the distance to the protected point. Results update as you type.</p>
-
+</div></header>
+<div class="wrap">
   <div class="layout">
     <!-- INPUTS -->
     <div>
