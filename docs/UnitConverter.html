@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radiation Unit Converter</title>
+<meta name="description" content="Unit converter for health and medical physics: absorbed dose and kerma, equivalent and effective dose, exposure, dose and exposure rates, activity, contamination, concentration, radon, gamma constants, air kerma strength, half-life, energy, photon wavelength, shielding thickness, temperature and pressure. Legacy and SI units side by side.">
+<style>
+/* VOICE work: a reference instrument for physicists, exact and quick
+   IDEA a conversion card from a physics handbook: pick a quantity, every unit listed at once
+   PICTURE the live results list, all units of the chosen quantity, the entered unit highlighted
+   COLOUR site palette: navy header with banner, amber accent, white and panel grey
+   TYPE Segoe UI / system sans, tabular figures for values
+   LAYOUT laptop: quantity chips on top, input card left, results right; phone: chips, input, results stacked */
+:root{color-scheme:light;--navy:#1B2A4A;--navy2:#2A3D63;--amber:#D9A441;--amberD:#9A7420;--cream:#FAF5EA;--ink:#1A1A1A;--grey:#55595F;--line:#C9CFDA;--bg:#FFFFFF;--panel:#F7F8FA;--field:#FFFFFF;--hi:#FFF6E3}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--navy:#0F1930;--navy2:#22345A;--cream:#2A2518;--ink:#E8EAED;--grey:#A7AEB8;--line:#39414F;--bg:#121722;--panel:#1A2030;--amber:#E0B35C;--amberD:#E0B35C;--field:#121722;--hi:#2A2518}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+header{background:#1B2A4A url("images/banner.png") no-repeat right center/auto 180px;color:#fff;min-height:180px;border-bottom:4px solid var(--amber);display:flex;align-items:center;padding:20px 560px 20px max(24px,calc((100vw - 1180px) / 2))}
+header .back{display:inline-block;color:var(--amber);text-decoration:none;font-size:13.5px;font-weight:600;margin-bottom:6px}
+header .back:hover{text-decoration:underline}
+header h1{margin:0;font-size:24px;line-height:1.25}
+header p{margin:5px 0 0;color:#C6CDD8;font-size:14px;max-width:70ch}
+@media (max-width:1100px){header{display:block;min-height:0;background-position:right bottom;background-size:auto min(140px,33vw);padding:18px 24px calc(min(140px,33vw) + 6px)}}
+main{max-width:1180px;margin:0 auto;padding:22px 24px 40px}
+h2{font-size:17px;margin:0 0 10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:16px}
+label{display:grid;gap:4px;font-size:13.5px;color:var(--grey)}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+.btn{font:inherit;min-height:36px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:600;font-size:14px}
+.btn:hover{border-color:var(--grey)}
+.hint{font-size:13px;color:var(--grey);margin:8px 0 0}
+</style>
+</head>
+<body>
+<header><div>
+  <a class="back" href="index.html">← All tools</a>
+  <h1>Radiation Unit Converter</h1>
+  <p>Legacy and SI units for dose, exposure, activity and related quantities. Pick a quantity, enter a value, and every unit is shown at once.</p>
+</div></header>
+
+<style>
+.find{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:12px}
+.find label{flex:1 1 260px}
+.groups{display:grid;gap:10px}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp>span{font-size:13px;color:var(--grey);width:110px;flex:none}
+.chip{font:inherit;font-size:14px;min-height:38px;padding:0 12px;border-radius:19px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip:hover{border-color:var(--grey)}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip.dim{opacity:.35}
+@media(max-width:600px){.grp>span{width:100%}}
+</style>
+<main>
+  <section class="card">
+    <div class="find">
+      <label>Find a quantity or unit<input id="q" type="search" placeholder="e.g. mrem, pCi/L, R/h, keV" autocomplete="off"></label>
+      <label style="flex:0 0 150px">Significant figures<select id="sig"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+    </div>
+    <div class="groups" id="groups"></div>
+  </section>
+
+<style>
+.two{display:grid;gap:16px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,0.9fr) minmax(0,1.3fr);align-items:start}}
+.inrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px}
+.params{display:grid;gap:10px;margin-top:12px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.note{font-size:13.5px;color:var(--grey);margin:12px 0 0}
+.note b{color:var(--ink);font-weight:600}
+table{border-collapse:collapse;width:100%}
+td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.cur td{background:var(--hi)}
+tr.pick{cursor:pointer}
+tr.pick:hover td{background:var(--hi)}
+td.u{white-space:nowrap}
+td.u b{font-weight:600}
+td.u small{display:block;color:var(--grey);font-size:12.5px;white-space:normal}
+td.v{text-align:right;font-variant-numeric:tabular-nums;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+td.c{width:1%;text-align:right}
+.sect td{border-bottom:0;padding-top:14px;font-size:13px;color:var(--grey);font-weight:600}
+.ok{color:var(--amberD);font-size:12.5px;font-weight:600}
+</style>
+  <div class="two">
+    <section class="card">
+      <h2 id="qname"></h2>
+      <div class="inrow">
+        <label>Value<input id="val" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label>Unit<select id="unit"></select></label>
+      </div>
+      <p class="hint" id="err" style="color:#B5432F;display:none">Enter a number, for example 2.5, 2.5e-3 or 2.5×10^-3.</p>
+      <div class="params" id="params"></div>
+      <p class="note" id="qnote"></p>
+      <p class="note" id="qextra" style="display:none"></p>
+    </section>
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px"><h2 style="margin:0">Equals</h2><span class="ok" id="copied" aria-live="polite"></span></div>
+      <table id="out"></table>
+      <p class="hint">Tap a row to convert from that unit. Copy gives the plain number.</p>
+    </section>
+  </div>
+
+<style>
+.ref{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:6px 24px;font-size:14px;margin:0;padding:0;list-style:none}
+.ref li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+.ref li span:last-child{font-variant-numeric:tabular-nums;text-align:right}
+</style>
+  <section class="card">
+    <h2>Key relations</h2>
+    <ul class="ref">
+      <li><span>1 Ci</span><span>3.7 × 10¹⁰ Bq (exact)</span></li>
+      <li><span>1 R</span><span>2.58 × 10⁻⁴ C/kg (exact)</span></li>
+      <li><span>1 rad</span><span>0.01 Gy = 100 erg/g</span></li>
+      <li><span>1 rem</span><span>0.01 Sv</span></li>
+      <li><span>1 R in air (W/e = 33.97 J/C)</span><span>8.764 mGy collision kerma</span></li>
+      <li><span>1 eV</span><span>1.602176634 × 10⁻¹⁹ J (exact)</span></li>
+      <li><span>hc</span><span>1239.842 eV·nm</span></li>
+      <li><span>1 dpm</span><span>1/60 Bq</span></li>
+      <li><span>1 pCi/L</span><span>37 Bq/m³</span></li>
+      <li><span>1 WL</span><span>1.3 × 10⁵ MeV/L = 2.083 × 10⁻⁵ J/m³</span></li>
+      <li><span>1 WLM</span><span>170 WL·h</span></li>
+      <li><span>1 U (air kerma strength)</span><span>1 µGy·m²/h = 1 cGy·cm²/h</span></li>
+      <li><span>1 R·cm²/(mCi·h)</span><span>23.69 µGy·m²/(GBq·h)</span></li>
+      <li><span>Half-life</span><span>T½ = ln 2 / λ = 0.6931 τ</span></li>
+    </ul>
+    <p class="hint">Rates converted between hours, weeks and years assume continuous exposure unless a unit says 2,000 h (an occupational work year). A year is 365.25 days. This is a working aid: confirm critical values against the source references.</p>
+  </section>
+</main>
+
+<script>
+{
+const LN2=Math.LN2,QE=1.602176634e-19,HC=1.239841984e-6,HP=4.135667696e-15,RCKG=2.58e-4,CI=3.7e10,YR=8766,LB=0.48824276;
+const lin=(s,n,f)=>({s,n,to:v=>v*f,from:b=>b/f});
+const fn=(s,n,to,from)=>({s,n,to,from});
+const sec=n=>({sect:n});
+const rate=(base,list,per)=>list.map(([s,n,f,h])=>lin(s,n,f/h));
+const C=[
+ {id:'dose',g:'Dose',name:'Absorbed dose and kerma',note:'Gray and rad apply to absorbed dose and to kerma, including air kerma. <b>1 Gy = 100 rad = 1 J/kg.</b>',units:[
+  lin('Gy','gray',1),lin('kGy','kilogray',1e3),lin('cGy','centigray',1e-2),lin('mGy','milligray',1e-3),lin('µGy','microgray',1e-6),lin('nGy','nanogray',1e-9),
+  lin('krad','kilorad',10),lin('rad','rad',1e-2),lin('mrad','millirad',1e-5),lin('µrad','microrad',1e-8),lin('J/kg','joule per kilogram',1),lin('erg/g','erg per gram',1e-4)]},
+ {id:'sv',g:'Dose',name:'Equivalent and effective dose',note:'The same units cover equivalent dose, effective dose, committed dose and operational quantities such as H*(10) and Hp(10). <b>1 Sv = 100 rem.</b>',units:[
+  lin('Sv','sievert',1),lin('cSv','centisievert',1e-2),lin('mSv','millisievert',1e-3),lin('µSv','microsievert',1e-6),lin('nSv','nanosievert',1e-9),
+  lin('rem','rem',1e-2),lin('mrem','millirem',1e-5),lin('µrem','microrem',1e-8)]},
+ {id:'exp',g:'Dose',name:'Exposure',note:'Exposure is charge produced per mass of air by x and gamma rays. <b>1 R = 2.58 × 10⁻⁴ C/kg exactly.</b> To get air kerma or tissue dose, use Exposure → kerma → dose.',units:[
+  lin('C/kg','coulomb per kilogram',1),lin('mC/kg','millicoulomb per kilogram',1e-3),lin('µC/kg','microcoulomb per kilogram',1e-6),lin('nC/kg','nanocoulomb per kilogram',1e-9),
+  lin('kR','kiloroentgen',RCKG*1e3),lin('R','roentgen',RCKG),lin('mR','milliroentgen',RCKG*1e-3),lin('µR','microroentgen',RCKG*1e-6)]},
+ {id:'xk',g:'Dose',name:'Exposure → kerma → dose',note:'Collision kerma in air = X × W/e. Air kerma = collision kerma / (1 − g). Dose to a medium under charged-particle equilibrium = collision kerma in air × (µen/ρ)medium/air.',
+  params:[{id:'we',l:'W/e for air (J/C)',d:33.97,p:[['Current value',33.97]]},{id:'g',l:'Radiative fraction g',d:0,p:[['kV x rays, ≈ 0',0],['Co-60, ≈ 0.003',0.003]]},{id:'mr',l:'(µen/ρ) medium / air',d:1,p:[['Air',1],['Water, Co-60',1.112]]}],
+  extra:p=>`f-factor for this medium: <b>${fmtN(RCKG*p.we*p.mr*100)} rad/R</b> (dose to the medium per roentgen).`,
+  units:[sec('Exposure'),fn('C/kg','coulomb per kilogram',(v,p)=>v*p.we,(b,p)=>b/p.we),fn('R','roentgen',(v,p)=>v*RCKG*p.we,(b,p)=>b/RCKG/p.we),fn('mR','milliroentgen',(v,p)=>v*RCKG*1e-3*p.we,(b,p)=>b/RCKG/1e-3/p.we),
+  sec('Air kerma'),fn('Gy','air kerma',(v,p)=>v*(1-p.g),(b,p)=>b/(1-p.g)),fn('mGy','air kerma',(v,p)=>v*1e-3*(1-p.g),(b,p)=>b/1e-3/(1-p.g)),fn('µGy','air kerma',(v,p)=>v*1e-6*(1-p.g),(b,p)=>b/1e-6/(1-p.g)),fn('rad','air kerma',(v,p)=>v*1e-2*(1-p.g),(b,p)=>b/1e-2/(1-p.g)),
+  sec('Dose to the medium'),fn('Gy','absorbed dose',(v,p)=>v/p.mr,(b,p)=>b*p.mr),fn('mGy','absorbed dose',(v,p)=>v*1e-3/p.mr,(b,p)=>b*p.mr/1e-3),fn('rad','absorbed dose',(v,p)=>v*1e-2/p.mr,(b,p)=>b*p.mr/1e-2),fn('mrad','absorbed dose',(v,p)=>v*1e-5/p.mr,(b,p)=>b*p.mr/1e-5)]},
+ {id:'wr',g:'Dose',name:'Absorbed dose → equivalent dose',note:'Equivalent dose = absorbed dose × weighting factor. ICRP 103 uses w<sub>R</sub>; NRC rules (10 CFR 20.1004) use the quality factor Q. Effective dose also needs tissue weighting factors, which are not applied here.',
+  params:[{id:'w',l:'Weighting factor (w_R or Q)',d:1,p:[['Photons, electrons, muons: 1',1],['Protons, ICRP 103: 2',2],['Neutrons, unknown energy, NRC Q: 10',10],['High-energy protons, NRC Q: 10',10],['Alpha, heavy ions: 20',20]]}],
+  units:[sec('Absorbed dose'),lin('Gy','gray',1),lin('mGy','milligray',1e-3),lin('µGy','microgray',1e-6),lin('rad','rad',1e-2),lin('mrad','millirad',1e-5),
+  sec('Equivalent dose'),fn('Sv','sievert',(v,p)=>v/p.w,(b,p)=>b*p.w),fn('mSv','millisievert',(v,p)=>v*1e-3/p.w,(b,p)=>b*p.w/1e-3),fn('µSv','microsievert',(v,p)=>v*1e-6/p.w,(b,p)=>b*p.w/1e-6),fn('rem','rem',(v,p)=>v*1e-2/p.w,(b,p)=>b*p.w/1e-2),fn('mrem','millirem',(v,p)=>v*1e-5/p.w,(b,p)=>b*p.w/1e-5)]},
+ {id:'drate',g:'Rates',name:'Dose rate',note:'Absorbed dose or kerma per unit time. Converting hours to weeks or years assumes continuous exposure.',units:rate('Gy/h',[
+  ['Gy/s','gray per second',1,1/3600],['Gy/min','gray per minute',1,1/60],['cGy/min','centigray per minute',1e-2,1/60],['mGy/min','milligray per minute',1e-3,1/60],['Gy/h','gray per hour',1,1],['mGy/h','milligray per hour',1e-3,1],['µGy/h','microgray per hour',1e-6,1],['nGy/h','nanogray per hour',1e-9,1],
+  ['mGy/wk','milligray per week',1e-3,168],['mGy/yr','milligray per year',1e-3,YR],['rad/min','rad per minute',1e-2,1/60],['rad/h','rad per hour',1e-2,1],['mrad/h','millirad per hour',1e-5,1],['mrad/yr','millirad per year',1e-5,YR]])},
+ {id:'hrate',g:'Rates',name:'Equivalent dose rate',note:'Dose equivalent rate, as read on most survey meters and dosimeters. The 2,000 h units assume an occupational work year.',units:rate('Sv/h',[
+  ['Sv/h','sievert per hour',1,1],['mSv/h','millisievert per hour',1e-3,1],['µSv/h','microsievert per hour',1e-6,1],['nSv/h','nanosievert per hour',1e-9,1],['mSv/wk','millisievert per week',1e-3,168],['mSv/yr','millisievert per year',1e-3,YR],['mSv/yr (2,000 h)','per work year',1e-3,2000],
+  ['rem/h','rem per hour',1e-2,1],['mrem/h','millirem per hour',1e-5,1],['µrem/h','microrem per hour',1e-8,1],['mrem/wk','millirem per week',1e-5,168],['mrem/yr','millirem per year',1e-5,YR],['mrem/yr (2,000 h)','per work year',1e-5,2000],['rem/yr','rem per year',1e-2,YR]])},
+ {id:'xrate',g:'Rates',name:'Exposure rate',note:'Exposure per unit time. <b>1 R/h = 2.58 × 10⁻⁴ C/(kg·h).</b>',units:rate('C/(kg·h)',[
+  ['R/s','roentgen per second',RCKG,1/3600],['R/min','roentgen per minute',RCKG,1/60],['R/h','roentgen per hour',RCKG,1],['mR/min','milliroentgen per minute',RCKG*1e-3,1/60],['mR/h','milliroentgen per hour',RCKG*1e-3,1],['µR/h','microroentgen per hour',RCKG*1e-6,1],['mR/wk','milliroentgen per week',RCKG*1e-3,168],['mR/yr','milliroentgen per year',RCKG*1e-3,YR],
+  ['C/(kg·s)','coulomb per kilogram per second',1,1/3600],['C/(kg·h)','coulomb per kilogram per hour',1,1],['µC/(kg·h)','microcoulomb per kilogram per hour',1e-6,1],['nC/(kg·h)','nanocoulomb per kilogram per hour',1e-9,1]])},
+ {id:'act',g:'Radioactivity',name:'Activity',note:'<b>1 Ci = 3.7 × 10¹⁰ Bq exactly.</b> 1 Bq is one decay per second.',units:[
+  lin('PBq','petabecquerel',1e15),lin('TBq','terabecquerel',1e12),lin('GBq','gigabecquerel',1e9),lin('MBq','megabecquerel',1e6),lin('kBq','kilobecquerel',1e3),lin('Bq','becquerel',1),
+  lin('kCi','kilocurie',CI*1e3),lin('Ci','curie',CI),lin('mCi','millicurie',CI*1e-3),lin('µCi','microcurie',CI*1e-6),lin('nCi','nanocurie',CI*1e-9),lin('pCi','picocurie',CI*1e-12),
+  lin('dps','decays per second',1),lin('dpm','decays per minute',1/60)]},
+ {id:'cont',g:'Radioactivity',name:'Surface contamination',note:'Removable or fixed activity per area. Survey limits are often written in dpm/100 cm².',units:[
+  lin('Bq/cm²','becquerel per cm²',1),lin('kBq/m²','kilobecquerel per m²',0.1),lin('Bq/m²','becquerel per m²',1e-4),lin('MBq/m²','megabecquerel per m²',100),
+  lin('dpm/100 cm²','decays per minute per 100 cm²',1/6000),lin('dpm/cm²','decays per minute per cm²',1/60),lin('µCi/cm²','microcurie per cm²',CI*1e-6),lin('nCi/cm²','nanocurie per cm²',CI*1e-9),lin('pCi/100 cm²','picocurie per 100 cm²',CI*1e-12/100)]},
+ {id:'conc',g:'Radioactivity',name:'Concentration (air and water)',note:'Activity per volume, as in effluent limits and DACs (µCi/mL) or radon testing (pCi/L).',units:[
+  lin('Bq/m³','becquerel per m³',1),lin('kBq/m³','kilobecquerel per m³',1e3),lin('Bq/L','becquerel per litre',1e3),lin('Bq/mL','becquerel per mL',1e6),
+  lin('µCi/mL','microcurie per mL (= µCi/cm³)',CI*1e-6*1e6),lin('nCi/L','nanocurie per litre',CI*1e-9*1e3),lin('pCi/L','picocurie per litre',CI*1e-12*1e3),lin('pCi/m³','picocurie per m³',CI*1e-12)]},
+ {id:'rn',g:'Radioactivity',name:'Radon and progeny',note:'Working level (WL) measures the potential alpha energy of radon progeny. WL = pCi/L × F / 100, where F is the equilibrium factor. EEC is the equilibrium equivalent concentration.',
+  params:[{id:'F',l:'Equilibrium factor F',d:0.4,p:[['Typical indoor, 0.4',0.4],['Full equilibrium, 1',1],['Outdoors, 0.6',0.6]]}],
+  units:[sec('Radon gas'),lin('pCi/L','picocurie per litre',1),lin('Bq/m³','becquerel per m³',1/37),lin('Bq/L','becquerel per litre',1000/37),
+  sec('Progeny'),fn('WL','working level',(v,p)=>v*100/p.F,(b,p)=>b*p.F/100),fn('mWL','milliworking level',(v,p)=>v*0.1/p.F,(b,p)=>b*p.F/0.1),fn('EEC Bq/m³','equilibrium equivalent concentration',(v,p)=>v/37/p.F,(b,p)=>b*37*p.F),
+  fn('MeV/L','potential alpha energy concentration',(v,p)=>v/1.3e5*100/p.F,(b,p)=>b*p.F/100*1.3e5),fn('J/m³','potential alpha energy concentration',(v,p)=>v/(1.3e5*QE*1e6*1e3)*100/p.F,(b,p)=>b*p.F/100*1.3e5*QE*1e6*1e3)]},
+ {id:'wlm',g:'Radioactivity',name:'Radon exposure (WLM)',note:'Cumulative exposure to radon progeny. <b>1 WLM = 170 WL·h</b> (one working month).',units:[
+  lin('WLM','working level month',170),lin('WL·h','working level hour',1),lin('J·h/m³','joule hour per m³',1/(1.3e5*QE*1e9)),lin('mJ·h/m³','millijoule hour per m³',1e-3/(1.3e5*QE*1e9))]},
+ {id:'hl',g:'Radioactivity',name:'Half-life and decay constant',note:'λ = ln 2 / T½ and mean life τ = 1/λ = T½ / ln 2. A year is 365.25 days.',
+  units:[sec('Half-life'),...[['s',1],['min',60],['h',3600],['d',86400],['yr',86400*365.25]].map(([s,f])=>fn('T½ '+s,'half-life in '+({s:'seconds',min:'minutes',h:'hours',d:'days',yr:'years'})[s],v=>LN2/(v*f),b=>LN2/b/f)),
+  sec('Decay constant'),...[['s',1],['min',60],['h',3600],['d',86400],['yr',86400*365.25]].map(([s,f])=>fn('λ '+s+'⁻¹','per '+({s:'second',min:'minute',h:'hour',d:'day',yr:'year'})[s],v=>v/f,b=>b*f)),
+  sec('Mean life'),...[['s',1],['h',3600],['d',86400],['yr',86400*365.25]].map(([s,f])=>fn('τ '+s,'mean life',v=>1/(v*f),b=>1/b/f))]},
+ {id:'gam',g:'Radioactivity',name:'Gamma constants',note:'Exposure-rate and air-kerma-rate constants: rate at a distance from a point source, per unit activity. Exposure units are converted to air kerma with W/e = 33.97 J/C and g = 0.',units:(()=>{const R=RCKG*33.97*1e6;return[
+  lin('µGy·m²/(GBq·h)','air kerma rate constant',1),lin('mGy·m²/(GBq·h)','air kerma rate constant',1e3),lin('µGy·m²/(MBq·h)','air kerma rate constant',1e3),lin('aGy·m²/(Bq·s)','air kerma rate constant',3.6),
+  lin('R·cm²/(mCi·h)','exposure rate constant',R*1e-4/(CI*1e-3/1e9)),lin('R·m²/(Ci·h)','exposure rate constant',R/(CI/1e9)),lin('mR·m²/(mCi·h)','exposure rate constant',R*1e-3/(CI*1e-3/1e9))]})()},
+ {id:'sk',g:'Radioactivity',name:'Air kerma strength',note:'Brachytherapy source strength. <b>1 U = 1 µGy·m²/h = 1 cGy·cm²/h.</b>',units:[
+  lin('U','air kerma strength unit',1),lin('µGy·m²/h','microgray m² per hour',1),lin('cGy·cm²/h','centigray cm² per hour',1),lin('mGy·m²/h','milligray m² per hour',1e3),lin('µGy·m²/s','microgray m² per second',3600)]},
+ {id:'en',g:'Physics',name:'Energy',note:'<b>1 eV = 1.602176634 × 10⁻¹⁹ J exactly.</b>',units:[
+  lin('eV','electronvolt',QE),lin('keV','kiloelectronvolt',QE*1e3),lin('MeV','megaelectronvolt',QE*1e6),lin('GeV','gigaelectronvolt',QE*1e9),lin('J','joule',1),lin('erg','erg',1e-7)]},
+ {id:'ph',g:'Physics',name:'Photon energy and wavelength',note:'E = hc/λ = hν, with hc = 1239.842 eV·nm. For example 100 keV ↔ 12.40 pm.',units:[
+  sec('Energy'),lin('eV','electronvolt',1),lin('keV','kiloelectronvolt',1e3),lin('MeV','megaelectronvolt',1e6),
+  sec('Wavelength'),...[['nm',1e-9],['pm',1e-12],['Å',1e-10]].map(([s,f])=>fn(s,'wavelength',v=>HC/(v*f),b=>HC/b/f)),
+  sec('Frequency'),...[['Hz',1],['PHz',1e15],['EHz',1e18]].map(([s,f])=>fn(s,'frequency',v=>HP*v*f,b=>b/HP/f))]},
+ {id:'th',g:'Physics',name:'Thickness and areal density',note:'Areal density = thickness × density. Lead sheet is sold by nominal weight; "4 lb" sheet is called 1/16 inch, although 1/16 inch of lead at 11.35 g/cm³ weighs about 3.7 lb/ft².',
+  params:[{id:'rho',l:'Density (g/cm³)',d:11.35,p:[['Lead 11.35',11.35],['Concrete, ordinary 2.35',2.35],['Steel 7.87',7.87],['Tungsten 19.3',19.3],['Copper 8.96',8.96],['Aluminum 2.70',2.70],['Water 1.00',1]]}],
+  units:[sec('Thickness'),lin('mm','millimetre',0.1),lin('cm','centimetre',1),lin('m','metre',100),lin('in','inch',2.54),lin('ft','foot',30.48),
+  sec('Areal density'),fn('g/cm²','grams per cm²',(v,p)=>v/p.rho,(b,p)=>b*p.rho),fn('kg/m²','kilograms per m²',(v,p)=>v/10/p.rho,(b,p)=>b*p.rho*10),fn('lb/ft²','pounds per ft²',(v,p)=>v*LB/p.rho,(b,p)=>b*p.rho/LB)]},
+ {id:'temp',g:'Physics',name:'Temperature',note:'For ion chamber temperature–pressure corrections, use the chamber\'s own reference (22 °C or 20 °C).',units:[
+  fn('°C','degrees Celsius',v=>v+273.15,b=>b-273.15),fn('°F','degrees Fahrenheit',v=>(v-32)*5/9+273.15,b=>(b-273.15)*9/5+32),fn('K','kelvin',v=>v,b=>b)]},
+ {id:'pr',g:'Physics',name:'Pressure',note:'Use station pressure, not the sea-level-corrected value reported by weather services. <b>1 atm = 101.325 kPa = 760 mmHg.</b>',units:[
+  lin('kPa','kilopascal',1),lin('hPa','hectopascal',0.1),lin('mbar','millibar',0.1),lin('Pa','pascal',1e-3),lin('bar','bar',100),lin('atm','standard atmosphere',101.325),
+  lin('mmHg','millimetre of mercury',0.133322387415),lin('Torr','torr',101.325/760),lin('inHg','inch of mercury',3.386388640341),lin('psi','pound per square inch',6.894757293168)]}
+];
+const GROUPS=['Dose','Rates','Radioactivity','Physics'];
+// ---------- state ----------
+let s={c:'dose',u:{},v:{},p:{},sig:4};
+try{const j=JSON.parse(localStorage.getItem('rad-unit-conv-v1'));if(j&&j.c)s=Object.assign(s,j)}catch(e){}
+const save=()=>{try{localStorage.setItem('rad-unit-conv-v1',JSON.stringify(s))}catch(e){}};
+const $=id=>document.getElementById(id);
+const cat=()=>C.find(c=>c.id===s.c)||C[0];
+const units=c=>c.units.filter(u=>!u.sect);
+const esc=x=>String(x).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+function params(c){const o={};(c.params||[]).forEach(q=>{const v=(s.p[c.id]||{})[q.id];o[q.id]=v==null||isNaN(v)?q.d:+v});return o}
+// ---------- number handling ----------
+function parse(t){t=String(t).trim().replace(/\s/g,'').replace(/,/g,'').replace(/[×x]10\^?([−-]?\d+)/i,'e$1').replace(/−/g,'-');if(t===''||!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t))return NaN;return parseFloat(t)}
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function fmtN(v,sig){sig=sig||s.sig;if(!isFinite(v))return'—';if(v===0)return'0';const a=Math.abs(v);
+ if(a>=1e-3&&a<1e6)return Number(v.toPrecision(sig)).toLocaleString('en-US',{maximumSignificantDigits:sig});
+ const [m,e]=v.toExponential(sig-1).split('e');return m.replace(/\.?0+$/,'')+' × 10'+String(+e).replace(/./g,ch=>SUP[ch]||ch)}
+function plain(v){if(!isFinite(v))return'';const a=Math.abs(v);return a>=1e-3&&a<1e6?String(Number(v.toPrecision(s.sig))):v.toExponential(s.sig-1).replace(/\.?0+e/,'e').replace('e+','e')}
+// ---------- rendering ----------
+function chips(){const q=$('q').value.trim().toLowerCase().replace(/u/g,'µ');const raw=$('q').value.trim().toLowerCase();
+ $('groups').innerHTML=GROUPS.map(g=>`<div class="grp"><span>${g}</span>${C.filter(c=>c.g===g).map(c=>{
+  const hay=(c.name+' '+units(c).map(u=>u.s+' '+u.n).join(' ')).toLowerCase();const hit=!raw||hay.includes(raw)||hay.includes(q);
+  return `<button type="button" class="chip${c.id===s.c?' on':''}${hit?'':' dim'}" data-c="${c.id}">${esc(c.name)}</button>`}).join('')}</div>`).join('')}
+function form(){const c=cat(),us=units(c);let ui=s.u[c.id];if(ui==null||ui>=us.length)ui=0;s.u[c.id]=ui;
+ $('qname').textContent=c.name;
+ let h='',open=false,idx=0;c.units.forEach(u=>{if(u.sect){if(open)h+='</optgroup>';h+=`<optgroup label="${esc(u.sect)}">`;open=true}else{h+=`<option value="${idx}"${idx===ui?' selected':''}>${esc(u.s)} · ${esc(u.n)}</option>`;idx++}});if(open)h+='</optgroup>';$('unit').innerHTML=h;
+ const v=s.v[c.id];$('val').value=v==null?'1':v;
+ const p=params(c);
+ $('params').innerHTML=(c.params||[]).map(q=>`<div class="prow"><label>${esc(q.l)}<input type="text" inputmode="decimal" data-p="${q.id}" value="${esc(p[q.id])}"></label><label>Preset<select data-pp="${q.id}"><option value="">Choose…</option>${q.p.map(([l,val])=>`<option value="${val}"${+val===p[q.id]?' selected':''}>${esc(l)}</option>`).join('')}</select></label></div>`).join('');
+ $('qnote').innerHTML=c.note;out()}
+function out(){const c=cat(),us=units(c),ui=s.u[c.id],p=params(c),x=parse($('val').value);
+ $('err').style.display=isNaN(x)?'':'none';
+ $('qextra').innerHTML=c.extra?c.extra(p):'';$('qextra').style.display=c.extra?'':'none';
+ const base=isNaN(x)?NaN:us[ui].to(x,p);let idx=0;
+ $('out').innerHTML=c.units.map(u=>{if(u.sect)return `<tr class="sect"><td colspan="3">${esc(u.sect)}</td></tr>`;const i=idx++,val=u.from(base,p);
+  return `<tr class="pick${i===ui?' cur':''}" data-i="${i}" data-v="${esc(plain(val))}"><td class="u"><b>${esc(u.s)}</b><small>${esc(u.n)}</small></td><td class="v">${fmtN(val)}</td><td class="c"><button class="btn" type="button" data-copy="${i}" aria-label="Copy value in ${esc(u.s)}">Copy</button></td></tr>`}).join('');
+ save()}
+function all(){chips();form()}
+// ---------- events ----------
+$('groups').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;s.c=b.dataset.c;all()});
+$('q').addEventListener('input',()=>{chips();const raw=$('q').value.trim().toLowerCase();if(!raw)return;const q=raw.replace(/u/g,'µ');
+ const exact=C.find(c=>units(c).some(u=>u.s.toLowerCase()===raw||u.s.toLowerCase()===q));if(exact&&exact.id!==s.c){s.c=exact.id;const i=units(exact).findIndex(u=>u.s.toLowerCase()===raw||u.s.toLowerCase()===q);s.u[exact.id]=i;all()}});
+$('val').addEventListener('input',()=>{s.v[s.c]=$('val').value;out()});
+$('unit').addEventListener('change',()=>{s.u[s.c]=+$('unit').value;out()});
+$('sig').value=String(s.sig);$('sig').addEventListener('change',()=>{s.sig=+$('sig').value;out()});
+$('params').addEventListener('input',e=>{const t=e.target;const c=cat();s.p[c.id]=s.p[c.id]||{};
+ if(t.dataset.p){const v=parse(t.value);if(!isNaN(v)&&v>0||t.dataset.p==='g'&&v===0)s.p[c.id][t.dataset.p]=v;out()}
+ else if(t.dataset.pp&&t.value!==''){s.p[c.id][t.dataset.pp]=+t.value;form()}});
+$('out').addEventListener('click',e=>{const cp=e.target.closest('[data-copy]');const tr=e.target.closest('tr[data-i]');if(!tr)return;
+ if(cp){const txt=tr.dataset.v;const done=()=>{$('copied').textContent='Copied '+txt;setTimeout(()=>$('copied').textContent='',1600)};
+  try{navigator.clipboard.writeText(txt).then(done,()=>{fallback(txt);done()})}catch(err){fallback(txt);done()}return}
+ const i=+tr.dataset.i;if(i===s.u[s.c])return;s.v[s.c]=tr.dataset.v;s.u[s.c]=i;form();$('val').focus()});
+function fallback(t){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
+all();
+}
+</script>
+</body>
+</html>
