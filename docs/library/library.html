@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference Library – Nick Bakken's Radiation Physics Tools</title>
+<meta name="description" content="Reference documents, cheat sheets, checklists and presentations for radiation therapy and radiation physics inspection.">
+<!--
+  HOW TO ADD A DOCUMENT
+  1. Upload the file into this library folder (use underscores, no spaces, in the file name).
+  2. Copy one <li class="doc"> ... </li> block inside the right section and change:
+       - href="..."  to the exact file name (capitals must match)
+       - the title, the description, and the file name shown under it
+       - for a PDF keep  target="_blank" rel="noopener"  and the "PDF" badge with class b-pdf
+       - for PowerPoint or Excel use  download  instead, and badge class b-pptx or b-xlsx
+  3. Commit. The page updates in a minute or two.
+-->
+<style>
+  :root{
+    --navy:#1B2A4A; --navy2:#2A3D63; --amber:#D9A441; --amberD:#9A7420; --cream:#FAF5EA;
+    --ink:#1A1A1A; --grey:#55595F; --line:#C9CFDA; --bg:#FFFFFF; --panel:#F7F8FA;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --navy:#0F1930; --navy2:#22345A; --cream:#2A2518; --ink:#E8EAED; --grey:#A7AEB8; --line:#39414F;
+           --bg:#121722; --panel:#1A2030; --amber:#E0B35C; --amberD:#E0B35C; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       display:flex;flex-direction:column;min-height:100vh}
+  /* Banner: shared with the landing page, stored at docs/images/banner.png (1600x400).
+     Artwork is in the right ~63% of the image; the title sits on the plain navy left side. */
+  header{background:#1B2A4A url("../images/banner.png") no-repeat right center/auto 100%;color:#fff;
+         border-bottom:4px solid var(--amber);min-height:250px;display:flex;align-items:center;flex-shrink:0;
+         padding:24px calc(650px + 16px) 24px max(24px, calc((100vw - 960px) / 2))}
+  header .wrap{max-width:none;margin:0}
+  /* Narrower screens: title on top, banner artwork as a strip underneath. */
+  @media (max-width:1150px){
+    header{display:block;min-height:0;background-position:right bottom;
+           background-size:auto min(180px, 38vw);padding:22px 24px calc(min(180px, 38vw) + 6px)}
+  }
+  .wrap{max-width:960px;margin:0 auto}
+  .back{display:inline-block;color:var(--amber);text-decoration:none;font-size:13.5px;font-weight:600;margin-bottom:8px}
+  .back:hover{text-decoration:underline}
+  header h1{margin:0;font-size:27px;line-height:1.25}
+  header p{margin:6px 0 0;color:#C6CDD8;font-size:14.5px}
+  main{flex:1;padding:22px 24px 36px}
+  .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  #q{flex:1;min-width:220px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink)}
+  #q:focus{outline:2px solid var(--amber);border-color:var(--amber)}
+  #count{font-size:13px;color:var(--grey)}
+  .toc{display:flex;flex-wrap:wrap;gap:6px 8px;margin:4px 0 18px}
+  .toc a{font-size:12.5px;text-decoration:none;color:var(--navy);background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:3px 10px}
+  @media (prefers-color-scheme: dark){ .toc a{color:var(--ink)} }
+  .toc a:hover{border-color:var(--amber)}
+  .grp{margin-bottom:22px}
+  .grp h2{font-size:17px;color:var(--ink);margin:0 0 8px;padding-bottom:6px;border-bottom:2px solid var(--amber);display:flex;align-items:center;gap:8px}
+  .grp h2 .n{font-size:12px;font-weight:600;color:var(--amberD);background:var(--cream);border-radius:10px;padding:1px 8px}
+  ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .doc{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--navy2);border-radius:0 8px 8px 0;padding:11px 14px}
+  .doc a{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;text-decoration:none;color:var(--ink)}
+  .doc .t{font-weight:700;font-size:15px;color:var(--navy)}
+  @media (prefers-color-scheme: dark){ .doc .t{color:#C9D6F0} .doc{border-left-color:var(--amber)} }
+  .doc a:hover .t{text-decoration:underline}
+  .doc a:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:4px}
+  .doc p{margin:3px 0 0;font-size:13.5px;color:var(--ink)}
+  .doc .meta{font-size:12px;color:var(--grey);margin-top:3px;word-break:break-all}
+  .badge{flex:none;font-size:11px;font-weight:700;border-radius:4px;padding:2px 7px;color:#fff;margin-top:2px}
+  .b-pdf{background:#A83232}.b-pptx{background:#B5542D}.b-xlsx{background:#2E7D32}
+  .empty{display:none;color:var(--grey);font-style:italic}
+  .note{margin-top:20px;font-size:13px;color:var(--grey)}
+  footer{border-top:4px solid var(--amber);background:var(--navy);color:#C6CDD8;padding:14px 24px;font-size:13px}
+  footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  footer a{color:#C6CDD8}
+  footer .copy{color:#fff}
+  @media (max-width:600px){ header h1{font-size:23px} .doc a{flex-direction:column;gap:4px} }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="back" href="../">← All tools</a>
+  <h1>Reference Library</h1>
+  <p>Reference documents, cheat sheets, checklists and presentations for radiation therapy inspection and radiation physics</p>
+</div></header>
+
+<main><div class="wrap">
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search the library" aria-label="Search the library">
+    <span id="count">33 documents</span>
+  </div>
+  <nav class="toc" aria-label="Sections"><a href="#aapm">AAPM reports and report indexes</a> <a href="#qa">Linac QA: TG-142 and TG-51</a> <a href="#plaus">QA data plausibility checks</a> <a href="#regs">Pennsylvania regulations and licensing</a> <a href="#clin">Clinical workflow and equipment</a> <a href="#phys">Radiation physics and biology</a> <a href="#diag">Diagnostic and mammography</a></nav>
+
+  <section class="grp" id="aapm">
+    <h2>AAPM reports and report indexes <span class="n">5</span></h2>
+    <ul>
+      <li class="doc">
+        <a href="AAPM_TG142.pdf" target="_blank" rel="noopener"><span class="t">AAPM TG-142: Quality assurance of medical accelerators</span><span class="badge b-pdf">PDF</span></a>
+        <p>Klein et al., Med Phys 36(9), 2009. Daily, monthly and annual linac QA tests and tolerances for non-IMRT, IMRT and SRS/SBRT machines.</p>
+        <div class="meta">AAPM_TG142.pdf · Opens in browser</div>
+      </li>
+      <li class="doc">
+        <a href="AAPM_TG198.pdf" target="_blank" rel="noopener"><span class="t">AAPM TG-198: Implementation guide for TG-142</span><span class="badge b-pdf">PDF</span></a>
+        <p>Hanley et al., Med Phys 48(10), 2021. How to carry out each TG-142 test: methods, equipment and analysis.</p>
+        <div class="meta">AAPM_TG198.pdf · Opens in browser</div>
+      </li>
+      <li class="doc">
+        <a href="AAPM_TG51.pdf" target="_blank" rel="noopener"><span class="t">AAPM TG-51: Clinical reference dosimetry</span><span class="badge b-pdf">PDF</span></a>
+        <p>Almond et al., Med Phys 26(9), 1999. Protocol for absorbed-dose calibration of megavoltage photon and electron beams.</p>
+        <div class="meta">AAPM_TG51.pdf · Opens in browser</div>
+      </li>
+      <li class="doc">
+        <a href="AAPM_TG_MPPG_Linac_List.pdf" target="_blank" rel="noopener"><span class="t">AAPM TG and MPPG reports: linacs and components</span><span class="badge b-pdf">PDF</span></a>
+        <p>Topic-organized index of AAPM task group reports and practice guidelines for linac-based external-beam therapy.</p>
+        <div class="meta">AAPM_TG_MPPG_Linac_List.pdf · Opens in browser</div>
+      </li>
+      <li class="doc">
+        <a href="AAPM_Reports_List_Reference.pdf" target="_blank" rel="noopener"><span class="t">AAPM and ACR-AAPM reports: diagnostic and multi-modality X-ray</span><span class="badge b-pdf">PDF</span></a>
+        <p>Topic-organized index of reports for dental, radiography, chiropractic, podiatric, CT, DXA, CBCT, proton and fluoroscopy.</p>
+        <div class="meta">AAPM_Reports_List_Reference.pdf · Opens in browser</div>
+      </li>
+    </ul>
+  </section>
+  <section class="grp" id="qa">
+    <h2>Linac QA: TG-142 and TG-51 <span class="n">7</span></h2>
+    <ul>
+      <li class="doc">
+        <a href="Reference_TG142_Monthly_Cheat_Sheet.pdf" target="_blank" rel="noopener"><span class="t">TG-142 monthly QA cheat sheet</span><span class="badge b-pdf">PDF</span></a>
+        <p>Every monthly TG-142 test, what it measures, and its tolerance for each clinical tier.</p>
+        <div class="meta">Reference_TG142_Monthly_Cheat_Sheet.pdf · Opens in browser</div>
+      </li>
+      <li class="doc">
+        <a href="Reference_TG142_Monthly_Walkthrough_Oct2026.pdf" target="_blank" rel="noopener"><span class="t">Verifying TG-142 monthly QA: walkthrough</span><span class="badge b-pdf">PDF</span></a>
+        <p>Inspector training: a test-by-test walkthrough of a real TrueBeam monthly QA report.</p>
+        <div class="meta">Reference_TG142_Monthly_Walkthrough_Oct2026.pdf · Opens in browser</div>
+      </li>
+      <li class="doc">
+        <a href="Reference_Picket_Fence_Visual_Guide.pdf" target="_blank" rel="noopener"><span class="t">MLC leaf position tests: what to look for</span><span class="badge b-pdf">PDF</span></a>
+        <p>Picture guide to the weekly picket fence, monthly four-angle test and annual repeatability, with passing and failing examples and histograms.</p>
+        <div class="meta">Reference_Picket_Fence_Visual_Guide.pdf · Opens in browser</div>
+      </li>
+      <li class="doc">
+        <a href="Reference_TG51_TG142_Regulatory_Crosswalk.pdf" target="_blank" rel="noopener"><span class="t">TG-51 / TG-142 regulatory crosswalk for PA inspections</span><span class="badge b-pdf">PDF</span></a>
+        <p>Maps each TG-51, TG-142 and TG-198 QA item to the regulation to cite when it is missing, undocumented or out of tolerance.</p>
+        <div class="meta">Reference_TG51_TG142_Regulatory_Crosswalk.pdf · Opens in browser</div>
+      </li>
+      <li class="doc">
+        <a href="TG142_Presentation.pptx" download><span class="t">TG-142 presentation</span><span class="badge b-pptx">PowerPoint</span></a>
+        <p>Slide deck on TG-142 QA: daily, monthly and annual tests and tolerances, with plain-language explanations.</p>
+        <div class="meta">TG142_Presentation.pptx · Downloads</div>
+      </li>
+      <li class="doc">
+        <a href="TG51_Presentation.pptx" download><span class="t">TG-51 presentation</span><span class="badge b-pptx">PowerPoint</span></a>
+        <p>Slide deck on the TG-51 reference dosimetry protocol, its equation and correction factors.</p>
+        <div class="meta">TG51_Presentation.pptx · Downloads</div>
+      </li>
+      <li class="doc">
+        <a href="Linac_Inspection_checklist.xlsx" download><span class="t">Linac inspection checklist</span><span class="badge b-xlsx">Excel</span></a>
+        <p>Inspection items with what to verify, the requirement or tolerance, and the citation, plus an inspection-info sheet.</p>
+        <div class="meta">Linac_Inspection_checklist.xlsx · Downloads</div>
+      </li>
+    </ul>
+  </section>
+  <section class="grp" id="plaus">
+    <h2>QA data plausibility checks <span class="n">5</span></h2>
+    <ul>
+      <li class="doc">
+        <a href="Plausibility_Check_TG142_QA_Data_Screen_V2.xlsx" download><span class="t">TG-142 QA data integrity screen</span><span class="badge b-xlsx">Excel</span></a>
+        <p>Statistical screen of reported monthly output-constancy data: digit preference, dispersion, serial structure, cross-energy and carry-over tests.</p>
+        <div class="meta">Plausibility_Check_TG142_QA_Data_Screen_V2.xlsx · Downloads</div>
+      </li>
+      <li class="doc">
+        <a href="Plausibility_Check_Output_Constancy.xlsx" download><span class="t">Monthly output constancy plausibility check</span><span class="badge b-xlsx">Excel</span></a>
+        <p>Enter 24+ months of readings for one beam; reports whether the spread looks like real measurement.</p>
+        <div class="meta">Plausibility_Check_Output_Constancy.xlsx · Downloads</div>
+      </li>
+      <li class="doc">
+        <a href="Plausibility_Check_Output_PencilWhip.xlsx" download><span class="t">Absolute output: copied-data and pencil-whip screen</span><span class="badge b-xlsx">Excel</span></a>
+        <p>Measured cGy/MU for five photon and five electron beams over 24 months, screened for copied or invented values.</p>
+        <div class="meta">Plausibility_Check_Output_PencilWhip.xlsx · Downloads</div>
+      </li>
+      <li class="doc">
+        <a href="Plausibility_Check_Flatness_Symmetry.xlsx" download><span class="t">Flatness and symmetry plausibility check</span><span class="badge b-xlsx">Excel</span></a>
+        <p>24 months of reported photon and electron flatness and symmetry, checked for patterns typical of real measurement.</p>
+        <div class="meta">Plausibility_Check_Flatness_Symmetry.xlsx · Downloads</div>
+      </li>
+      <li class="doc">
+        <a href="Plausibility_Check_Couch_6DoF.xlsx" download><span class="t">6DoF couch QA plausibility check</span><span class="badge b-xlsx">Excel</span></a>
+        <p>Six-axis couch position and residual-error data over 24+ months, screened for implausible patterns.</p>
+        <div class="meta">Plausibility_Check_Couch_6DoF.xlsx · Downloads</div>
+      </li>
+    </ul>
+  </section>
+  <section class="grp" id="regs">
+    <h2>Pennsylvania regulations and licensing <span class="n">5</span></h2>
+    <ul>
+      <li class="doc">
+        <a href="Reference_MRE_regs.pdf" target="_blank" rel="noopener"><span class="t">Medical reportable events under 25 Pa. Code</span><span class="badge b-pdf">PDF</span></a>
+        <p>Definition, reportable situations, reporting timeline and clinical examples for therapy and diagnostic/interventional procedures.</p>
+        <div class="meta">Reference_MRE_regs.pdf · Opens in browser</div>
+      </li>
+      <li class="doc">
+        <a href="Reference_pa_accelerator_licensing.pdf" target="_blank" rel="noopener"><span class="t">PA medical accelerator licensing and radiation protection manual</span><span class="badge b-pdf">PDF</span></a>
+        <p>Linac licensing and operational safety under 25 Pa. Code, 10 CFR 20 and NCRP shielding frameworks.</p>
+        <div class="meta">Reference_pa_accelerator_licensing.pdf · Opens in browser</div>
+      </li>
+      <li class="doc">
+        <a href="Reference_xRT_written_directive.pdf" target="_blank" rel="noopener"><span class="t">Radiotherapy written directives and quality management</span><span class="badge b-pdf">PDF</span></a>
+        <p>Written directive requirements under 25 Pa. Code Chapters 219/228 and 10 CFR Part 35.</p>
+        <div class="meta">Reference_xRT_written_directive.pdf · Opens in browser</div>
+      </li>
+      <li class="doc">
+        <a href="Reference_Radiation_Warning_Signs.pdf" target="_blank" rel="noopener"><span class="t">Radiation warning signs by area classification</span><span class="badge b-pdf">PDF</span></a>
+        <p>Which posting goes where, based on the dose rates someone in the area could encounter.</p>
+        <div class="meta">Reference_Radiation_Warning_Signs.pdf · Opens in browser</div>
+      </li>
+      <li class="doc">
+        <a href="Reference_decommissioning_survey.pdf" target="_blank" rel="noopener"><span class="t">High-energy linac decommissioning survey</span><span class="badge b-pdf">PDF</span></a>
+        <p>Induced activation in linacs above 10 MV, the regulatory basis under 25 Pa. Code, and conducting and reporting the closeout survey (MARSSIM).</p>
+        <div class="meta">Reference_decommissioning_survey.pdf · Opens in browser</div>
+      </li>
+    </ul>
+  </section>
+  <section class="grp" id="clin">
+    <h2>Clinical workflow and equipment <span class="n">7</span></h2>
+    <ul>
+      <li class="doc">
+        <a href="Reference_xRT_workflow.pdf" target="_blank" rel="noopener"><span class="t">Radiation therapy workflow: diagnosis to delivery</span><span class="badge b-pdf">PDF</span></a>
+        <p>Every step a patient passes through, who is involved and who signs off. Written for lay readers and trainees.</p>
+        <div class="meta">Reference_xRT_workflow.pdf · Opens in browser</div>
+      </li>
+      <li class="doc">
+        <a href="Reference_xRT_workflow_aria_eclipse.pdf" target="_blank" rel="noopener"><span class="t">Radiotherapy workflow in ARIA and Eclipse</span><span class="badge b-pdf">PDF</span></a>
+        <p>The care path in ARIA 18.1 and Eclipse: written directives, team sign-offs and where adaptive changes happen.</p>
+        <div class="meta">Reference_xRT_workflow_aria_eclipse.pdf · Opens in browser</div>
+      </li>
+      <li class="doc">
+        <a href="Reference_field_workflow_map.pdf" target="_blank" rel="noopener"><span class="t">Field workflow map: ARIA / Eclipse / MapCHECK</span><span class="badge b-pdf">PDF</span></a>
+        <p>Annotated guide to each screen in the clinic, with screenshots and who performs or signs each step.</p>
+        <div class="meta">Reference_field_workflow_map.pdf · Opens in browser</div>
+      </li>
+      <li class="doc">
+        <a href="Reference_aria_eclipse_interface.pdf" target="_blank" rel="noopener"><span class="t">Field interface map: ARIA / Eclipse</span><span class="badge b-pdf">PDF</span></a>
+        <p>What each screen looks like in the field, with links to representative screenshots.</p>
+        <div class="meta">Reference_aria_eclipse_interface.pdf · Opens in browser</div>
+      </li>
+      <li class="doc">
+        <a href="Reference_Linac_Component_Presentation.pptx" download><span class="t">Linac component diagram and reference</span><span class="badge b-pptx">PowerPoint</span></a>
+        <p>TrueBeam / Edge external and internal component diagrams with 30+ labeled parts and the beam path.</p>
+        <div class="meta">Reference_Linac_Component_Presentation.pptx · Downloads</div>
+      </li>
+      <li class="doc">
+        <a href="Positioning_Errors_V4_Final_with_notes.pptx" download><span class="t">Positioning errors</span><span class="badge b-pptx">PowerPoint</span></a>
+        <p>Presentation with speaker notes on patient positioning errors.</p>
+        <div class="meta">Positioning_Errors_V4_Final_with_notes.pptx · Downloads</div>
+      </li>
+      <li class="doc">
+        <a href="radiotherapy_modality_comparison.pptx" download><span class="t">Radiotherapy modality comparison</span><span class="badge b-pptx">PowerPoint</span></a>
+        <p>Presentation comparing radiotherapy treatment modalities.</p>
+        <div class="meta">radiotherapy_modality_comparison.pptx · Downloads</div>
+      </li>
+    </ul>
+  </section>
+  <section class="grp" id="phys">
+    <h2>Radiation physics and biology <span class="n">3</span></h2>
+    <ul>
+      <li class="doc">
+        <a href="photon_interactions.pptx" download><span class="t">Photon interactions with matter</span><span class="badge b-pptx">PowerPoint</span></a>
+        <p>Photoelectric effect, Compton scattering and pair production, and the energy and Z regimes where each dominates.</p>
+        <div class="meta">photon_interactions.pptx · Downloads</div>
+      </li>
+      <li class="doc">
+        <a href="dna_radiation_damage.pptx" download><span class="t">Ionizing radiation at the DNA scale</span><span class="badge b-pptx">PowerPoint</span></a>
+        <p>Track structure, interaction mechanisms and DNA damage patterns from low-LET photons and electrons to high-LET particles.</p>
+        <div class="meta">dna_radiation_damage.pptx · Downloads</div>
+      </li>
+      <li class="doc">
+        <a href="Reference_LET_RBE.pdf" target="_blank" rel="noopener"><span class="t">LET and RBE for clinical megavoltage beams</span><span class="badge b-pdf">PDF</span></a>
+        <p>Track- and dose-averaged LET in water and the corresponding RBE for therapy beams.</p>
+        <div class="meta">Reference_LET_RBE.pdf · Opens in browser</div>
+      </li>
+    </ul>
+  </section>
+  <section class="grp" id="diag">
+    <h2>Diagnostic and mammography <span class="n">1</span></h2>
+    <ul>
+      <li class="doc">
+        <a href="Barco_MDMC12133_Required_QC_Tests.pdf" target="_blank" rel="noopener"><span class="t">Barco Coronis Uniti (MDMC-12133) required QC tests</span><span class="badge b-pdf">PDF</span></a>
+        <p>Display QC reference for the mammography review workstation, per Barco&#x27;s recommended QA document.</p>
+        <div class="meta">Barco_MDMC12133_Required_QC_Tests.pdf · Opens in browser</div>
+      </li>
+    </ul>
+  </section>
+
+  <p class="empty" id="none">No documents match your search.</p>
+  <p class="note">PDFs open in a new browser tab. PowerPoint and Excel files download to your device.</p>
+</div></main>
+
+<footer><div class="wrap">
+  <span class="copy">&copy; 2026, Nicholas Bakken, MS, RHPII</span>
+  <a href="../">nbakken81.github.io</a>
+</div></footer>
+
+<script>
+(function(){
+  var q=document.getElementById('q'), docs=[].slice.call(document.querySelectorAll('.doc')),
+      grps=[].slice.call(document.querySelectorAll('.grp')), count=document.getElementById('count'),
+      none=document.getElementById('none'), toc=document.querySelector('.toc'), total=docs.length;
+  q.addEventListener('input',function(){
+    var words=q.value.toLowerCase().split(/\s+/).filter(Boolean), shown=0;
+    docs.forEach(function(d){
+      var txt=d.textContent.toLowerCase(), ok=words.every(function(w){return txt.indexOf(w)>-1;});
+      d.style.display=ok?'':'none'; if(ok) shown++;
+    });
+    grps.forEach(function(g){ g.style.display=[].some.call(g.querySelectorAll('.doc'),function(d){return d.style.display!=='none';})?'':'none'; });
+    count.textContent=words.length? shown+' of '+total+' documents' : total+' documents';
+    none.style.display=shown?'none':'block'; toc.style.display=words.length?'none':'';
+  });
+})();
+</script>
+</body>
+</html>
