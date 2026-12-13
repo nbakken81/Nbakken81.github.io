@@ -14,6 +14,8 @@
        - for a PDF keep  target="_blank" rel="noopener"  and the "PDF" badge with class b-pdf
        - for PowerPoint or Excel use  download  instead, and badge class b-pptx or b-xlsx
        - for a video page (.html) drop target/download and use the "Video" badge with class b-video
+       - Word files: download, badge "Word" with class b-docx
+       - publications go in the first section (id="mine"), inside the matching .subgrp; a file name with spaces needs %20 in href
   3. Commit. The page updates in a minute or two.
 -->
 <style>
@@ -29,15 +31,15 @@
   body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;
        display:flex;flex-direction:column;min-height:100vh}
   /* Banner: shared with the landing page, stored at docs/images/banner.png (1600x400).
-     Artwork is in the right ~63% of the image; the title sits on the plain navy left side. */
+     The artwork sits in the right ~73% of the image; the title sits on the plain navy left side. */
   header{background:#1B2A4A url("../images/banner.png") no-repeat right center/auto 100%;color:#fff;
-         border-bottom:4px solid var(--amber);min-height:250px;display:flex;align-items:center;flex-shrink:0;
-         padding:24px calc(650px + 16px) 24px max(24px, calc((100vw - 960px) / 2))}
+         border-bottom:4px solid var(--amber);min-height:220px;display:flex;align-items:center;flex-shrink:0;
+         padding:24px calc(645px + 20px) 24px max(24px, calc((100vw - 960px) / 2))}
   header .wrap{max-width:none;margin:0}
   /* Narrower screens: title on top, banner artwork as a strip underneath. */
-  @media (max-width:1150px){
+  @media (max-width:1250px){
     header{display:block;min-height:0;background-position:right bottom;
-           background-size:auto min(180px, 38vw);padding:22px 24px calc(min(180px, 38vw) + 6px)}
+           background-size:auto min(170px, 33vw);padding:22px 24px calc(min(170px, 33vw) + 6px)}
   }
   .wrap{max-width:960px;margin:0 auto}
   .back{display:inline-block;color:var(--amber);text-decoration:none;font-size:13.5px;font-weight:600;margin-bottom:8px}
@@ -67,6 +69,15 @@
   .doc .meta{font-size:12px;color:var(--grey);margin-top:3px;word-break:break-all}
   .badge{flex:none;font-size:11px;font-weight:700;border-radius:4px;padding:2px 7px;color:#fff;margin-top:2px}
   .b-pdf{background:#A83232}.b-video{background:#5B3E8C}.b-pptx{background:#B5542D}.b-xlsx{background:#2E7D32}
+  .b-docx{background:#2B579A}
+  .mine h2{border-bottom-color:var(--navy2)}
+  .mine .intro{margin:0 0 10px;font-size:13.5px;color:var(--grey)}
+  .subgrp{margin:12px 0 0}
+  .subgrp h3{font-size:12.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--grey);margin:0 0 6px}
+  .mine .doc{border-left-color:var(--amber)}
+  .doc p.cite{font-size:13px;color:var(--grey)}
+  .doc p.cite b{color:var(--ink)}
+  .toc a.mine-chip{background:var(--navy2);color:#fff;border-color:var(--navy2)}
   .empty{display:none;color:var(--grey);font-style:italic}
   .note{margin-top:20px;font-size:13px;color:var(--grey)}
   footer{border-top:4px solid var(--amber);background:var(--navy);color:#C6CDD8;padding:14px 24px;font-size:13px}
@@ -80,16 +91,116 @@
 <header><div class="wrap">
   <a class="back" href="../">← All tools</a>
   <h1>Reference Library</h1>
-  <p>Reference documents, cheat sheets, checklists and presentations for radiation therapy inspection and radiation physics</p>
+  <p>Reference documents, cheat sheets, checklists and presentations for radiation therapy inspection and radiation physics, plus Nick Bakken’s publications and research</p>
 </div></header>
 
 <main><div class="wrap">
   <div class="tools">
     <input id="q" type="search" placeholder="Search the library" aria-label="Search the library">
-    <span id="count">34 documents</span>
+    <span id="count">45 documents</span>
   </div>
-  <nav class="toc" aria-label="Sections"><a href="#aapm">AAPM reports and report indexes</a> <a href="#qa">Linac QA: TG-142 and TG-51</a> <a href="#plaus">QA data plausibility checks</a> <a href="#regs">Pennsylvania regulations and licensing</a> <a href="#clin">Clinical workflow and equipment</a> <a href="#phys">Radiation physics and biology</a> <a href="#diag">Diagnostic and mammography</a></nav>
+  <nav class="toc" aria-label="Sections"><a href="#mine" class="mine-chip">Publications and research by Nick Bakken</a> <a href="#aapm">AAPM reports and report indexes</a> <a href="#qa">Linac QA: TG-142 and TG-51</a> <a href="#plaus">QA data plausibility checks</a> <a href="#regs">Pennsylvania regulations and licensing</a> <a href="#clin">Clinical workflow and equipment</a> <a href="#phys">Radiation physics and biology</a> <a href="#diag">Diagnostic and mammography</a></nav>
 
+  <section class="grp mine" id="mine">
+    <h2>Publications, Presentations, and Research by Nick Bakken <span class="n">11</span></h2>
+    <p class="intro">Research from the Department of Radiation Oncology and Department of Physics, Brody School of Medicine, East Carolina University: photodynamic therapy, radiotherapy and their combination.</p>
+    <div class="subgrp">
+      <h3>Journal articles</h3>
+      <ul>
+        <li class="doc">
+          <a href="827.full.pdf" target="_blank" rel="noopener"><span class="t">Circulating cytokine levels in prostate cancer patients undergoing radiation therapy: influence of neoadjuvant total androgen suppression</span><span class="badge b-pdf">PDF</span></a>
+          <p class="cite">Johnke RM, Edwards JM, Evans MJ, Nangami GN, <b>Bakken NTG</b>, Kilburn JM, Lee T-K, Allison RR, Karlsson UL, Arastu HH. <i>In Vivo</i> 23: 827–834 (2009).</p>
+          <p>Plasma IL-1β, IL-6 and TGF-β measured before and weekly during prostate radiotherapy, with and without neoadjuvant total androgen suppression (RTOG 94-08 and 94-13).</p>
+          <div class="meta">Journal article · 827.full.pdf · Opens in browser</div>
+        </li>
+        <li class="doc">
+          <a href="Radioprotection_of_Murine.pdf" target="_blank" rel="noopener"><span class="t">Radioprotection of murine gastrointestinal epithelium by interleukin-1α involves down-regulation of the apoptotic response</span><span class="badge b-pdf">PDF</span></a>
+          <p class="cite">Johnke RM, Smith ES, Cariveau MJ, Evans MJ, Kilburn JM, <b>Bakken NTG</b>, Nangami GN. <i>Anticancer Research</i> 28: 3601–3608 (2008).</p>
+          <p>IL-1α given before 8 Gy abdominal irradiation in mice reduced jejunal crypt apoptosis and caspase-3 and -9 activation, pointing to the intrinsic apoptotic pathway.</p>
+          <div class="meta">Journal article · Radioprotection_of_Murine.pdf · Opens in browser</div>
+        </li>
+      </ul>
+    </div>
+    <div class="subgrp">
+      <h3>Published abstracts</h3>
+      <ul>
+        <li class="doc">
+          <a href="UseofCombinedPhotodynamic%20Therapy%20and%20Radiation%20to%20Target%20Breast%20Adenocarcinoma%20Cells.pdf" target="_blank" rel="noopener"><span class="t">Use of combined photodynamic therapy and radiation to target breast adenocarcinoma cells: preclinical studies</span><span class="badge b-pdf">PDF</span></a>
+          <p class="cite">Johnke RM, <b>Bakken NTG</b>, Sattler JA, Nangami GN, Allison RR. Proceedings of the 53rd Annual ASTRO Meeting, <i>Int J Radiat Oncol Biol Phys</i> (2011), p. S709, abstract 3043.</p>
+          <p>Photofrin PDT plus 250 kV x-rays in MCF-7 breast cancer cells: an additive, more cytotoxic combined response, linked to the extrinsic apoptotic pathway.</p>
+          <div class="meta">Published abstract · UseofCombinedPhotodynamic Therapy and Radiation to Target Breast Adenocarcinoma Cells.pdf · Opens in browser</div>
+        </li>
+      </ul>
+    </div>
+    <div class="subgrp">
+      <h3>Posters and presentations</h3>
+      <ul>
+        <li class="doc">
+          <a href="ARS_2008.pdf" target="_blank" rel="noopener"><span class="t">Development of a vascular response index to quantify in vivo vascular response to photodynamic therapy in the chicken chorioallantoic membrane</span><span class="badge b-pdf">PDF</span></a>
+          <p class="cite"><b>Bakken NTG</b>, Bonnerup CA, Allison RR, Johnke RM. 90th Annual Meeting of the American Radium Society, Laguna Niguel, California, May 3–7, 2008.</p>
+          <p>Poster: a rapid, objective vascular response index for measuring vascular damage after Photofrin-mediated PDT in the in vivo chicken chorioallantoic membrane model.</p>
+          <div class="meta">Poster · ARS_2008.pdf · Opens in browser</div>
+        </li>
+        <li class="doc">
+          <a href="%20RRS_Poster.pdf" target="_blank" rel="noopener"><span class="t">Differential response of two melanoma cell lines following exposure to the photodynamic therapy drug Photofrin®</span><span class="badge b-pdf">PDF</span></a>
+          <p class="cite"><b>Bakken NTG</b>, Evans MJ, Kovacs CJ, Cariveau MJ, Allison RR, Johnke RM. 52nd Annual Meeting of the Radiation Research Society, Denver, Colorado, October 16–19, 2005.</p>
+          <p>Poster: Photofrin alone (no light) reduced clonogenic survival and caused a progressive G2/M block in A375.S2 melanoma cells but not in the parent A375 line.</p>
+          <div class="meta">Poster · RRS_Poster.pdf · Opens in browser</div>
+        </li>
+        <li class="doc">
+          <a href="Differential_response_of_two_melanoma_cell_lines.pdf" target="_blank" rel="noopener"><span class="t">Differential response of two melanoma cell lines following exposure to the photodynamic therapy drug Photofrin® (slides)</span><span class="badge b-pdf">PDF</span></a>
+          <p class="cite"><b>Bakken NTG</b>, Evans MJ, Kovacs CJ, Cariveau MJ, Allison RR, Johnke RM. Radiation Research Society, 2005.</p>
+          <p>Presentation (29 slides) on the 2005 Radiation Research Society work: PDT basics, then the differing responses of the A375 and A375.S2 melanoma lines to Photofrin.</p>
+          <div class="meta">Presentation · Differential_response_of_two_melanoma_cell_lines.pdf · Opens in browser</div>
+        </li>
+      </ul>
+    </div>
+    <div class="subgrp">
+      <h3>Abstracts</h3>
+      <ul>
+        <li class="doc">
+          <a href="Bakken_NTG.docx" download><span class="t">Abstracts and presentations, 2005–2011</span><span class="badge b-docx">Word</span></a>
+          <p class="cite">Radiation Research Society, American Radium Society, European Platform for Photodynamic Medicine and ASTRO meetings.</p>
+          <p>List of eight conference abstracts on photodynamic therapy, radiation and their combination in melanoma, breast cancer and in vivo models of angiogenesis.</p>
+          <div class="meta">Abstract list · Bakken_NTG.docx · Downloads (Word)</div>
+        </li>
+        <li class="doc">
+          <a href="A375_abstract.doc" download><span class="t">Differential response of two melanoma cell lines following exposure to the photodynamic therapy drug Photofrin (abstract)</span><span class="badge b-docx">Word</span></a>
+          <p class="cite"><b>Bakken NTG</b>, Evans MJ, Kovacs CJ, Cariveau MJ, Allison RR, Johnke RM. Radiation Research Society, 2005.</p>
+          <p>Abstract for the 2005 poster: clonogenic survival, flow cytometry and p21 / cyclin B1 immunocytochemistry in A375 and A375.S2 cells after Photofrin exposure.</p>
+          <div class="meta">Abstract · A375_abstract.doc · Downloads (Word)</div>
+        </li>
+      </ul>
+    </div>
+    <div class="subgrp">
+      <h3>Research and grant proposals</h3>
+      <ul>
+        <li class="doc">
+          <a href="Proposal_nick_submitted.doc" download><span class="t">The efficacy of integrative Photofrin®-mediated photodynamic therapy and radiotherapy: preclinical studies</span><span class="badge b-docx">Word</span></a>
+          <p class="cite"><b>Bakken NTG</b>. Research proposal, November 17, 2009.</p>
+          <p>Proposed studies of combined PDT and radiotherapy: optimal Photofrin-PDT and radiation combinations in MCF-7 breast cancer cells, then vascular response in vivo.</p>
+          <div class="meta">Proposal · Proposal_nick_submitted.doc · Downloads (Word)</div>
+        </li>
+        <li class="doc">
+          <a href="ASLMS_final_2007.doc" download><span class="t">Characterizing vascular response to laser-mediated photodynamic therapy</span><span class="badge b-docx">Word</span></a>
+          <p class="cite"><b>Bakken NTG</b>, Department of Radiation Oncology, East Carolina University. Grant proposal to the American Society for Laser Medicine and Surgery (ASLMS), 2007.</p>
+          <p>Proposal to develop a vascular response index for PDT in the chicken chorioallantoic membrane model of angiogenesis.</p>
+          <div class="meta">Grant proposal · ASLMS_final_2007.doc · Downloads (Word)</div>
+        </li>
+      </ul>
+    </div>
+    <div class="subgrp">
+      <h3>Related work from the research group</h3>
+      <ul>
+        <li class="doc">
+          <a href="1123.full.pdf" target="_blank" rel="noopener"><span class="t">The expression of p21/WAF-1 and cyclin B1 mediate mitotic delay in x-irradiated fibroblasts</span><span class="badge b-pdf">PDF</span></a>
+          <p class="cite">Cariveau MJ, Kovacs CJ, Allison RR, Johnke RM, Kalmus GW, Evans M. <i>Anticancer Research</i> 25: 1123–1130 (2005).</p>
+          <p>Radiation-induced mitotic delay in NIH3T3 fibroblasts after 2 and 4 Gy, linked to p21 inhibition of cyclin B1. From the same East Carolina University radiation oncology research group.</p>
+          <div class="meta">Journal article (related work) · 1123.full.pdf · Opens in browser</div>
+        </li>
+      </ul>
+    </div>
+  </section>
   <section class="grp" id="aapm">
     <h2>AAPM reports and report indexes <span class="n">5</span></h2>
     <ul>
@@ -310,12 +421,14 @@
   var q=document.getElementById('q'), docs=[].slice.call(document.querySelectorAll('.doc')),
       grps=[].slice.call(document.querySelectorAll('.grp')), count=document.getElementById('count'),
       none=document.getElementById('none'), toc=document.querySelector('.toc'), total=docs.length;
+  count.textContent=total+' documents';
   q.addEventListener('input',function(){
     var words=q.value.toLowerCase().split(/\s+/).filter(Boolean), shown=0;
     docs.forEach(function(d){
       var txt=d.textContent.toLowerCase(), ok=words.every(function(w){return txt.indexOf(w)>-1;});
       d.style.display=ok?'':'none'; if(ok) shown++;
     });
+    [].forEach.call(document.querySelectorAll('.subgrp'),function(g){ g.style.display=[].some.call(g.querySelectorAll('.doc'),function(d){return d.style.display!=='none';})?'':'none'; });
     grps.forEach(function(g){ g.style.display=[].some.call(g.querySelectorAll('.doc'),function(d){return d.style.display!=='none';})?'':'none'; });
     count.textContent=words.length? shown+' of '+total+' documents' : total+' documents';
     none.style.display=shown?'none':'block'; toc.style.display=words.length?'none':'';
